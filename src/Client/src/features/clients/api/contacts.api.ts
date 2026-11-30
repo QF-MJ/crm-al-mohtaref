@@ -1,5 +1,5 @@
 import { api } from '@/api/client'
-import type { Contact, ContactsPage, ContactFilters } from '../types'
+import type { Contact, ContactsPage, ContactFilters, CreateNoteInput } from '../types'
 
 // الاستجابة الفعلية: { items: [{ id, name, students: [{ id, name }] }], page: { pageNumber, hasNextPage } }
 // pageNumber القادم من /contacts غير موثوق (الباك يرسل PageSize بدلاً منه)،
@@ -42,4 +42,11 @@ function normalizeContact(contact: Contact): Contact {
         }))
       : [],
   }
+}
+
+// الباك يرجّع Guid الملاحظة الجديدة كنص في جسم الرد 200
+export function createNote(contactId: string, body: CreateNoteInput, signal?: AbortSignal) {
+  return api
+    .post<string>(`/contacts/${encodeURIComponent(contactId)}/notes`, body, { signal })
+    .then((response) => String(response.data))
 }

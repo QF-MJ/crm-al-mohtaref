@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 interface PageHeaderProps {
   title: string
   description?: string
-  breadcrumb?: string
+  breadcrumb?: ReactNode
   actions?: ReactNode
 }
 

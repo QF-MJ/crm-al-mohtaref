@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, Eye, EyeOff, LoaderCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useCharacterInteraction } from '@/features/auth/context/characterInteraction'
+import { useCharacterInteraction } from '../context/characterInteraction'
 import { cn } from '@/lib/utils'
 import { loginSchema, type LoginForm as LoginFormValues } from '../schemas/login.schema'
 

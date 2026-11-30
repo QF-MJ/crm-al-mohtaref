@@ -55,7 +55,7 @@ export function AppLayout() {
                   end={item.to === '/'}
                   onClick={() => setNavigationExpanded(false)}
                   className={({ isActive }) =>
-                    `group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-colors ${
+                    `nav-shift group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium ${
                       isActive
                         ? 'bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-700/10'
                         : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'

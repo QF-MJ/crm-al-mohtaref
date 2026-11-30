@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, Info, Search, UsersRound, X } from 'lucide-react'
+import { Check, Info, Search, StickyNote, UsersRound, X } from 'lucide-react'
+import { paths } from '@/app/router/paths'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -38,6 +40,7 @@ const EMPTY_DRAFT: DraftFilters = {
 
 export function ContactsPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const access = useAccess()
   const canFilter = access.can('contacts.filter')
 
@@ -95,6 +98,10 @@ export function ContactsPage() {
   }
 
   const clearSelection = () => setSelected(new Set())
+
+  const openNoteFor = (contactId: string) => {
+    void navigate({ pathname: paths.client(contactId), search: '?note=1' })
+  }
 
   const trackOptions: SelectOption[] = [
     { value: '', label: t('contacts.allTracks') },
@@ -377,7 +384,7 @@ export function ContactsPage() {
         )}
 
         {contactsQuery.isLoading ? (
-          <TableSkeleton rows={6} columns={4} />
+          <TableSkeleton rows={6} columns={5} />
         ) : contactsQuery.isError ? (
           <ErrorState
             error={contactsQuery.error}
@@ -418,7 +425,7 @@ export function ContactsPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-start text-sm">
+              <table className="w-full min-w-[760px] text-start text-sm">
                 <thead className="bg-slate-50 text-xs font-medium text-slate-500">
                   <tr>
                     <th scope="col" className="w-12 px-4 py-3">
@@ -442,6 +449,9 @@ export function ContactsPage() {
                     <th scope="col" className="px-4 py-3 text-start">
                       {t('contacts.studentsCountLabel')}
                     </th>
+                    <th scope="col" className="px-4 py-3 text-start">
+                      {t('contacts.actions')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -451,6 +461,7 @@ export function ContactsPage() {
                       contact={contact}
                       selected={selected.has(contact.id)}
                       onToggle={() => toggleOne(contact.id)}
+                      onOpenNote={() => openNoteFor(contact.id)}
                     />
                   ))}
                 </tbody>
@@ -482,18 +493,21 @@ function ContactRow({
   contact,
   selected,
   onToggle,
+  onOpenNote,
 }: {
   contact: Contact
   selected: boolean
   onToggle: () => void
+  onOpenNote: () => void
 }) {
   const { t } = useTranslation()
   const displayName = contact.name?.trim() || t('contacts.unnamedContact')
+  const rowClassName = `align-top transition-colors ${
+    selected ? 'bg-teal-50/60' : 'hover:bg-teal-50/40'
+  }`
 
   return (
-    <tr
-      className={`align-top transition-colors ${selected ? 'bg-teal-50/60' : 'hover:bg-teal-50/40'}`}
-    >
+    <tr className={rowClassName}>
       <td className="px-4 py-3">
         <input
           type="checkbox"
@@ -504,9 +518,13 @@ function ContactRow({
         />
       </td>
       <td className="px-4 py-3">
-        <p className="font-medium text-slate-800" dir="auto">
+        <Link
+          to={paths.client(contact.id)}
+          dir="auto"
+          className="font-medium text-slate-800 hover:text-primary hover:underline"
+        >
           {displayName}
-        </p>
+        </Link>
         <p className="mt-1 text-xs text-slate-400">{t('contacts.parentAccount')}</p>
       </td>
       <td className="px-4 py-3">
@@ -530,6 +548,18 @@ function ContactRow({
         <Badge variant={contact.students.length > 0 ? 'info' : 'neutral'}>
           {contact.students.length}
         </Badge>
+      </td>
+      <td className="px-4 py-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onOpenNote}
+          className="text-teal-800 hover:bg-teal-50"
+        >
+          <StickyNote aria-hidden="true" />
+          {t('contacts.addNote')}
+        </Button>
       </td>
     </tr>
   )
