@@ -37,6 +37,8 @@ export type Capability =
   // POST /api/users و PUT /api/users/{id}: مدير الإدارة فقط
   | 'users.create'
   | 'users.update'
+  // POST /api/auth/reset-password: مدير الإدارة فقط (ResetPasswordCommand)
+  | 'users.resetPassword'
   // GET /api/contacts: مدير الإدارة أو مدير المبيعات فقط
   | 'contacts.view'
   | 'contacts.filter'
@@ -93,6 +95,7 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
         return isManager
       case 'users.create':
       case 'users.update':
+      case 'users.resetPassword':
         return isAdmin
       case 'contacts.view':
       case 'contacts.filter':

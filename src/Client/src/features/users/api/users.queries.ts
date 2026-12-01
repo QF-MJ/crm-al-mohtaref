@@ -1,8 +1,14 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { addUser, getUser, getUsers, updateUser } from './users.api'
+import { addUser, getUser, getUsers, resetUserPassword, updateUser } from './users.api'
 import { useLookups } from '@/features/lookups'
-import type { UserCreateInput, UserFilters, UserId, UserUpdateInput } from '../types'
+import type {
+  ResetUserPasswordInput,
+  UserCreateInput,
+  UserFilters,
+  UserId,
+  UserUpdateInput,
+} from '../types'
 
 const usersKey = ['users'] as const
 
@@ -64,5 +70,19 @@ export function useCreateUser() {
   return useMutation({
     mutationFn: (body: UserCreateInput) => addUser(body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: usersKey }),
+  })
+}
+
+// كلمة المرور جزء من بيانات الاعتماد لا من بيانات المستخدم المعروضة،
+// لكننا نُبطل تفاصيل المستخدم لضمان عدم بقاء أي حالة قديمة في الشاشة.
+export function useResetUserPassword(id: UserId) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: ResetUserPasswordInput) => resetUserPassword(id, body),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: usersKey }),
+        queryClient.invalidateQueries({ queryKey: [...usersKey, 'detail', id] }),
+      ]),
   })
 }

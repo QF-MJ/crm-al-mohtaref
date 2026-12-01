@@ -10,6 +10,7 @@ export const paths = {
   usersNew: '/users/new',
   user: (id: string) => `/users/${encodeURIComponent(id)}`,
   userEdit: (id: string) => `/users/${encodeURIComponent(id)}/edit`,
+  userPassword: (id: string) => `/users/${encodeURIComponent(id)}/password`,
   clients: '/clients',
   clientsImport: '/clients/import',
   client: (id: string) => `/clients/${id}`,
