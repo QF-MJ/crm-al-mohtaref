@@ -1,4 +1,4 @@
-﻿namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
+namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
 // The ONLY file you edit by hand for fake data. Everything else is read from the EF model.
 // Keys are the entity CLR class names (Department, Role, Track, Tag ...).
@@ -12,17 +12,27 @@ internal static class SeedRules
 
     public const int DefaultRows = 20;
 
+    // department names used by the task rules (must match the Department lookup below)
+    public const string SalesDepartment = "المبيعات";
+    public const string MarketingDepartment = "التسويق";
+    public const string CustomerServiceDepartment = "خدمة العملاء";
+    public const string AdminDepartment = "الإدارة";
+    public const string AcademicDepartment = "التوجيه الأكاديمي";
+
     // rows per entity (default = DefaultRows). The generator may raise a number when
     // a one-to-one relation needs more parents (e.g. Person must cover User + Contact + Student).
     // Task / StudentTask are not listed: they are built from the lead statuses (see AutoSeeder).
     public static readonly Dictionary<string, int> RowCounts = new()
     {
-        ["User"] = 25,      // admin + 24 employees
+        ["User"] = 25,      // admin + 24 users
         ["Contact"] = 30,
         ["Student"] = 45,
         ["Campaign"] = 10,  // each one gets its own Campaign task (Campaign.TaskId)
         ["CampaignLead"] = 45, // every student is a lead; LeadStatus is spread so every campaign has a mix of statuses
-        ["UserPermission"] = 35 // >= users: every user gets at least one permission, the first 10 get a second one
+        // rows 0..24 = the first permission of every user (round-robin over the departments).
+        // rows 25..34 = a second permission (in the NEXT department, always Employee) for the first 10 users;
+        // a user who is a manager skips the second permission (see AutoSeeder, "UserPermission").
+        ["UserPermission"] = 35
     };
 
     // parent chosen by its Name for the FIRST row of an entity ("Entity.FkProperty" -> parent Name).
@@ -40,35 +50,9 @@ internal static class SeedRules
         ("UserPermission", "RoleId", "مدير", "DepartmentId", "الإدارة")
     };
 
-    // every employee (every user except the admin) executes at least this many tasks (sub-tasks count too).
-    // Extra Normal tasks are added until everybody reaches it (see AutoSeeder, "tasks").
+    // every employee (every non-manager user except the admin) executes at least this many tasks (sub-tasks count too).
+    // Extra Normal / Issue tasks are added until everybody reaches it (see AutoSeeder, "tasks").
     public const int MinTasksPerEmployee = 20;
-
-    // ---------------------------------------------------------------- department / role names
-    // Must match the Lookups above. Used by AutoSeeder to split users into department-specific task pools.
-
-    public const string SalesDepartment = "المبيعات";
-    public const string MarketingDepartment = "التسويق";
-    public const string CustomerServiceDepartment = "خدمة العملاء";
-
-    public const string ManagerRole = "مدير";
-    public const string EmployeeRole = "موظف";
-
-    // Task -> department assignment rules (enforced in AutoSeeder.BuildTaskPlan and re-verified
-    // by AutoSeeder.ValidateTaskPlan — the seed fails fast with a clear message if a rule is broken):
-    //   Campaign                 -> marketing EXCLUSIVELY (creator: marketing manager, executor: marketing employee)
-    //   Contact / FollowUp /
-    //   Confirmation / Placement -> sales EXCLUSIVELY     (creator: sales manager,     executor: sales employee)
-    //   Issue                    -> customer service ONLY (creator: CS manager,        executor: CS employee)
-    //   Normal                   -> any department        (creator: any manager,       executor: any employee)
-    //
-    // Hierarchy rules:
-    //   - Contact / FollowUp / Confirmation / Placement are ALWAYS children of a Campaign task (never standalone).
-    //   - Campaign and Normal tasks NEVER have SubTask children (SubTasks belong to stage tasks and Issue tasks only).
-    //   - Every Campaign task is linked to an existing Campaign row (Campaign.TaskId, see AutoSeeder.LinkCampaignsAsync).
-    //
-    // Creators are ALWAYS managers. The sales manager can NEVER create a Campaign task (Campaign is marketing-only).
-    // The admin never creates / executes tasks.
 
     // lookup tables with fixed meaningful values: one row per item, written to the "Name" property.
     public static readonly Dictionary<string, string[]> Lookups = new()
@@ -113,6 +97,22 @@ internal static class SeedRules
     };
 
     // ---------------------------------------------------------------- tasks
+    //
+    // Who creates / executes which task (see AutoSeeder, "tasks"):
+    //
+    //   task type                          created by                              executed by
+    //   Campaign                           a manager who is NOT a sales manager    Marketing employees
+    //   Contact/FollowUp/Confirmation/     Sales managers                          Sales employees
+    //     Placement   (always a child of a Campaign task)
+    //   Issue                              Customer-service managers               Customer-service employees
+    //   Normal                             any manager                             Administration + Academic guidance employees
+    //                                                                              (their only task type), and also spread over
+    //                                                                              every other department
+    //
+    // - Campaign and Normal tasks never have sub-tasks of type SubTask
+    //   (a Campaign task only has the 4 stage tasks as children).
+    // - Every Campaign task is linked to an existing Campaign (Campaign.TaskId).
+    // - The admin never creates or executes tasks.
 
     // sub-tasks per parent task (workflow tasks are split into batches of this size)
     public const int SubTasksPerParent = 5;
