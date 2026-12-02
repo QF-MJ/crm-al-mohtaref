@@ -6,11 +6,12 @@ using MediatR;
 namespace CRM.AlMohtaref.Application.Features.Tasks.GetTasks;
 
 public sealed record GetTasksQuery(
-    Guid AssignedToUserId ,
+    Guid? AssignedToUserId = null,
+    Guid? CreatedByUserId = null,
     int PageNumber = 1,
     string? Title = null,
     TaskType? Type = null,
-    DateTime StartTime = default,
-    DateTime EndTime = default,
+    DateTime? StartTime = null,
+    DateTime? EndTime = null,
     bool GroupBySubTask = false
 ) : PagedQuery(PageNumber), IRequest<TasksPageDto>;

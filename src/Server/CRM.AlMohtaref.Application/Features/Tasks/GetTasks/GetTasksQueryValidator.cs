@@ -24,23 +24,24 @@ public sealed class GetTasksQueryValidator : AbstractValidator<GetTasksQuery>
             .WithMessage("لا يمكن الفلترة بنوع مهمة فرعية")
             .When(x => x.Type.HasValue);
 
-        RuleFor(x => x.StartTime)
-         .NotNull()
-         .NotEmpty()
-         .WithMessage("تاريخ البداية مطلوب");
-
         RuleFor(x => x.EndTime)
-            .NotNull()
-            .NotEmpty()
-            .WithMessage("تاريخ النهاية مطلوب");
-
-        RuleFor(x => x.EndTime)
-            .Must((x, end) => end.Date >= x.StartTime.Date)
+            .Must((x, end) => end!.Value.Date >= x.StartTime!.Value.Date)
+            .When(x => x.StartTime.HasValue && x.EndTime.HasValue)
             .WithMessage("تاريخ النهاية يجب أن يكون أكبر من أو يساوي تاريخ البداية");
 
-        RuleFor(x => x.AssignedToUserId )
-            .NotEmpty()
-            .WithMessage("معرف المنفذ مطلوب");
+        RuleFor(x => x)
+            .Must(x => x.AssignedToUserId.HasValue || x.CreatedByUserId.HasValue)
+            .WithMessage("يجب تحديد معرف المنفذ أو معرف المنشئ على الأقل");
+
+        RuleFor(x => x.AssignedToUserId)
+            .NotEqual(Guid.Empty)
+            .WithMessage("معرف المنفذ غير صالح")
+            .When(x => x.AssignedToUserId.HasValue);
+
+        RuleFor(x => x.CreatedByUserId)
+            .NotEqual(Guid.Empty)
+            .WithMessage("معرف المنشئ غير صالح")
+            .When(x => x.CreatedByUserId.HasValue);
 
     }
 }

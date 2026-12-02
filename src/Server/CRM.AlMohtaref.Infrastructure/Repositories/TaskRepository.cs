@@ -143,10 +143,11 @@ public class TaskRepository(AppDbContext db)
     {
         var baseQuery = db.Tasks
             .AsNoTracking()
-            .Where(t => t.AssignedToUserId == query.AssignedToUserId
+            .Where(t => (!query.AssignedToUserId.HasValue || t.AssignedToUserId == query.AssignedToUserId.Value)
+                && (!query.CreatedByUserId.HasValue || t.CreatedByUserId == query.CreatedByUserId.Value)
                 && (string.IsNullOrWhiteSpace(query.Title) || t.Title.Contains(query.Title.Trim()))
-                && (t.StartTime >= query.StartTime)
-                && (t.EndTime <= query.EndTime)
+                && (!query.StartTime.HasValue || t.StartTime >= query.StartTime.Value)
+                && (!query.EndTime.HasValue || t.EndTime <= query.EndTime.Value)
             );
 
         PageDto page = new PageDto(query.PageNumber, false);
@@ -155,8 +156,8 @@ public class TaskRepository(AppDbContext db)
         {
             var rawSubTasks = await baseQuery
                 .Where(t => t.TaskType == TaskType.SubTask
-                && (t.ParentTaskId != null 
-                && (query.Type == null || t.ParentTask!.TaskType == query.Type)))
+                    && t.ParentTaskId != null
+                    && (query.Type == null || t.ParentTask!.TaskType == query.Type))
                 .OrderByDescending(t => t.EndTime)
                 .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
                 .Take(PaginationSettings.PageSize + 1)
@@ -164,7 +165,7 @@ public class TaskRepository(AppDbContext db)
                 {
                     ParentId = t.ParentTaskId!.Value,
                     ParentTitle = t.ParentTask!.Title,
-                    ParentAssigneeName = t.ParentTask!.AssignedToUser.FullName,
+                    ParentAssigneeName = t.ParentTask!.AssignedToUser != null ? t.ParentTask.AssignedToUser.FullName : null,
                     ParentStatus = t.ParentTask!.TaskStatus.ToTaskStatusString(),
                     SubTaskId = t.Id,
                     Status = t.TaskStatus,
@@ -206,7 +207,7 @@ public class TaskRepository(AppDbContext db)
 
         var rawTasks = await baseQuery
             .Where(t => t.TaskType != TaskType.SubTask
-             && (query.Type == null || t.TaskType == query.Type))
+                && (query.Type == null || t.TaskType == query.Type))
             .OrderByDescending(t => t.EndTime)
             .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
             .Take(PaginationSettings.PageSize + 1)
@@ -240,6 +241,7 @@ public class TaskRepository(AppDbContext db)
 
         return new TasksPageDto(page, null, tasks);
     }
+
 
     public async Task<bool> HasDependenciesAsync(Guid id, CancellationToken ct = default)
     {

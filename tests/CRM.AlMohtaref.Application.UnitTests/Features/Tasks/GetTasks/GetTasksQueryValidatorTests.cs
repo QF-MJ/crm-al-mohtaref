@@ -12,6 +12,7 @@ public class GetTasksQueryValidatorTests
 
     private static GetTasksQuery Valid(int page = 1) => new(
         AssignedToUserId: Guid.NewGuid(),
+        CreatedByUserId: null,
         PageNumber: page,
         Title: null,
         Type: null,
@@ -28,8 +29,31 @@ public class GetTasksQueryValidatorTests
     [Fact]
     public void FullyPopulatedQuery_HasNoErrors()
     {
-        var query = Valid() with { Title = "\u0645\u062a\u0627\u0628\u0639\u0629", Type = TaskType.FollowUp, GroupBySubTask = true };
+        var query = Valid() with
+        {
+            CreatedByUserId = Guid.NewGuid(),
+            Title = "\u0645\u062a\u0627\u0628\u0639\u0629",
+            Type = TaskType.FollowUp,
+            GroupBySubTask = true
+        };
         _validator.TestValidate(query).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void OnlyCreatedByUserId_Passes()
+    {
+        var query = Valid() with { AssignedToUserId = null, CreatedByUserId = Guid.NewGuid() };
+        _validator.TestValidate(query).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void BothAssignedToAndCreatedByNull_Fails()
+    {
+        var query = Valid() with { AssignedToUserId = null, CreatedByUserId = null };
+
+        _validator.TestValidate(query)
+            .ShouldHaveValidationErrorFor(x => x)
+            .WithErrorMessage("\u064a\u062c\u0628 \u062a\u062d\u062f\u064a\u062f \u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0646\u0641\u0630 \u0623\u0648 \u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0646\u0634\u0626 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644");
     }
 
     [Theory]
@@ -57,7 +81,17 @@ public class GetTasksQueryValidatorTests
 
         _validator.TestValidate(query)
             .ShouldHaveValidationErrorFor(x => x.AssignedToUserId)
-            .WithErrorMessage("\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0646\u0641\u0630 \u0645\u0637\u0644\u0648\u0628");
+            .WithErrorMessage("\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0646\u0641\u0630 \u063a\u064a\u0631 \u0635\u0627\u0644\u062d");
+    }
+
+    [Fact]
+    public void CreatedByUserId_Empty_Fails()
+    {
+        var query = Valid() with { AssignedToUserId = null, CreatedByUserId = Guid.Empty };
+
+        _validator.TestValidate(query)
+            .ShouldHaveValidationErrorFor(x => x.CreatedByUserId)
+            .WithErrorMessage("\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0646\u0634\u0626 \u063a\u064a\u0631 \u0635\u0627\u0644\u062d");
     }
 
     [Fact]
@@ -170,25 +204,25 @@ public class GetTasksQueryValidatorTests
     }
 
     [Fact]
-    public void StartTime_Default_Fails()
+    public void StartTime_Null_Passes()
     {
-        var query = Valid() with { StartTime = default, EndTime = Start };
-
-        _validator.TestValidate(query)
-            .ShouldHaveValidationErrorFor(x => x.StartTime)
-            .WithErrorMessage("تاريخ البداية مطلوب");
+        var query = Valid() with { StartTime = null, EndTime = Start };
+        _validator.TestValidate(query).ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
-    public void EndTime_Default_Fails()
+    public void EndTime_Null_Passes()
     {
-        var query = Valid() with { StartTime = Start, EndTime = default };
-
-        _validator.TestValidate(query)
-            .ShouldHaveValidationErrorFor(x => x.EndTime)
-            .WithErrorMessage("تاريخ النهاية مطلوب");
+        var query = Valid() with { StartTime = Start, EndTime = null };
+        _validator.TestValidate(query).ShouldNotHaveAnyValidationErrors();
     }
 
+    [Fact]
+    public void BothDates_Null_Passes()
+    {
+        var query = Valid() with { StartTime = null, EndTime = null };
+        _validator.TestValidate(query).ShouldNotHaveAnyValidationErrors();
+    }
 
     [Theory]
     [InlineData(true)]
@@ -205,6 +239,7 @@ public class GetTasksQueryValidatorTests
         var query = Valid(page: 0) with
         {
             AssignedToUserId = Guid.Empty,
+            CreatedByUserId = Guid.Empty,
             Title = " ",
             Type = (TaskType)99,
             StartTime = Start,
@@ -215,6 +250,7 @@ public class GetTasksQueryValidatorTests
 
         result.ShouldHaveValidationErrorFor(x => x.PageNumber);
         result.ShouldHaveValidationErrorFor(x => x.AssignedToUserId);
+        result.ShouldHaveValidationErrorFor(x => x.CreatedByUserId);
         result.ShouldHaveValidationErrorFor(x => x.Title);
         result.ShouldHaveValidationErrorFor(x => x.Type);
         result.ShouldHaveValidationErrorFor(x => x.EndTime);

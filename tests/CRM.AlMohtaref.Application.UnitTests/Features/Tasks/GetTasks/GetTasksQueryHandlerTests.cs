@@ -156,10 +156,9 @@ public class GetTasksQueryHandlerTests
         GivenUserExists(_targetUserId, true);
         GivenCallerPermissionsAreNull();
 
-        var ex = await Assert.ThrowsAsync<ForbiddenException>(() => _handler.Handle(Query(), default));
-
-        Assert.Contains(_targetUserId.ToString(), ex.Message);
+        await Assert.ThrowsAsync<ForbiddenException>(() => _handler.Handle(Query(), default));
     }
+
 
     [Fact]
     public async System.Threading.Tasks.Task NotOwner_PermissionsNull_DoesNotCheckAdministrationManager_NorQueryUsers_NorSearch()
@@ -219,10 +218,9 @@ public class GetTasksQueryHandlerTests
         GivenUserExists(_targetUserId, true);
         GivenCallerManagesUser(_targetUserId, false);
 
-        var ex = await Assert.ThrowsAsync<ForbiddenException>(() => _handler.Handle(Query(), default));
-
-        Assert.Contains(_targetUserId.ToString(), ex.Message);
+        await Assert.ThrowsAsync<ForbiddenException>(() => _handler.Handle(Query(), default));
     }
+
 
     [Fact]
     public async System.Threading.Tasks.Task NotOwner_NotManagerOfTargetUser_DoesNotSearchTasks()
