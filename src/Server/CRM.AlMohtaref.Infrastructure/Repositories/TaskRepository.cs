@@ -237,11 +237,11 @@ public class TaskRepository(AppDbContext db)
         return new TasksPageDto(page, null, tasks);
     }
 
-    public async Task<bool> HasDependenciesAsync(Guid taskId, CancellationToken ct = default)
+    public async Task<bool> HasDependenciesAsync(Guid id, CancellationToken ct = default)
     {
         return await db.Tasks
-            .AnyAsync(t => t.TaskType == TaskType.SubTask 
-            || t.SubTasks.Any(), ct);
+            .AnyAsync(t => t.Id == id && ( t.StudentTasks.Any() 
+            || t.SubTasks.Any()), ct);
     }
 
     public async Task DeleteByIdAsync(Guid id, CancellationToken ct = default)
