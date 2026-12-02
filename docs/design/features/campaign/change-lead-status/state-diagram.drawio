@@ -1,0 +1,94 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.6.6 Chrome/144.0.7559.236 Electron/40.8.4 Safari/537.36" version="29.6.6">
+  <diagram id="state-lead" name="State Diagram - حالات العميل">
+    <mxGraphModel dx="2977" dy="1811" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontStyle=1;fontSize=18;textDirection=rtl;labelBackgroundColor=none;" value="مخطط الحالات (State Diagram) – حالات العميل المحتمل (Lead)" vertex="1">
+          <mxGeometry height="36" width="1100" x="350" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="init" parent="1" style="ellipse;html=1;fill=#000000;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="1645" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="sNew" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;جديد&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="1580" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="sContacting" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;جاري التواصل&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="1200" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="sResponded" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;تم الرد&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="820" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="sFollowing" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;جاري المتابعة&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="440" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="sConfirming" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;قيد التثبيت&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="60" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="sContactFailed" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;strokeWidth=2;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;فشل التواصل&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="1200" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="sFollowFailed" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;strokeWidth=2;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;فشلت المتابعة&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="440" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="sConfirmed" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;مثبّت&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="60" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="sAssigning" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;قيد التسكين&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="440" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="sAssigned" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;strokeWidth=2;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;مسكّن&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="820" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="endCF" parent="1" style="ellipse;shape=endState;html=1;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="1265" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="endFF" parent="1" style="ellipse;shape=endState;html=1;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="505" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="endA" parent="1" style="ellipse;shape=endState;html=1;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="885" y="750" as="geometry" />
+        </mxCell>
+        <mxCell id="t0" edge="1" parent="1" source="init" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="sNew" value="[النظام] استيراد العميل&lt;br&gt;من Google Sheets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t1" edge="1" parent="1" source="sNew" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="sContacting" value="[مدير المبيعات] إنشاء&lt;br&gt;مهمة تواصل">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" edge="1" parent="1" source="sContacting" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="sResponded" value="[الموظف] رد العميل">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" edge="1" parent="1" source="sContacting" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="sContactFailed" value="[الموظف] لا رد&lt;br&gt;/ تعذّر التواصل">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t4" edge="1" parent="1" source="sResponded" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="sFollowing" value="[مدير المبيعات] إنشاء&lt;br&gt;مهمة متابعة">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t5" edge="1" parent="1" source="sFollowing" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="sConfirming" value="[الموظف] العميل مهتم&lt;br&gt;/ [مدير مبيعات] إنشاء مهمة تثبيت">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t6" edge="1" parent="1" source="sFollowing" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="sFollowFailed" value="[الموظف] عدم اهتمام&lt;br&gt;العميل">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t7" edge="1" parent="1" source="sConfirming" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="sConfirmed" value="[الموظف] إتمام تثبيت&lt;br&gt;العميل بالكورس">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t8" edge="1" parent="1" source="sConfirmed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="sAssigning" value="[المدير] إنشاء&lt;br&gt;مهمة تسكين">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t9" edge="1" parent="1" source="sAssigning" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="sAssigned" value="[الموظف] تسكين الطالب&lt;br&gt;بالمجموعة">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t10" edge="1" parent="1" source="sContactFailed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="endCF" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t11" edge="1" parent="1" source="sFollowFailed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="endFF" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t12" edge="1" parent="1" source="sAssigned" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="endA" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

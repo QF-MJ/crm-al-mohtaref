@@ -13,4 +13,6 @@ public interface ITaskRepository :
     IExistsRepository<TaskEntity, Guid>
 {
     Task<bool> HasDependenciesAsync(Guid taskId, CancellationToken ct = default);
+
+    Task<bool> IsLeadAssignedToUserAsync(Guid userId, Guid campaignLeadId, CancellationToken ct = default);
 }
