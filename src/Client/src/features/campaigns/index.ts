@@ -1,2 +1,10 @@
 export { campaignsRoutes, campaignsPreviewRoutes } from './routes'
-export type { CampaignFilters, CampaignListItem, CampaignsPage } from './types'
+export { CAMPAIGN_STATUSES } from './types'
+export type {
+  CampaignDetailsDto,
+  CampaignFilters,
+  CampaignListItem,
+  CampaignListItemDto,
+  CampaignStatus,
+  CampaignsPage,
+} from './types'

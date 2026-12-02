@@ -1,23 +1,31 @@
 import { useTranslation } from 'react-i18next'
-import { Badge, type BadgeVariant } from '@/components/ui/badge'
+import { Badge } from '@/components/ui/badge'
+import { STATUS_VARIANTS } from '../lib/campaignStatus'
+import type { CampaignStatus } from '../types'
 
-// ألوان حالات الحملة حسب أسماء SeedRules في الباك.
-// أي حالة جديدة غير معروفة تظهر بلون محايد بدل أن تكسر الصفحة.
-const STATUS_VARIANTS: Record<string, BadgeVariant> = {
-  مسودة: 'neutral',
-  نشطة: 'success',
-  'متوقفة مؤقتاً': 'warning',
-  منتهية: 'info',
-  ملغاة: 'danger',
-}
-
-export function CampaignStatusBadge({ name }: { name?: string }) {
+// حالة غير معروفة (نص جديد من الباك) تظهر بنصها ولون محايد بدل أن تكسر الصفحة
+export function CampaignStatusBadge({
+  status,
+  fallbackLabel,
+}: {
+  status: CampaignStatus | null
+  fallbackLabel?: string
+}) {
   const { t } = useTranslation()
-  if (!name) return <span className="text-xs text-slate-400">{t('campaigns.unknownStatus')}</span>
+
+  if (!status) {
+    return fallbackLabel ? (
+      <Badge variant="neutral" dot>
+        {fallbackLabel}
+      </Badge>
+    ) : (
+      <span className="text-xs text-slate-400">{t('campaigns.unknownStatus')}</span>
+    )
+  }
 
   return (
-    <Badge variant={STATUS_VARIANTS[name.trim()] ?? 'neutral'} dot>
-      {name}
+    <Badge variant={STATUS_VARIANTS[status]} dot>
+      {t(`campaigns.statuses.${status}`)}
     </Badge>
   )
 }

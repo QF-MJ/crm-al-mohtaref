@@ -1,11 +1,17 @@
 import type { AppRoute } from '@/types/router'
 import { UnavailableRoute } from '@/components/common/UnavailableRoute'
 import { CampaignsPage } from './pages/CampaignsPage'
+import { CampaignDetailPage } from './pages/CampaignDetailPage'
 
 export const campaignsRoutes: AppRoute[] = [
   {
     path: 'campaigns',
     element: <CampaignsPage />,
+    handle: { capability: 'campaigns.view' },
+  },
+  {
+    path: 'campaigns/:campaignId',
+    element: <CampaignDetailPage />,
     handle: { capability: 'campaigns.view' },
   },
 ]
@@ -18,12 +24,5 @@ export const campaignsPreviewRoutes: AppRoute[] = [
       <UnavailableRoute titleKey="campaigns.createTitle" descriptionKey="campaigns.notReady" />
     ),
     handle: { capability: 'campaigns.create' },
-  },
-  {
-    path: 'campaigns/:campaignId',
-    element: (
-      <UnavailableRoute titleKey="campaigns.detailsTitle" descriptionKey="campaigns.notReady" />
-    ),
-    handle: { capability: 'campaigns.view' },
   },
 ]
