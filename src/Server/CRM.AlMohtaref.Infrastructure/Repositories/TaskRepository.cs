@@ -164,6 +164,8 @@ public class TaskRepository(AppDbContext db)
                 {
                     ParentId = t.ParentTaskId!.Value,
                     ParentTitle = t.ParentTask!.Title,
+                    ParentAssigneeName = t.ParentTask!.AssignedToUser.FullName,
+                    ParentStatus = t.ParentTask!.TaskStatus.ToTaskStatusString(),
                     SubTaskId = t.Id,
                     Status = t.TaskStatus,
                     Contacts = t.StudentTasks
@@ -184,11 +186,13 @@ public class TaskRepository(AppDbContext db)
             }
 
             var groupTasks = rawSubTasks
-                .GroupBy(x => new { x.ParentId, x.ParentTitle })
+                .GroupBy(x => new { x.ParentId, x.ParentTitle, x.ParentAssigneeName, x.ParentStatus })
                 .ToDictionary(
                     g => g.Key.ParentId,
                     g => new TaskGroupDto(
                         g.Key.ParentTitle,
+                        g.Key.ParentAssigneeName,
+                        g.Key.ParentStatus,
                         g.Select(x => new GroupSubTaskDto(
                             x.SubTaskId,
                             x.Status.ToTaskStatusString(),

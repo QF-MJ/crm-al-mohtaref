@@ -2,5 +2,7 @@
 
 public sealed record TaskGroupDto(
     string Title,
+    string? AssignedToUserFullName,
+    string StatusName,
     List<GroupSubTaskDto> SubTasks
 );
