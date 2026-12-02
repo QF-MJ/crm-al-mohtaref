@@ -246,6 +246,20 @@
       "NeedsModification": "Needs modification",
       "Cancelled": "Cancelled",
       "Rejected": "Rejected"
+    },
+    "editTitle": "Edit campaign",
+    "editSubtitle": "Update the campaign information.",
+    "chooseTrack": "Choose a track",
+    "budgetHint": "A number, zero or more.",
+    "platformsHint": "Choose at least one platform. A platform that already has leads cannot be removed.",
+    "saving": "Saving...",
+    "updateSuccess": "Campaign saved.",
+    "updateFailed": "Could not save the campaign.",
+    "validation": {
+      "url": "Enter a full link starting with http:// or https://",
+      "budgetNumber": "The budget must be a number",
+      "budgetMin": "The budget must be zero or more",
+      "platformRequired": "Choose at least one platform"
     }
   },
   "validation": {

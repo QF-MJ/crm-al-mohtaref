@@ -5,8 +5,8 @@ import { getLookups } from './lookups.api'
 const userLookupTypes: LookupType[] = ['Departments', 'Roles']
 const contactLookupTypes: LookupType[] = ['Tracks', 'LeadStatuses']
 const emptyLookupTypes: LookupType[] = []
-// الباك لا يدعم CampaignStatuses و Platforms في lookups؛ حالات الحملة enum ثابت في الواجهة
-const campaignLookupTypes: LookupType[] = ['Tracks']
+// حالات الحملة enum ثابت في الواجهة (الباك لا يعيدها في lookups)
+const campaignLookupTypes: LookupType[] = ['Tracks', 'Platforms']
 
 // include ثابتة لكل مجموعة حتى لا تتغير queryKey مع كل render
 export function useLookups(include: LookupType[] = userLookupTypes, enabled = true) {
@@ -47,7 +47,7 @@ export function useContactLookups(enabled = true) {
   })
 }
 
-// فلاتر الحملات: المسارات فقط (حالات الحملة enum ثابت في features/campaigns)
+// الحملات: المسارات للفلاتر وفورم التعديل، والمنصات لفورم التعديل
 export function useCampaignLookups(enabled = true) {
   return useLookups(campaignLookupTypes, enabled)
 }

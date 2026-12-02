@@ -2,6 +2,7 @@ import type { AppRoute } from '@/types/router'
 import { UnavailableRoute } from '@/components/common/UnavailableRoute'
 import { CampaignsPage } from './pages/CampaignsPage'
 import { CampaignDetailPage } from './pages/CampaignDetailPage'
+import { CampaignEditPage } from './pages/CampaignEditPage'
 
 export const campaignsRoutes: AppRoute[] = [
   {
@@ -13,6 +14,11 @@ export const campaignsRoutes: AppRoute[] = [
     path: 'campaigns/:campaignId',
     element: <CampaignDetailPage />,
     handle: { capability: 'campaigns.view' },
+  },
+  {
+    path: 'campaigns/:campaignId/edit',
+    element: <CampaignEditPage />,
+    handle: { capability: 'campaigns.manage' },
   },
 ]
 

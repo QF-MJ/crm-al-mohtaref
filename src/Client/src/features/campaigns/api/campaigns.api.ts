@@ -1,13 +1,15 @@
 import { api } from '@/api/client'
 import { statusFromArabicName } from '../lib/campaignStatus'
-import type {
-  CampaignDetails,
-  CampaignDetailsDto,
-  CampaignFilters,
-  CampaignListItem,
-  CampaignListItemDto,
-  CampaignStatus,
-  CampaignsPage,
+import {
+  CAMPAIGN_STATUSES,
+  type CampaignDetails,
+  type CampaignDetailsDto,
+  type CampaignFilters,
+  type CampaignListItem,
+  type CampaignListItemDto,
+  type CampaignStatus,
+  type CampaignsPage,
+  type UpdateCampaignRequest,
 } from '../types'
 
 // حجم الصفحة في الباك (PaginationSettings.PageSize).
@@ -44,6 +46,12 @@ export function getCampaign(campaignId: string, signal?: AbortSignal) {
     .then((response) => toDetails(response.data))
 }
 
+// PUT /api/campaigns/{id} (UpdateCampaignRequest) → 204
+// مدير التسويق أو مدير الإدارة؛ 409 إذا كان العنوان مستخدماً أو أزيلت منصة لها عملاء محتملون
+export function updateCampaign(campaignId: string, body: UpdateCampaignRequest) {
+  return api.put<void>(`/campaigns/${encodeURIComponent(campaignId)}`, body).then(() => undefined)
+}
+
 // PATCH /api/campaigns/{id}/status { status: "Approved" } → 204
 // مسموح لمدير التسويق أو مدير الإدارة فقط (UpdateCampaignStatusCommand)
 export function updateCampaignStatus(campaignId: string, status: CampaignStatus) {
@@ -63,9 +71,21 @@ function toListItem(dto: CampaignListItemDto): CampaignListItem {
   }
 }
 
+const isStatus = (value: unknown): value is CampaignStatus =>
+  typeof value === 'string' && (CAMPAIGN_STATUSES as readonly string[]).includes(value)
+
 function toDetails(dto: CampaignDetailsDto): CampaignDetails {
+  const base = toListItem(dto)
   return {
-    ...toListItem(dto),
+    ...base,
+    // قيمة الـ enum من الباك أدق من استنتاجها من الاسم العربي
+    status: isStatus(dto?.status) ? dto.status : base.status,
+    trackId: dto?.trackId ? String(dto.trackId) : '',
+    platforms: Array.isArray(dto?.platforms)
+      ? dto.platforms
+          .filter((platform) => platform?.id)
+          .map((platform) => ({ id: String(platform.id), name: platform.name ?? '' }))
+      : [],
     description: dto?.description?.trim() ?? '',
     url: dto?.url?.trim() ?? '',
     createdByUserFullName: dto?.createdByUserFullName?.trim() ?? '',

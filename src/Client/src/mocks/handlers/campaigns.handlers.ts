@@ -5,6 +5,7 @@ import {
   type CampaignDetailsDto,
   type CampaignListItemDto,
   type CampaignStatus,
+  type UpdateCampaignRequest,
 } from '@/features/campaigns'
 
 // محاكاة مطابقة للباك الفعلي (CampaignsController في فرع get-campaign):
@@ -36,8 +37,11 @@ const ARABIC_STATUS: Record<CampaignStatus, string> = {
   Rejected: 'مرفوضة',
 }
 
-// نفس أسماء المسارات في lookups (users.handlers)
-const TRACKS = ['البرمجة للأطفال', 'اللغة الإنجليزية للأطفال']
+// نفس معرّفات وأسماء المسارات في lookups (users.handlers)
+const TRACKS = [
+  { id: guid(301), name: 'البرمجة للأطفال' },
+  { id: guid(302), name: 'اللغة الإنجليزية للأطفال' },
+]
 
 interface MockCampaign {
   id: string
@@ -45,9 +49,9 @@ interface MockCampaign {
   description: string
   url: string
   budget: number
-  trackName: string
+  trackId: string
   status: CampaignStatus
-  platformsNames: string[]
+  platformIds: string[]
 }
 
 // 26 حملة لتجربة الانتقال للصفحة الثانية، بنفس نمط عناوين الباك "المسار_السنة_الشهر_اليوم"
@@ -60,40 +64,46 @@ const campaigns: MockCampaign[] = Array.from({ length: 26 }, (_, index) => {
     description: `بيانات تجريبية ${index + 1}`,
     url: `https://example.com/campaign-${index + 1}`,
     budget: Math.round((500 + index * 173.37) * 100) / 100,
-    trackName: track,
+    trackId: track.id,
     status: CAMPAIGN_STATUSES[index % CAMPAIGN_STATUSES.length],
-    platformsNames: index % 3 === 0 ? ['Facebook'] : ['Facebook', 'Instagram'],
+    platformIds: index % 3 === 0 ? [platforms[0].id] : platforms.map((platform) => platform.id),
   }
 })
 
-// تغييرات الحالة تُحفظ في localStorage حتى تبقى بعد إعادة تحميل الصفحة،
+// التعديلات (الحالة وPUT) تُحفظ في localStorage حتى تبقى بعد إعادة تحميل الصفحة،
 // كما يفعل الباك الحقيقي (بيانات الـ mock نفسها تعيش في ذاكرة الصفحة فقط)
-const STATUS_STORAGE_KEY = 'crm-mock-campaign-statuses'
+const EDITS_STORAGE_KEY = 'crm-mock-campaign-edits'
 
-function readSavedStatuses(): Record<string, CampaignStatus> {
+function readSavedEdits(): Record<string, Partial<MockCampaign>> {
   try {
-    return JSON.parse(localStorage.getItem(STATUS_STORAGE_KEY) ?? '{}')
+    return JSON.parse(localStorage.getItem(EDITS_STORAGE_KEY) ?? '{}')
   } catch {
     return {}
   }
 }
 
-for (const [id, status] of Object.entries(readSavedStatuses())) {
+for (const [id, edits] of Object.entries(readSavedEdits())) {
   const campaign = campaigns.find((item) => item.id === id)
-  if (campaign && CAMPAIGN_STATUSES.includes(status)) campaign.status = status
+  if (campaign) Object.assign(campaign, edits)
 }
 
-function saveStatus(id: string, status: CampaignStatus) {
-  localStorage.setItem(STATUS_STORAGE_KEY, JSON.stringify({ ...readSavedStatuses(), [id]: status }))
+function saveEdits(campaign: MockCampaign) {
+  const { id, ...edits } = campaign
+  localStorage.setItem(EDITS_STORAGE_KEY, JSON.stringify({ ...readSavedEdits(), [id]: edits }))
 }
+
+const trackName = (trackId: string) => TRACKS.find((track) => track.id === trackId)?.name ?? null
 
 const toListItem = (campaign: MockCampaign): CampaignListItemDto => ({
   id: campaign.id,
   title: campaign.title,
   budget: campaign.budget,
-  trackName: campaign.trackName,
+  trackName: trackName(campaign.trackId),
   campaignStatus: ARABIC_STATUS[campaign.status],
 })
+
+const forbidden = () =>
+  HttpResponse.json({ status: 403, message: 'ليس لديك صلاحية' }, { status: 403 })
 
 const notFound = () =>
   HttpResponse.json({ status: 404, message: 'الحملة غير موجودة' }, { status: 404 })
@@ -122,14 +132,14 @@ export const campaignsHandlers = [
     const params = new URL(request.url).searchParams
     const pageNumber = Math.max(1, Number(params.get('pageNumber')) || 1)
     const title = params.get('title')
-    const trackName = params.get('trackName')
+    const track = params.get('trackName')
     const status = params.get('campaignStatus')
 
     // نفس سلوك الباك: مطابقة تامة للعنوان واسم المسار
     const filtered = campaigns.filter(
       (campaign) =>
         (!title || campaign.title === title) &&
-        (!trackName || campaign.trackName === trackName) &&
+        (!track || trackName(campaign.trackId) === track) &&
         (!status || campaign.status === status),
     )
 
@@ -146,16 +156,20 @@ export const campaignsHandlers = [
       description: campaign.description,
       url: campaign.url,
       createdByUserFullName: 'أمجد عاشور',
-      platformsNames: campaign.platformsNames,
+      platformsNames: campaign.platformIds.map(
+        (id) => platforms.find((platform) => platform.id === id)?.name ?? '',
+      ),
+      // الحقول المضافة في الباك لفورم التعديل
+      trackId: campaign.trackId,
+      status: campaign.status,
+      platforms: platforms.filter((platform) => campaign.platformIds.includes(platform.id)),
     }
     return HttpResponse.json(body)
   }),
 
   http.patch(`${env.apiUrl}/campaigns/:campaignId/status`, async ({ params, request }) => {
     await delay(250)
-    if (!canManage(request)) {
-      return HttpResponse.json({ status: 403, message: 'ليس لديك صلاحية' }, { status: 403 })
-    }
+    if (!canManage(request)) return forbidden()
     const campaign = campaigns.find((item) => item.id === params.campaignId)
     if (!campaign) return notFound()
     const body = (await request.json().catch(() => null)) as { status?: string } | null
@@ -163,7 +177,43 @@ export const campaignsHandlers = [
       return HttpResponse.json({ status: 400, message: 'حالة الحملة غير صالحة' }, { status: 400 })
     }
     campaign.status = body.status as CampaignStatus
-    saveStatus(campaign.id, campaign.status)
+    saveEdits(campaign)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // نفس قواعد UpdateCampaignCommandValidator و UpdateCampaignCommandHandler
+  http.put(`${env.apiUrl}/campaigns/:campaignId`, async ({ params, request }) => {
+    await delay(300)
+    if (!canManage(request)) return forbidden()
+    const campaign = campaigns.find((item) => item.id === params.campaignId)
+    if (!campaign) return notFound()
+    const body = (await request.json().catch(() => null)) as UpdateCampaignRequest | null
+    const invalid = (message: string) =>
+      HttpResponse.json({ status: 400, message }, { status: 400 })
+    if (!body?.title?.trim()) return invalid('عنوان الحملة مطلوب')
+    if (!CAMPAIGN_STATUSES.includes(body.status)) return invalid('حالة الحملة مطلوبة')
+    if (!trackName(body.trackId)) return invalid('المسار مطلوب')
+    if (!/^https?:\/\//.test(body.url ?? '')) return invalid('صيغة الرابط غير صحيحة')
+    if (typeof body.budget !== 'number' || body.budget < 0) {
+      return invalid('يجب أن تكون الميزانية صفراً أو أكثر')
+    }
+    if (!body.platformIds?.length) return invalid('يجب اختيار منصة واحدة على الأقل')
+    if (campaigns.some((item) => item.id !== campaign.id && item.title === body.title.trim())) {
+      return HttpResponse.json(
+        { status: 409, message: 'عنوان الحملة مستخدم مسبقاً' },
+        { status: 409 },
+      )
+    }
+    Object.assign(campaign, {
+      title: body.title.trim(),
+      description: body.description ?? '',
+      status: body.status,
+      trackId: body.trackId,
+      url: body.url,
+      budget: body.budget,
+      platformIds: [...new Set(body.platformIds)],
+    })
+    saveEdits(campaign)
     return new HttpResponse(null, { status: 204 })
   }),
 ]

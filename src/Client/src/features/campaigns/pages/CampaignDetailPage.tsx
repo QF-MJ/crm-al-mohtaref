@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, ExternalLink, Info, Megaphone, Activity } from 'lucide-react'
+import { Activity, ArrowRight, ExternalLink, Info, Megaphone, Pencil } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -64,7 +64,18 @@ export function CampaignDetailPage() {
         title={title}
         description={t('campaigns.detailsSubtitle')}
         actions={
-          <CampaignStatusBadge status={campaign.status} fallbackLabel={campaign.statusLabel} />
+          <div className="flex flex-wrap items-center gap-3">
+            <CampaignStatusBadge status={campaign.status} fallbackLabel={campaign.statusLabel} />
+            {canManage && (
+              <Link
+                to={paths.campaignEdit(campaign.id)}
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                <Pencil aria-hidden="true" className="size-4" />
+                {t('actions.edit')}
+              </Link>
+            )}
+          </div>
         }
       />
 

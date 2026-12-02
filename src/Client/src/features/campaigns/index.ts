@@ -7,4 +7,5 @@ export type {
   CampaignListItemDto,
   CampaignStatus,
   CampaignsPage,
+  UpdateCampaignRequest,
 } from './types'

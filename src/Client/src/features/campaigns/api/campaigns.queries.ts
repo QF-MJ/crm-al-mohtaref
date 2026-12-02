@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getCampaign, getCampaigns, updateCampaignStatus } from './campaigns.api'
-import type { CampaignFilters, CampaignStatus } from '../types'
+import { getCampaign, getCampaigns, updateCampaign, updateCampaignStatus } from './campaigns.api'
+import type { CampaignFilters, CampaignStatus, UpdateCampaignRequest } from '../types'
 
 export const campaignKeys = {
   all: ['campaigns'] as const,
@@ -31,6 +31,14 @@ export function useUpdateCampaignStatus() {
     mutationFn: ({ campaignId, status }: { campaignId: string; status: CampaignStatus }) =>
       updateCampaignStatus(campaignId, status),
     // الحالة تظهر في القائمة وفي التفاصيل، فنحدّث كل استعلامات الحملات
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
+  })
+}
+
+export function useUpdateCampaign(campaignId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: UpdateCampaignRequest) => updateCampaign(campaignId, body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
   })
 }

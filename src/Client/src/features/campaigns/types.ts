@@ -30,12 +30,32 @@ export interface CampaignListItemDto {
   campaignStatus: string | null
 }
 
+export interface CampaignPlatform {
+  id: string
+  name: string
+}
+
 /** CampaignDto كما يعيده GET /api/campaigns/{id} */
 export interface CampaignDetailsDto extends CampaignListItemDto {
   description: string | null
   url: string | null
   createdByUserFullName: string | null
   platformsNames: string[] | null
+  // أضيفت في الباك لتعبئة فورم التعديل (قد تغيب في نسخ أقدم من الباك)
+  trackId?: string | null
+  status?: CampaignStatus | null
+  platforms?: CampaignPlatform[] | null
+}
+
+/** جسم PUT /api/campaigns/{id} (UpdateCampaignRequest) */
+export interface UpdateCampaignRequest {
+  title: string
+  description: string
+  status: CampaignStatus
+  trackId: string
+  url: string
+  budget: number
+  platformIds: string[]
 }
 
 /** شكل الواجهة بعد التطبيع: الحالة محوّلة إلى قيمة الـ enum */
@@ -55,6 +75,9 @@ export interface CampaignDetails extends CampaignListItem {
   url: string
   createdByUserFullName: string
   platformsNames: string[]
+  /** '' إذا لم يرسله الباك */
+  trackId: string
+  platforms: CampaignPlatform[]
 }
 
 export interface CampaignsPage {

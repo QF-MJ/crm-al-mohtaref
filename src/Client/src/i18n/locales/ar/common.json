@@ -246,6 +246,20 @@
       "NeedsModification": "تحتاج إلى تعديل",
       "Cancelled": "ملغاة",
       "Rejected": "مرفوضة"
+    },
+    "editTitle": "تعديل الحملة",
+    "editSubtitle": "تحديث معلومات الحملة.",
+    "chooseTrack": "اختر المسار",
+    "budgetHint": "رقم يساوي صفراً أو أكثر.",
+    "platformsHint": "اختر منصة واحدة على الأقل. لا يمكن إزالة منصة لديها عملاء محتملون.",
+    "saving": "جارٍ الحفظ...",
+    "updateSuccess": "تم حفظ الحملة.",
+    "updateFailed": "تعذر حفظ الحملة.",
+    "validation": {
+      "url": "أدخل رابطاً كاملاً يبدأ بـ http:// أو https://",
+      "budgetNumber": "يجب أن تكون الميزانية رقماً",
+      "budgetMin": "يجب أن تكون الميزانية صفراً أو أكثر",
+      "platformRequired": "اختر منصة واحدة على الأقل"
     }
   },
   "validation": {
