@@ -19,9 +19,13 @@ import { cn } from '@/lib/utils'
 import { useTasks } from '../api/tasks.queries'
 import { FILTERABLE_TASK_TYPES } from '../taskEnums'
 import { TaskStatusBadge } from '../components/TaskLabels'
+import { TaskStatusSelect } from '../components/TaskStatusSelect'
+import { TaskBoard } from '../components/TaskBoard'
 import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
 import { addMonths, dayEnd, dayStart, formatDateTime, toDateInput } from '../lib/dates'
 import type { TaskFilters, TaskGroup, TaskListItem, TaskTypeValue } from '../types'
+
+type ViewMode = 'list' | 'grouped' | 'board'
 
 interface DraftFilters {
   title: string
@@ -61,6 +65,10 @@ export function TasksPage() {
   )
   const [draft, setDraft] = useState<DraftFilters>(emptyDraft)
   const [filters, setFilters] = useState<TaskFilters>(() => toFilters(emptyDraft, false, userId))
+  // اللوحة الافتراضية (مثل Jira)؛ تحتاج القائمة المسطحة والمجمّعة معاً
+  const [view, setView] = useState<ViewMode>('board')
+  const flatFilters = useMemo(() => ({ ...filters, groupBySubTask: false }), [filters])
+  const groupedFilters = useMemo(() => ({ ...filters, groupBySubTask: true }), [filters])
 
   // المدير يتابع مهام موظفي أقسامه؛ الموظف يرى مهامه فقط فلا نطلب القائمة أصلاً
   const managedUsersQuery = useManagedUsers(userId, access.isManager)
@@ -74,23 +82,29 @@ export function TasksPage() {
     ]
   }, [managedUsersQuery.data, userId, t])
 
-  const tasksQuery = useTasks(filters, Boolean(userId))
+  const flatQuery = useTasks(flatFilters, Boolean(userId) && view !== 'grouped')
+  const groupedQuery = useTasks(groupedFilters, Boolean(userId) && view !== 'list')
+  const tasksQuery = view === 'grouped' ? groupedQuery : flatQuery
+  const boardLoading = view === 'board' && (flatQuery.isLoading || groupedQuery.isLoading)
+  const boardError = view === 'board' ? (flatQuery.error ?? groupedQuery.error) : null
 
   const rangeInvalid = !draft.from || !draft.to || draft.from > draft.to
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (rangeInvalid) return
-    setFilters(toFilters(draft, filters.groupBySubTask, userId))
+    setFilters(toFilters(draft, false, userId))
   }
 
   const clearFilters = () => {
     setDraft(emptyDraft)
-    setFilters(toFilters(emptyDraft, filters.groupBySubTask, userId))
+    setFilters(toFilters(emptyDraft, false, userId))
   }
 
-  const setGrouped = (groupBySubTask: boolean) =>
-    setFilters((current) => ({ ...current, groupBySubTask, pageNumber: 1 }))
+  const changeView = (next: ViewMode) => {
+    setView(next)
+    setFilters((current) => ({ ...current, pageNumber: 1 }))
+  }
 
   const typeOptions: SelectOption[] = [
     { value: '', label: t('tasks.allTypes') },
@@ -101,10 +115,20 @@ export function TasksPage() {
   ]
 
   const hasFilters = Boolean(filters.title || filters.type)
-  const data = tasksQuery.data
-  const tasks = data?.tasks ?? []
-  const groups = Object.entries(data?.groupTasks ?? {})
-  const isEmpty = filters.groupBySubTask ? groups.length === 0 : tasks.length === 0
+  const tasks = flatQuery.data?.tasks ?? []
+  const groups = Object.entries(groupedQuery.data?.groupTasks ?? {})
+  const isEmpty =
+    view === 'board'
+      ? tasks.length === 0 && groups.length === 0
+      : view === 'grouped'
+        ? groups.length === 0
+        : tasks.length === 0
+  const hasNextPage =
+    view === 'board'
+      ? Boolean(flatQuery.data?.page?.hasNextPage || groupedQuery.data?.page?.hasNextPage)
+      : Boolean(tasksQuery.data?.page?.hasNextPage)
+  // الباك يتحقق من الملكية لكل مهمة؛ الموظف غير المدير يُرفض دائماً (UpdateTaskCommand)
+  const canChangeStatus = access.isManager
   const pageNumber = filters.pageNumber
   const viewingOther = Boolean(filters.assignedToUserId && filters.assignedToUserId !== userId)
 
@@ -199,37 +223,39 @@ export function TasksPage() {
         </div>
       </form>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
           <div>
-            <h2 className="font-semibold text-slate-900">
-              {filters.groupBySubTask ? t('tasks.groupedTitle') : t('tasks.listTitle')}
-            </h2>
-            <p className="mt-1 text-xs leading-6 text-slate-500">
-              {filters.groupBySubTask ? t('tasks.groupedDescription') : t('tasks.listDescription')}
-            </p>
+            <h2 className="font-semibold text-slate-900">{t(`tasks.${view}Title`)}</h2>
+            <p className="mt-1 text-xs leading-6 text-slate-500">{t(`tasks.${view}Description`)}</p>
           </div>
           <div
             role="group"
             aria-label={t('tasks.viewMode')}
             className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
           >
-            <ViewToggle active={!filters.groupBySubTask} onClick={() => setGrouped(false)}>
+            <ViewToggle active={view === 'board'} onClick={() => changeView('board')}>
+              {t('tasks.viewBoard')}
+            </ViewToggle>
+            <ViewToggle active={view === 'list'} onClick={() => changeView('list')}>
               {t('tasks.viewList')}
             </ViewToggle>
-            <ViewToggle active={filters.groupBySubTask} onClick={() => setGrouped(true)}>
+            <ViewToggle active={view === 'grouped'} onClick={() => changeView('grouped')}>
               {t('tasks.viewGrouped')}
             </ViewToggle>
           </div>
         </header>
 
-        {tasksQuery.isLoading ? (
+        {tasksQuery.isLoading || boardLoading ? (
           <TableSkeleton rows={6} columns={5} />
-        ) : tasksQuery.isError ? (
+        ) : tasksQuery.isError || boardError ? (
           <ErrorState
-            error={tasksQuery.error}
-            onRetry={() => void tasksQuery.refetch()}
-            isRetrying={tasksQuery.isFetching}
+            error={boardError ?? tasksQuery.error}
+            onRetry={() => {
+              void flatQuery.refetch()
+              if (view !== 'list') void groupedQuery.refetch()
+            }}
+            isRetrying={flatQuery.isFetching || groupedQuery.isFetching}
           />
         ) : isEmpty ? (
           <EmptyState
@@ -246,14 +272,21 @@ export function TasksPage() {
           />
         ) : (
           <>
-            {filters.groupBySubTask ? (
+            {view === 'board' ? (
+              <TaskBoard
+                tasks={tasks}
+                groups={groups}
+                canChangeStatus={canChangeStatus}
+                showAssignee={viewingOther}
+              />
+            ) : view === 'grouped' ? (
               <ul className="divide-y divide-slate-100">
                 {groups.map(([parentId, group]) => (
                   <TaskGroupItem key={parentId} parentId={parentId} group={group} />
                 ))}
               </ul>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto lg:overflow-visible">
                 <table className="w-full min-w-[760px] text-start text-sm">
                   <thead className="bg-slate-50 text-xs font-medium text-slate-500">
                     <tr>
@@ -287,6 +320,7 @@ export function TasksPage() {
                         typeLabel={typeLabel(task.typeName)}
                         endTime={formatDateTime(task.endTime, i18n.language)}
                         showAssignee={viewingOther}
+                        canChangeStatus={canChangeStatus}
                       />
                     ))}
                   </tbody>
@@ -296,8 +330,8 @@ export function TasksPage() {
 
             <Pagination
               pageNumber={pageNumber}
-              hasNextPage={Boolean(data?.page?.hasNextPage)}
-              isFetching={tasksQuery.isFetching}
+              hasNextPage={hasNextPage}
+              isFetching={flatQuery.isFetching || groupedQuery.isFetching}
               onPrevious={() => goToPage(pageNumber - 1)}
               onNext={() => goToPage(pageNumber + 1)}
             />
@@ -313,11 +347,13 @@ function TaskRow({
   typeLabel,
   endTime,
   showAssignee,
+  canChangeStatus,
 }: {
   task: TaskListItem
   typeLabel: string
   endTime: string
   showAssignee: boolean
+  canChangeStatus: boolean
 }) {
   const { t } = useTranslation()
   return (
@@ -334,7 +370,11 @@ function TaskRow({
       </td>
       <td className="px-4 py-3 text-slate-600">{typeLabel}</td>
       <td className="px-4 py-3">
-        <TaskStatusBadge statusName={task.statusName} />
+        {canChangeStatus ? (
+          <TaskStatusSelect taskId={task.id} taskTitle={task.title} statusName={task.statusName} />
+        ) : (
+          <TaskStatusBadge statusName={task.statusName} />
+        )}
       </td>
       <td className="px-4 py-3 text-slate-600">{endTime}</td>
       {showAssignee && (

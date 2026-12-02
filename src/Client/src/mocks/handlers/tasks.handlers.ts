@@ -225,7 +225,34 @@ function buildTasks(): MockTask[] {
   return tasks
 }
 
-let tasks = buildTasks()
+// التعديلات والحذف تُحفظ في localStorage حتى تبقى بعد إعادة تحميل الصفحة،
+// كما في الباك الحقيقي (بيانات الـ mock نفسها تعيش في ذاكرة الصفحة فقط)
+const TASKS_STORAGE_KEY = 'crm-mock-task-changes'
+
+interface SavedTaskChanges {
+  updated: Record<string, Partial<MockTask>>
+  deleted: string[]
+}
+
+function readTaskChanges(): SavedTaskChanges {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TASKS_STORAGE_KEY) ?? 'null')
+    return { updated: saved?.updated ?? {}, deleted: saved?.deleted ?? [] }
+  } catch {
+    return { updated: {}, deleted: [] }
+  }
+}
+
+function saveTaskChanges(change: (current: SavedTaskChanges) => SavedTaskChanges) {
+  localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(change(readTaskChanges())))
+}
+
+let tasks = (() => {
+  const { updated, deleted } = readTaskChanges()
+  return buildTasks()
+    .filter((task) => !deleted.includes(task.id))
+    .map((task) => (updated[task.id] ? { ...task, ...updated[task.id] } : task))
+})()
 
 const error = (status: number, message: string) =>
   HttpResponse.json({ status, message }, { status })
@@ -476,6 +503,30 @@ export const tasksHandlers = [
           }
         : item,
     )
+    const saved = tasks.find((item) => item.id === task.id)
+    if (saved) {
+      saveTaskChanges((current) => ({
+        ...current,
+        updated: { ...current.updated, [saved.id]: saved },
+      }))
+    }
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // DeleteTaskCommand: مدير الإدارة فقط؛ 409 لمهمة فرعية أو لمهمة لها مهام فرعية
+  http.delete(`${env.apiUrl}/tasks/:taskId`, async ({ request, params }) => {
+    await delay(250)
+    const me = mockSessionAccount(request)
+    if (!me) return error(401, 'Unauthorized')
+    if (!isAdminManager(me)) return error(403, 'ليس لديك صلاحية لتنفيذ هذا الإجراء')
+
+    const task = tasks.find((item) => sameId(item.id, String(params.taskId)))
+    if (!task) return error(404, `المهمة بالمعرف ${String(params.taskId)} غير موجودة`)
+    if (task.parentId || tasks.some((item) => item.parentId === task.id)) {
+      return error(409, 'لا يمكن حذف المهمة لوجود مهام فرعية أو طلاب مرتبطين بها')
+    }
+    tasks = tasks.filter((item) => item.id !== task.id)
+    saveTaskChanges((current) => ({ ...current, deleted: [...current.deleted, task.id] }))
     return new HttpResponse(null, { status: 204 })
   }),
 

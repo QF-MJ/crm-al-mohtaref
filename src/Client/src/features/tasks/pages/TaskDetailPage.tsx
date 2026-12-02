@@ -17,6 +17,7 @@ import { TASK_STATUSES, statusFromName } from '../taskEnums'
 import { TaskStatusBadge } from '../components/TaskLabels'
 import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
 import { TaskContactsList } from '../components/TaskContactsList'
+import { DeleteTaskButton } from '../components/DeleteTaskDialog'
 import { canEditTask } from '../lib/taskAccess'
 import { formatDateTime } from '../lib/dates'
 import type { TaskDetail, TaskStatusValue } from '../types'
@@ -63,6 +64,7 @@ export function TaskDetailPage() {
 
   const task = taskQuery.data
   const canEdit = canEditTask(task, access, userId, managedUsersQuery.data)
+  const canDelete = access.can('tasks.delete')
   const locale = i18n.language
 
   return (
@@ -75,14 +77,19 @@ export function TaskDetailPage() {
           assignee: task.assignedToUser?.name ?? '—',
         })}
         actions={
-          canEdit ? (
-            <Link
-              to={paths.taskEdit(task.id)}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              <Pencil aria-hidden="true" className="size-4" />
-              {t('tasks.edit')}
-            </Link>
+          canEdit || canDelete ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {canEdit && (
+                <Link
+                  to={paths.taskEdit(task.id)}
+                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  <Pencil aria-hidden="true" className="size-4" />
+                  {t('tasks.edit')}
+                </Link>
+              )}
+              {canDelete && <DeleteTaskButton task={task} />}
+            </div>
           ) : null
         }
       />

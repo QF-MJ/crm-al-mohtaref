@@ -42,6 +42,8 @@ export type Capability =
   | 'contacts.filter'
   // GET /api/tasks: كل مستخدم يرى مهامه (TM-01)، والمدير يرى أيضاً مهام موظفي أقسامه
   | 'tasks.view'
+  // DELETE /api/tasks/{id}: مدير الإدارة فقط (DeleteTaskCommand)
+  | 'tasks.delete'
   // الحملات الإعلانية: مدير الإدارة فقط حالياً
   | 'campaigns.view'
   // وحدات لم تُطلق في الباك بعد: تبقى صفحاتها التوضيحية متاحة بدل 403
@@ -98,6 +100,8 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
       case 'tasks.view':
         // كل مستخدم مسجّل يرى مهامه؛ الباك يفرض النطاق (نفسه أو موظفي أقسامه إن كان مديراً)
         return true
+      case 'tasks.delete':
+        return isAdmin
       case 'campaigns.view':
         return isAdmin
       default:

@@ -26,3 +26,8 @@ export const getTask = (id: TaskId, signal?: AbortSignal) =>
 // الباك يستبدل كل الحقول (PUT) ويرجّع 204
 export const updateTask = (id: TaskId, body: TaskUpdateInput) =>
   api.put<void>(`/tasks/${encodeURIComponent(id)}`, body).then(() => undefined)
+
+// DELETE /api/tasks/{id} → 204. مدير الإدارة فقط (DeleteTaskCommand)،
+// و 409 إذا كانت المهمة فرعية أو لها مهام فرعية
+export const deleteTask = (id: TaskId) =>
+  api.delete<void>(`/tasks/${encodeURIComponent(id)}`).then(() => undefined)
