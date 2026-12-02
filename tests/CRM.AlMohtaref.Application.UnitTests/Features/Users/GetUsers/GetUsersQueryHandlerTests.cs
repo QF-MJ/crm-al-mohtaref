@@ -79,7 +79,7 @@ public class GetUsersQueryHandlerTests
     {
         var deptId = Guid.NewGuid();
         ArrangeDepartment(deptId, UsersTestData.SalesDepartment);
-        _currentUser.Setup(x => x.HasDepartment(UsersTestData.SalesDepartment)).Returns(false);
+        _currentUser.Setup(x => x.IsDepartmentManager(UsersTestData.SalesDepartment)).Returns(false);
 
         await Assert.ThrowsAsync<ForbiddenException>(
             () => Sut.Handle(new GetUsersQuery(DepartmentId: deptId), CancellationToken.None));
@@ -92,7 +92,7 @@ public class GetUsersQueryHandlerTests
     {
         var deptId = Guid.NewGuid();
         ArrangeDepartment(deptId, UsersTestData.SalesDepartment);
-        _currentUser.Setup(x => x.HasDepartment(UsersTestData.SalesDepartment)).Returns(true);
+        _currentUser.Setup(x => x.IsDepartmentManager(UsersTestData.SalesDepartment)).Returns(true);
         var query = new GetUsersQuery(DepartmentId: deptId);
         var page = ArrangeSearch(query);
 

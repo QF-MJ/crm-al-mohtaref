@@ -26,10 +26,12 @@ public sealed class GetTasksQueryValidator : AbstractValidator<GetTasksQuery>
 
         RuleFor(x => x.StartTime)
          .NotNull()
+         .NotEmpty()
          .WithMessage("تاريخ البداية مطلوب");
 
         RuleFor(x => x.EndTime)
             .NotNull()
+            .NotEmpty()
             .WithMessage("تاريخ النهاية مطلوب");
 
         RuleFor(x => x.EndTime)

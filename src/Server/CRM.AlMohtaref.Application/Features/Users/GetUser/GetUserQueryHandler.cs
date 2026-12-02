@@ -26,7 +26,7 @@ public sealed class GetUserQueryHandler(IUserRepository userRepository, ICurrent
 
         if (!isAllowed )
         {
-            if (!currentUser.HasAnyDepartment(user.Permissions))
+            if (!currentUser.IsManagerInAnyDepartment(user.Permissions))
             {
                 return Task.FromResult(false);
             }

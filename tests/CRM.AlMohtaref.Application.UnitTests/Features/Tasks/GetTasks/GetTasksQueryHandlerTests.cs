@@ -2,18 +2,15 @@
 using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Tasks.Dtos;
 using CRM.AlMohtaref.Application.Features.Tasks.GetTasks;
-using CRM.AlMohtaref.Application.Features.Users;
 using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Domain.Entities.Users;
 using Moq;
+using System.Linq.Expressions;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Tasks.GetTasks;
 
-// Handler = business rules only (existence + ownership/permission + delegation to repository).
-// Input-shape rules (empty id, page number, dates...) belong to the validator and are NOT retested here.
 public class GetTasksQueryHandlerTests
 {
-    private const string GeneralManagement = "الإدارة";
-
     private readonly Mock<ITaskRepository> _tasks = new();
     private readonly Mock<IUserRepository> _users = new();
     private readonly Mock<ICurrentUserService> _currentUser = new();
@@ -26,25 +23,51 @@ public class GetTasksQueryHandlerTests
     {
         _handler = new GetTasksQueryHandler(_tasks.Object, _users.Object, _currentUser.Object);
         _currentUser.SetupGet(c => c.UserId).Returns(_callerId);
+        _currentUser.Setup(c => c.IsAdministrationManager()).Returns(false);
+        GivenCallerPermissions("Sales");
     }
-
-    // NOTE: adjust this helper if UserDetailDto is a record with a constructor.
-    private static UserDetailDto UserDto(Guid id, params string[] departments) => new()
-    {
-        Id = id,
-        Permissions = departments.Select(d => new PermissionDto { DepartmentName = d }).ToList()
-    };
 
     private GetTasksQuery Query() => new(_targetUserId);
 
-    private void GivenTargetUser(UserDetailDto? user, CancellationToken ct = default) =>
-        _users.Setup(r => r.GetDetailAsync(_targetUserId, ct)).ReturnsAsync(user);
+    private GetTasksQuery OwnQuery() => new(_callerId);
 
-    private void GivenCallerIsManager(bool isManager, Action<List<PermissionDto>>? capture = null) =>
-        _currentUser
-            .Setup(c => c.IsManagerInAnyDepartment(It.IsAny<IEnumerable<PermissionDto>>()))
-            .Callback<IEnumerable<PermissionDto>>(p => capture?.Invoke(p.ToList()))
-            .Returns(isManager);
+    private void GivenUserExists(Guid userId, bool exists, CancellationToken ct = default) =>
+        _users.Setup(r => r.ExistsAsync(userId, ct)).ReturnsAsync(exists);
+
+    private void GivenCallerIsAdministrationManager(bool value = true) =>
+        _currentUser.Setup(c => c.IsAdministrationManager()).Returns(value);
+
+    private void GivenCallerPermissions(params string[] departments) =>
+        _currentUser.SetupGet(c => c.Permissions)
+            .Returns(departments.Select(d => new UserPermission(d, "Manager")).ToList());
+
+    private void GivenCallerPermissionsAreNull() =>
+        _currentUser.SetupGet(c => c.Permissions).Returns((List<UserPermission>?)null);
+
+
+    private void GivenCallerManagesUser(Guid userId, bool value, CancellationToken ct = default)
+    {
+        var permissions = _currentUser.Object.Permissions;
+        _users.Setup(r => r.IsManagerOfUserAsync(userId, permissions, ct)).ReturnsAsync(value);
+    }
+
+    private void VerifyManagerOfUserChecked(Guid userId, Times times)
+    {
+        var permissions = _currentUser.Object.Permissions;
+        _users.Verify(r => r.IsManagerOfUserAsync(userId, permissions, It.IsAny<CancellationToken>()), times);
+    }
+
+    private void VerifyNoManagerOfUserCheck()
+    {
+        var permissions = _currentUser.Object.Permissions;
+        _users.Verify(r => r.IsManagerOfUserAsync(It.IsAny<Guid>(), permissions, It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private void VerifyAdministrationManagerNotChecked() =>
+        _currentUser.Verify(c => c.IsAdministrationManager(), Times.Never);
+
+    private void VerifyNothingSearched() =>
+        _tasks.Verify(r => r.SearchAsync(It.IsAny<GetTasksQuery>(), It.IsAny<CancellationToken>()), Times.Never);
 
     private TasksPageDto GivenRepositoryReturns(GetTasksQuery query, CancellationToken ct = default)
     {
@@ -53,12 +76,10 @@ public class GetTasksQueryHandlerTests
         return page;
     }
 
-    // ---------- Target user does not exist ----------
-
     [Fact]
     public async System.Threading.Tasks.Task UserNotFound_ThrowsNotFound()
     {
-        GivenTargetUser(null);
+        GivenUserExists(_targetUserId, false);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(() => _handler.Handle(Query(), default));
 
@@ -68,21 +89,34 @@ public class GetTasksQueryHandlerTests
     [Fact]
     public async System.Threading.Tasks.Task UserNotFound_DoesNotSearchTasks_NorCheckPermissions()
     {
-        GivenTargetUser(null);
+        GivenUserExists(_targetUserId, false);
 
         await Assert.ThrowsAsync<NotFoundException>(() => _handler.Handle(Query(), default));
 
-        _tasks.Verify(r => r.SearchAsync(It.IsAny<GetTasksQuery>(), It.IsAny<CancellationToken>()), Times.Never);
-        _currentUser.Verify(c => c.IsManagerInAnyDepartment(It.IsAny<IEnumerable<PermissionDto>>()), Times.Never);
+        VerifyNothingSearched();
+        VerifyAdministrationManagerNotChecked();
+        VerifyNoManagerOfUserCheck();
     }
 
-    // ---------- Caller views his own tasks ----------
+    [Fact]
+    public async System.Threading.Tasks.Task ChecksExistenceOfTargetUser_NotCaller()
+    {
+        var query = Query();
+        GivenUserExists(_targetUserId, true);
+        GivenCallerManagesUser(_targetUserId, true);
+        GivenRepositoryReturns(query);
+
+        await _handler.Handle(query, default);
+
+        _users.Verify(r => r.ExistsAsync(_targetUserId, It.IsAny<CancellationToken>()), Times.Once);
+        _users.Verify(r => r.ExistsAsync(_callerId, It.IsAny<CancellationToken>()), Times.Never);
+    }
 
     [Fact]
     public async System.Threading.Tasks.Task Owner_ReturnsRepositoryResult()
     {
-        var query = Query();
-        GivenTargetUser(UserDto(_callerId, "المبيعات"));
+        var query = OwnQuery();
+        GivenUserExists(_callerId, true);
         var expected = GivenRepositoryReturns(query);
 
         var result = await _handler.Handle(query, default);
@@ -91,24 +125,36 @@ public class GetTasksQueryHandlerTests
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task Owner_DoesNotNeedManagerCheck()
+    public async System.Threading.Tasks.Task Owner_DoesNotCheckAdministrationManager_NorQueryUsers()
     {
-        var query = Query();
-        GivenTargetUser(UserDto(_callerId));
+        var query = OwnQuery();
+        GivenUserExists(_callerId, true);
         GivenRepositoryReturns(query);
 
         await _handler.Handle(query, default);
 
-        _currentUser.Verify(c => c.IsManagerInAnyDepartment(It.IsAny<IEnumerable<PermissionDto>>()), Times.Never);
+        VerifyAdministrationManagerNotChecked();
+        VerifyNoManagerOfUserCheck();
     }
 
-    // ---------- Caller views someone else's tasks ----------
+    [Fact]
+    public async System.Threading.Tasks.Task Owner_PermissionsNull_ReturnsRepositoryResult()
+    {
+        var query = OwnQuery();
+        GivenUserExists(_callerId, true);
+        GivenCallerPermissionsAreNull();
+        var expected = GivenRepositoryReturns(query);
+
+        var result = await _handler.Handle(query, default);
+
+        Assert.Same(expected, result);
+    }
 
     [Fact]
-    public async System.Threading.Tasks.Task NotOwner_NotManager_ThrowsForbidden()
+    public async System.Threading.Tasks.Task NotOwner_PermissionsNull_ThrowsForbidden()
     {
-        GivenTargetUser(UserDto(_targetUserId, "المبيعات"));
-        GivenCallerIsManager(false);
+        GivenUserExists(_targetUserId, true);
+        GivenCallerPermissionsAreNull();
 
         var ex = await Assert.ThrowsAsync<ForbiddenException>(() => _handler.Handle(Query(), default));
 
@@ -116,22 +162,24 @@ public class GetTasksQueryHandlerTests
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task NotOwner_NotManager_DoesNotSearchTasks()
+    public async System.Threading.Tasks.Task NotOwner_PermissionsNull_DoesNotCheckAdministrationManager_NorQueryUsers_NorSearch()
     {
-        GivenTargetUser(UserDto(_targetUserId, "المبيعات"));
-        GivenCallerIsManager(false);
+        GivenUserExists(_targetUserId, true);
+        GivenCallerPermissionsAreNull();
 
         await Assert.ThrowsAsync<ForbiddenException>(() => _handler.Handle(Query(), default));
 
-        _tasks.Verify(r => r.SearchAsync(It.IsAny<GetTasksQuery>(), It.IsAny<CancellationToken>()), Times.Never);
+        VerifyAdministrationManagerNotChecked();
+        VerifyNoManagerOfUserCheck();
+        VerifyNothingSearched();
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task NotOwner_Manager_ReturnsRepositoryResult()
+    public async System.Threading.Tasks.Task NotOwner_AdministrationManager_ReturnsRepositoryResult()
     {
         var query = Query();
-        GivenTargetUser(UserDto(_targetUserId, "المبيعات"));
-        GivenCallerIsManager(true);
+        GivenUserExists(_targetUserId, true);
+        GivenCallerIsAdministrationManager();
         var expected = GivenRepositoryReturns(query);
 
         var result = await _handler.Handle(query, default);
@@ -140,45 +188,86 @@ public class GetTasksQueryHandlerTests
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task NotOwner_ManagerCheck_ReceivesTargetUserDepartmentsPlusGeneralManagement()
+    public async System.Threading.Tasks.Task NotOwner_AdministrationManager_DoesNotQueryUsers()
     {
         var query = Query();
-        List<PermissionDto>? received = null;
-        GivenTargetUser(UserDto(_targetUserId, "المبيعات", "التسويق"));
-        GivenCallerIsManager(true, p => received = p);
+        GivenUserExists(_targetUserId, true);
+        GivenCallerIsAdministrationManager();
         GivenRepositoryReturns(query);
 
         await _handler.Handle(query, default);
 
-        Assert.NotNull(received);
-        Assert.Equal(3, received!.Count);
-        Assert.Contains(received, p => p.DepartmentName == "المبيعات");
-        Assert.Contains(received, p => p.DepartmentName == "التسويق");
-        Assert.Contains(received, p => p.DepartmentName == GeneralManagement);
+        VerifyNoManagerOfUserCheck();
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task NotOwner_TargetHasNoPermissions_GeneralManagerStillChecked()
+    public async System.Threading.Tasks.Task NotOwner_NotAdministrationManager_ManagerOfTargetUser_ReturnsRepositoryResult()
     {
         var query = Query();
-        List<PermissionDto>? received = null;
-        GivenTargetUser(UserDto(_targetUserId));
-        GivenCallerIsManager(true, p => received = p);
+        GivenUserExists(_targetUserId, true);
+        GivenCallerManagesUser(_targetUserId, true);
+        var expected = GivenRepositoryReturns(query);
+
+        var result = await _handler.Handle(query, default);
+
+        Assert.Same(expected, result);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task NotOwner_NotAdministrationManager_NotManagerOfTargetUser_ThrowsForbidden()
+    {
+        GivenUserExists(_targetUserId, true);
+        GivenCallerManagesUser(_targetUserId, false);
+
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() => _handler.Handle(Query(), default));
+
+        Assert.Contains(_targetUserId.ToString(), ex.Message);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task NotOwner_NotManagerOfTargetUser_DoesNotSearchTasks()
+    {
+        GivenUserExists(_targetUserId, true);
+        GivenCallerManagesUser(_targetUserId, false);
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => _handler.Handle(Query(), default));
+
+        VerifyNothingSearched();
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task NotOwner_ChecksAdministrationManager_Once()
+    {
+        var query = Query();
+        GivenUserExists(_targetUserId, true);
+        GivenCallerManagesUser(_targetUserId, true);
         GivenRepositoryReturns(query);
 
         await _handler.Handle(query, default);
 
-        var single = Assert.Single(received!);
-        Assert.Equal(GeneralManagement, single.DepartmentName);
+        _currentUser.Verify(c => c.IsAdministrationManager(), Times.Once);
     }
 
-    // ---------- Delegation to repositories ----------
+    [Fact]
+    public async System.Threading.Tasks.Task NotOwner_ChecksTargetUser_NotCaller()
+    {
+        var query = Query();
+        GivenUserExists(_targetUserId, true);
+        GivenCallerManagesUser(_targetUserId, true);
+        GivenRepositoryReturns(query);
+
+        await _handler.Handle(query, default);
+
+        VerifyManagerOfUserChecked(_targetUserId, Times.Once());
+        VerifyManagerOfUserChecked(_callerId, Times.Never());
+    }
 
     [Fact]
     public async System.Threading.Tasks.Task PassesSameQueryToRepository()
     {
-        var query = Query() with { Title = "متابعة", GroupBySubTask = true };
-        GivenTargetUser(UserDto(_callerId));
+        var query = Query() with { Title = "title", GroupBySubTask = true };
+        GivenUserExists(_targetUserId, true);
+        GivenCallerManagesUser(_targetUserId, true);
         GivenRepositoryReturns(query);
 
         await _handler.Handle(query, default);
@@ -189,38 +278,48 @@ public class GetTasksQueryHandlerTests
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task PassesCancellationTokenToBothRepositories()
+    public async System.Threading.Tasks.Task PassesCancellationToken_ToAllRepositories()
     {
         using var cts = new CancellationTokenSource();
         var query = Query();
-        GivenTargetUser(UserDto(_callerId), cts.Token);
+        GivenUserExists(_targetUserId, true, cts.Token);
+        GivenCallerManagesUser(_targetUserId, true, cts.Token);
         var expected = GivenRepositoryReturns(query, cts.Token);
 
-        // If a different token were forwarded, the mocks would not match
-        // (user -> null => NotFoundException, search -> null result).
         var result = await _handler.Handle(query, cts.Token);
 
         Assert.Same(expected, result);
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task LoadsUserByAssignedToUserId_NotByCaller()
+    public async System.Threading.Tasks.Task ExistsException_Propagates_AndDoesNotSearch()
     {
-        var query = Query();
-        GivenTargetUser(UserDto(_callerId));
-        GivenRepositoryReturns(query);
+        _users.Setup(r => r.ExistsAsync(_targetUserId, It.IsAny<CancellationToken>()))
+              .ThrowsAsync(new InvalidOperationException("db"));
 
-        await _handler.Handle(query, default);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(Query(), default));
 
-        _users.Verify(r => r.GetDetailAsync(_targetUserId, It.IsAny<CancellationToken>()), Times.Once);
-        _users.Verify(r => r.GetDetailAsync(_callerId, It.IsAny<CancellationToken>()), Times.Never);
+        VerifyNothingSearched();
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task RepositoryException_Propagates()
+    public async System.Threading.Tasks.Task ManagerCheckException_Propagates_AndDoesNotSearch()
     {
-        var query = Query();
-        GivenTargetUser(UserDto(_callerId));
+        GivenUserExists(_targetUserId, true);
+        var permissions = _currentUser.Object.Permissions;
+        _users.Setup(r => r.IsManagerOfUserAsync(_targetUserId, permissions, It.IsAny<CancellationToken>()))
+              .ThrowsAsync(new InvalidOperationException("db"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(Query(), default));
+
+        VerifyNothingSearched();
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task SearchException_Propagates()
+    {
+        var query = OwnQuery();
+        GivenUserExists(_callerId, true);
         _tasks.Setup(r => r.SearchAsync(query, It.IsAny<CancellationToken>()))
               .ThrowsAsync(new InvalidOperationException("db"));
 

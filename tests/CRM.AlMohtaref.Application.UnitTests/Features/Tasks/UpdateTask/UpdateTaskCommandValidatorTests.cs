@@ -19,8 +19,6 @@ public class UpdateTaskCommandValidatorTests
         EndTime: Start.AddDays(1),
         AssignedToUserId: Guid.NewGuid());
 
-    // ---------- Happy path ----------
-
     [Fact]
     public void ValidCommand_HasNoErrors()
     {
@@ -39,8 +37,6 @@ public class UpdateTaskCommandValidatorTests
 
         _validator.TestValidate(command).ShouldNotHaveAnyValidationErrors();
     }
-
-    // ---------- TaskId ----------
 
     [Fact]
     public void TaskId_Empty_Fails()
@@ -65,8 +61,6 @@ public class UpdateTaskCommandValidatorTests
         _validator.TestValidate(Valid() with { TaskId = id })
             .ShouldNotHaveValidationErrorFor(x => x.TaskId);
     }
-
-    // ---------- Title (required, max 200) ----------
 
     [Fact]
     public void Title_Null_Fails()
@@ -115,8 +109,6 @@ public class UpdateTaskCommandValidatorTests
         Assert.Single(result.Errors);
     }
 
-    // ---------- Description (nullable, max 2000) ----------
-
     [Fact]
     public void Description_Null_Passes()
     {
@@ -127,7 +119,6 @@ public class UpdateTaskCommandValidatorTests
     [Fact]
     public void Description_Empty_Passes()
     {
-        // The column is nullable and has no minimum length.
         _validator.TestValidate(Valid() with { Description = "" })
             .ShouldNotHaveValidationErrorFor(x => x.Description);
     }
@@ -146,8 +137,6 @@ public class UpdateTaskCommandValidatorTests
             .ShouldHaveValidationErrorFor(x => x.Description);
     }
 
-    // ---------- Status (stored as int, must be a defined value) ----------
-
     public static IEnumerable<object[]> AllStatuses() =>
         Enum.GetValues<TaskStatus>().Select(s => new object[] { s });
 
@@ -160,7 +149,7 @@ public class UpdateTaskCommandValidatorTests
     }
 
     [Theory]
-    [InlineData(0)]    // enum starts at 1
+    [InlineData(0)]
     [InlineData(6)]
     [InlineData(-1)]
     [InlineData(999)]
@@ -169,8 +158,6 @@ public class UpdateTaskCommandValidatorTests
         _validator.TestValidate(Valid() with { Status = (TaskStatus)raw })
             .ShouldHaveValidationErrorFor(x => x.Status);
     }
-
-    // ---------- StartTime (required, "date" column) ----------
 
     [Fact]
     public void StartTime_Default_Fails()
@@ -190,8 +177,6 @@ public class UpdateTaskCommandValidatorTests
 
         _validator.TestValidate(command).ShouldNotHaveValidationErrorFor(x => x.StartTime);
     }
-
-    // ---------- EndTime (required, >= StartTime, CK_Tasks_EndTime_GreaterThanOrEqual_StartTime) ----------
 
     [Fact]
     public void EndTime_Default_Fails()
@@ -233,8 +218,6 @@ public class UpdateTaskCommandValidatorTests
             .ShouldNotHaveValidationErrorFor(x => x.EndTime);
     }
 
-    // The DB columns are "date" (no time part), so the same calendar day is always a valid range
-    // regardless of the time-of-day the client sends.
     [Fact]
     public void SameDay_EndTimeEarlierTimeOfDay_Passes()
     {
@@ -271,8 +254,6 @@ public class UpdateTaskCommandValidatorTests
         _validator.TestValidate(command).ShouldHaveValidationErrorFor(x => x.EndTime);
     }
 
-    // ---------- AssignedToUserId (non-nullable FK) ----------
-
     [Fact]
     public void AssignedToUserId_Empty_Fails()
     {
@@ -286,8 +267,6 @@ public class UpdateTaskCommandValidatorTests
         _validator.TestValidate(Valid() with { AssignedToUserId = Guid.NewGuid() })
             .ShouldNotHaveValidationErrorFor(x => x.AssignedToUserId);
     }
-
-    // ---------- Misc ----------
 
     [Fact]
     public void MultipleInvalidFields_ReportsEachOne()
@@ -310,7 +289,6 @@ public class UpdateTaskCommandValidatorTests
         result.ShouldHaveValidationErrorFor(x => x.EndTime);
         result.ShouldHaveValidationErrorFor(x => x.AssignedToUserId);
     }
-
 
     [Fact]
     public void ErrorMessages_AreInArabic_LikeTheOtherTaskValidators()

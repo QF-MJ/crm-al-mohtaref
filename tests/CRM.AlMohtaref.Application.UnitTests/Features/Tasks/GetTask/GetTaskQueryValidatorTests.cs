@@ -1,14 +1,11 @@
-using CRM.AlMohtaref.Application.Features.Tasks.GetTask;
+﻿using CRM.AlMohtaref.Application.Features.Tasks.GetTask;
 using FluentValidation.TestHelper;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Tasks.GetTask;
 
-// Validator = configuration rules only (shape of the input), no business rules here.
 public class GetTaskQueryValidatorTests
 {
     private readonly GetTaskQueryValidator _validator = new();
-
-    // ---------- Happy path ----------
 
     [Fact]
     public void ValidQuery_HasNoErrors()
@@ -26,14 +23,12 @@ public class GetTaskQueryValidatorTests
             .ShouldNotHaveValidationErrorFor(x => x.TaskId);
     }
 
-    // ---------- TaskId ----------
-
     [Fact]
     public void TaskId_Empty_Fails()
     {
         _validator.TestValidate(new GetTaskQuery(Guid.Empty))
             .ShouldHaveValidationErrorFor(x => x.TaskId)
-            .WithErrorMessage("معرف المهمة مطلوب");
+            .WithErrorMessage("\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0647\u0645\u0629 \u0645\u0637\u0644\u0648\u0628");
     }
 
     [Fact]

@@ -31,7 +31,7 @@ public sealed class GetUsersQueryHandler(IUserRepository user, ICurrentUserServi
 
             var department = await lookup.GetDepartmentByIdAsync(request.DepartmentId.Value, ct);
 
-            if (department == null || !currentUser.HasDepartment(department.Name))
+            if (department == null || !currentUser.IsDepartmentManager(department.Name))
             {
                 return false;
             }

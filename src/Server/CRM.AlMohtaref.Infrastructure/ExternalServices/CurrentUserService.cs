@@ -36,29 +36,17 @@ namespace CRM.AlMohtaref.Infrastructure.ExternalServices
             }
         }
 
-        public bool HasDepartment(string? department)
+        public bool IsDepartmentManager(string? department)
         {
-            if (department == null)
+            if (string.IsNullOrWhiteSpace(department) || Permissions is null)
                 return false;
 
-            return Permissions?.Any(p => p.Department.Name == department) ?? false;
+            return Permissions.Any(p =>
+                p.Department.Name == department &&
+                p.Role == Role.Manager
+            );
         }
 
-        public bool HasAnyDepartment(IEnumerable<PermissionDto>? permissions)
-        {
-            if (Permissions is null || permissions is null)
-                return false;
-
-            var targetDepartments = permissions
-                .Select(pr => pr.DepartmentName)
-                .Where(name => !string.IsNullOrEmpty(name))
-                .ToHashSet();
-
-            if (targetDepartments.Count == 0)
-                return false;
-
-            return Permissions.Any(p => p.Department?.Name != null && targetDepartments.Contains(p.Department.Name));
-        }
 
         public bool IsManagerInAnyDepartment(IEnumerable<PermissionDto>? permissions)
         {

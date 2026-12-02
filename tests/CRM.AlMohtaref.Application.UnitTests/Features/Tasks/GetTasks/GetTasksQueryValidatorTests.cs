@@ -4,7 +4,6 @@ using TaskType = CRM.AlMohtaref.Domain.Entities.Tasks.TaskType;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Tasks.GetTasks;
 
-// Validator = configuration rules only (shape of the input), no business rules here.
 public class GetTasksQueryValidatorTests
 {
     private readonly GetTasksQueryValidator _validator = new();
@@ -20,8 +19,6 @@ public class GetTasksQueryValidatorTests
         EndTime: Start.AddDays(7),
         GroupBySubTask: false);
 
-    // ---------- Happy path ----------
-
     [Fact]
     public void ValidQuery_HasNoErrors()
     {
@@ -31,11 +28,9 @@ public class GetTasksQueryValidatorTests
     [Fact]
     public void FullyPopulatedQuery_HasNoErrors()
     {
-        var query = Valid() with { Title = "متابعة", Type = TaskType.FollowUp, GroupBySubTask = true };
+        var query = Valid() with { Title = "\u0645\u062a\u0627\u0628\u0639\u0629", Type = TaskType.FollowUp, GroupBySubTask = true };
         _validator.TestValidate(query).ShouldNotHaveAnyValidationErrors();
     }
-
-    // ---------- PageNumber (from PagedQueryValidator via Include) ----------
 
     [Theory]
     [InlineData(0)]
@@ -55,8 +50,6 @@ public class GetTasksQueryValidatorTests
         _validator.TestValidate(Valid(page)).ShouldNotHaveValidationErrorFor(x => x.PageNumber);
     }
 
-    // ---------- AssignedToUserId ----------
-
     [Fact]
     public void AssignedToUserId_Empty_Fails()
     {
@@ -64,10 +57,8 @@ public class GetTasksQueryValidatorTests
 
         _validator.TestValidate(query)
             .ShouldHaveValidationErrorFor(x => x.AssignedToUserId)
-            .WithErrorMessage("معرف المنفذ مطلوب");
+            .WithErrorMessage("\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0646\u0641\u0630 \u0645\u0637\u0644\u0648\u0628");
     }
-
-    // ---------- Title ----------
 
     [Fact]
     public void Title_Null_Passes()
@@ -85,33 +76,30 @@ public class GetTasksQueryValidatorTests
     {
         _validator.TestValidate(Valid() with { Title = title })
             .ShouldHaveValidationErrorFor(x => x.Title)
-            .WithErrorMessage("عنوان المهمة لا يمكن أن يكون فارغاً");
+            .WithErrorMessage("\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0645\u0647\u0645\u0629 \u0644\u0627 \u064a\u0645\u0643\u0646 \u0623\u0646 \u064a\u0643\u0648\u0646 \u0641\u0627\u0631\u063a\u0627\u064b");
     }
 
     [Fact]
     public void Title_Exactly200Chars_Passes()
     {
-        _validator.TestValidate(Valid() with { Title = new string('أ', 200) })
+        _validator.TestValidate(Valid() with { Title = new string('\u0623', 200) })
             .ShouldNotHaveValidationErrorFor(x => x.Title);
     }
 
     [Fact]
     public void Title_201Chars_Fails()
     {
-        _validator.TestValidate(Valid() with { Title = new string('أ', 201) })
+        _validator.TestValidate(Valid() with { Title = new string('\u0623', 201) })
             .ShouldHaveValidationErrorFor(x => x.Title)
-            .WithErrorMessage("عنوان المهمة يجب ألا يتجاوز 200 حرف");
+            .WithErrorMessage("\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0645\u0647\u0645\u0629 \u064a\u062c\u0628 \u0623\u0644\u0627 \u064a\u062a\u062c\u0627\u0648\u0632 200 \u062d\u0631\u0641");
     }
 
     [Fact]
     public void Title_NormalText_DoesNotTriggerWrongMessage()
     {
-        // "When" must scope both Title rules: a valid title must not produce any error
-        _validator.TestValidate(Valid() with { Title = "اتصال بالعميل" })
+        _validator.TestValidate(Valid() with { Title = "\u0627\u062a\u0635\u0627\u0644 \u0628\u0627\u0644\u0639\u0645\u064a\u0644" })
             .ShouldNotHaveValidationErrorFor(x => x.Title);
     }
-
-    // ---------- Type ----------
 
     public static IEnumerable<object[]> AllTaskTypes() =>
         Enum.GetValues<TaskType>()
@@ -134,27 +122,25 @@ public class GetTasksQueryValidatorTests
     }
 
     [Theory]
-    [InlineData(0)]   // enum starts at 1
+    [InlineData(0)]
     [InlineData(9)]
     [InlineData(-1)]
     [InlineData(999)]
-    public void Type_UndefinedValue_Passes(int raw)
+    public void Type_UndefinedValue_Fails(int raw)
     {
         _validator.TestValidate(Valid() with { Type = (TaskType)raw })
             .ShouldHaveValidationErrorFor(x => x.Type)
-            .WithErrorMessage("نوع المهمة غير صالح");
+            .WithErrorMessage("\u0646\u0648\u0639 \u0627\u0644\u0645\u0647\u0645\u0629 \u063a\u064a\u0631 \u0635\u0627\u0644\u062d");
     }
 
-    // ---------- Date range ----------
-
     [Fact]
-    public void EndTime_BeforeStartTime_Passes()
+    public void EndTime_BeforeStartTime_Fails()
     {
         var query = Valid() with { StartTime = Start, EndTime = Start.AddDays(-1) };
 
         _validator.TestValidate(query)
             .ShouldHaveValidationErrorFor(x => x.EndTime)
-            .WithErrorMessage("تاريخ النهاية يجب أن يكون أكبر من أو يساوي تاريخ البداية");
+            .WithErrorMessage("\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0646\u0647\u0627\u064a\u0629 \u064a\u062c\u0628 \u0623\u0646 \u064a\u0643\u0648\u0646 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0623\u0648 \u064a\u0633\u0627\u0648\u064a \u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0628\u062f\u0627\u064a\u0629");
     }
 
     [Fact]
@@ -171,9 +157,6 @@ public class GetTasksQueryValidatorTests
         _validator.TestValidate(query).ShouldNotHaveValidationErrorFor(x => x.EndTime);
     }
 
-    // The DB columns are "date" (no time part), so the same day must be a valid range
-    // regardless of the time-of-day the client sends. Expected to FAIL today:
-    // the validator compares full DateTime values.
     [Fact]
     public void SameDay_EndTimeEarlierTimeOfDay_Passes()
     {
@@ -187,29 +170,25 @@ public class GetTasksQueryValidatorTests
     }
 
     [Fact]
-    public void StartTime_Missing_Fails()
+    public void StartTime_Default_Fails()
     {
         var query = Valid() with { StartTime = default, EndTime = Start };
-        _validator.TestValidate(query).ShouldHaveValidationErrorFor(x => x.StartTime);
+
+        _validator.TestValidate(query)
+            .ShouldHaveValidationErrorFor(x => x.StartTime)
+            .WithErrorMessage("تاريخ البداية مطلوب");
     }
 
     [Fact]
-    public void EndTime_Missing_Fails()
+    public void EndTime_Default_Fails()
     {
         var query = Valid() with { StartTime = Start, EndTime = default };
-        _validator.TestValidate(query).ShouldHaveValidationErrorFor(x => x.EndTime);
+
+        _validator.TestValidate(query)
+            .ShouldHaveValidationErrorFor(x => x.EndTime)
+            .WithErrorMessage("تاريخ النهاية مطلوب");
     }
 
-    [Fact]
-    public void BothDates_Missing_Fails()
-    {
-        var result = _validator.TestValidate(Valid() with { StartTime = default, EndTime = default });
-
-        result.ShouldHaveValidationErrorFor(x => x.StartTime);
-        result.ShouldHaveValidationErrorFor(x => x.EndTime);
-    }
-
-    // ---------- Misc ----------
 
     [Theory]
     [InlineData(true)]
@@ -242,10 +221,10 @@ public class GetTasksQueryValidatorTests
     }
 
     [Fact]
-    public void Type_SubTask_Passes()
+    public void Type_SubTask_Fails()
     {
         _validator.TestValidate(Valid() with { Type = TaskType.SubTask })
             .ShouldHaveValidationErrorFor(x => x.Type)
-            .WithErrorMessage("لا يمكن الفلترة بنوع مهمة فرعية");
+            .WithErrorMessage("\u0644\u0627 \u064a\u0645\u0643\u0646 \u0627\u0644\u0641\u0644\u062a\u0631\u0629 \u0628\u0646\u0648\u0639 \u0645\u0647\u0645\u0629 \u0641\u0631\u0639\u064a\u0629");
     }
 }
