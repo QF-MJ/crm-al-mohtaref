@@ -1,0 +1,292 @@
+import { useState, type DragEvent, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { CalendarClock, GripVertical, Loader2, Phone, UserRound } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { paths } from '@/app/router/paths'
+import { describeApiError } from '@/api/errors'
+import { cn } from '@/lib/utils'
+import { useChangeTaskStatus } from '../api/tasks.queries'
+import { STATUS_BADGE, statusFromName } from '../taskEnums'
+import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
+import { formatDateTime } from '../lib/dates'
+import type { GroupContact, TaskGroup, TaskId, TaskListItem, TaskStatusValue } from '../types'
+
+// ترتيب الأعمدة مثل Jira: المفتوحة أولاً ثم المنتهية
+const COLUMNS: TaskStatusValue[] = ['Pending', 'InProgress', 'OnHold', 'Completed', 'Cancelled']
+
+interface BoardCard {
+  id: TaskId
+  title: string
+  status: TaskStatusValue | undefined
+  statusName: string
+  typeName?: string
+  endTime?: string
+  assignee?: string
+  contacts?: GroupContact[]
+}
+
+interface Lane {
+  key: string
+  title: string
+  /** رابط المهمة الأم (للمسارات المجمّعة) */
+  parentId?: TaskId
+  cards: BoardCard[]
+}
+
+const DRAG_TYPE = 'application/x-crm-task'
+
+/**
+ * لوحة المهام مثل Jira: أعمدة حسب الحالة، وصفوف (swimlanes):
+ * صف "المهام" للمهام العادية، وصف لكل مهمة أم تظهر داخله مهامها الفرعية.
+ * السحب والإفلات (أو القائمة داخل البطاقة) يغيّر الحالة عبر useChangeTaskStatus.
+ */
+export function TaskBoard({
+  tasks,
+  groups,
+  canChangeStatus,
+  showAssignee,
+}: {
+  tasks: TaskListItem[]
+  groups: Array<[TaskId, TaskGroup]>
+  canChangeStatus: boolean
+  showAssignee: boolean
+}) {
+  const { t, i18n } = useTranslation()
+  const typeLabel = useTaskTypeLabel()
+  const changeStatus = useChangeTaskStatus()
+  // نقل متفائل: البطاقة تنتقل فوراً، وتعود لمكانها إن رفض الخادم
+  const [moved, setMoved] = useState<Record<TaskId, TaskStatusValue>>({})
+  const [pendingId, setPendingId] = useState<TaskId | null>(null)
+  const [dragOver, setDragOver] = useState<string | null>(null)
+
+  const lanes: Lane[] = [
+    {
+      key: 'tasks',
+      title: t('tasks.boardTasksLane'),
+      cards: tasks.map((task) => ({
+        id: task.id,
+        title: task.title,
+        status: statusFromName(task.statusName),
+        statusName: task.statusName,
+        typeName: task.typeName,
+        endTime: task.endTime,
+        assignee: showAssignee ? task.assignedToUserFullName : undefined,
+      })),
+    },
+    ...groups.map(([parentId, group]) => ({
+      key: parentId,
+      parentId,
+      title: group.title,
+      cards: group.subTasks.map((subTask, index) => ({
+        id: subTask.id,
+        title: t('tasks.subTaskNumber', { number: index + 1 }),
+        status: statusFromName(subTask.statusName),
+        statusName: subTask.statusName,
+        contacts: subTask.contacts,
+      })),
+    })),
+  ].filter((lane) => lane.cards.length > 0)
+
+  const statusOf = (card: BoardCard) => moved[card.id] ?? card.status
+
+  const move = (card: BoardCard, status: TaskStatusValue) => {
+    if (statusOf(card) === status) return
+    const previous = moved[card.id]
+    setMoved((current) => ({ ...current, [card.id]: status }))
+    setPendingId(card.id)
+    changeStatus.mutate(
+      { id: card.id, status },
+      {
+        onSuccess: () =>
+          toast.success(
+            t('tasks.statusChangedTo', { title: card.title, status: t(`tasks.status.${status}`) }),
+          ),
+        onError: (error) => {
+          setMoved((current) => {
+            const next = { ...current }
+            if (previous) next[card.id] = previous
+            else delete next[card.id]
+            return next
+          })
+          toast.error(describeApiError(error, t))
+        },
+        onSettled: () => setPendingId(null),
+      },
+    )
+  }
+
+  const onDrop = (event: DragEvent, lane: Lane, status: TaskStatusValue) => {
+    event.preventDefault()
+    setDragOver(null)
+    const id = event.dataTransfer.getData(DRAG_TYPE)
+    // نسمح بالإفلات داخل نفس الصف فقط حتى لا تختلط المهام الفرعية بين المهام الأم
+    const card = lane.cards.find((item) => item.id === id)
+    if (card) move(card, status)
+  }
+
+  const counts = COLUMNS.map(
+    (status) =>
+      lanes.flatMap((lane) => lane.cards).filter((card) => statusOf(card) === status).length,
+  )
+
+  return (
+    <div className="overflow-x-auto">
+      <div className="min-w-[980px] p-3 sm:p-4">
+        {canChangeStatus && <p className="mb-3 text-xs text-slate-500">{t('tasks.boardHint')}</p>}
+        <div className="grid grid-cols-5 gap-3">
+          {COLUMNS.map((status, index) => (
+            <div
+              key={status}
+              className="flex items-center justify-between rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600"
+            >
+              <span>{t(`tasks.status.${status}`)}</span>
+              <Badge variant={STATUS_BADGE[status]}>{counts[index]}</Badge>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-3 space-y-4">
+          {lanes.map((lane) => (
+            <section key={lane.key} aria-label={lane.title}>
+              <LaneHeader lane={lane} />
+              <div className="grid grid-cols-5 gap-3">
+                {COLUMNS.map((status) => {
+                  const cellKey = `${lane.key}:${status}`
+                  const cards = lane.cards.filter((card) => statusOf(card) === status)
+                  return (
+                    <div
+                      key={status}
+                      onDragOver={(event) => {
+                        if (!canChangeStatus) return
+                        event.preventDefault()
+                        if (dragOver !== cellKey) setDragOver(cellKey)
+                      }}
+                      onDragLeave={() =>
+                        setDragOver((current) => (current === cellKey ? null : current))
+                      }
+                      onDrop={(event) => onDrop(event, lane, status)}
+                      className={cn(
+                        'min-h-24 space-y-2 rounded-xl border border-dashed border-transparent bg-slate-50/70 p-2 transition-colors',
+                        dragOver === cellKey && 'border-primary/50 bg-teal-50',
+                      )}
+                    >
+                      {cards.map((card) => (
+                        <Card
+                          key={card.id}
+                          card={card}
+                          draggable={canChangeStatus && pendingId !== card.id}
+                          pending={pendingId === card.id}
+                          typeLabel={card.typeName ? typeLabel(card.typeName) : undefined}
+                          endTime={
+                            card.endTime ? formatDateTime(card.endTime, i18n.language) : undefined
+                          }
+                        />
+                      ))}
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function LaneHeader({ lane }: { lane: Lane }) {
+  const { t } = useTranslation()
+  return (
+    <div className="mb-2 flex items-center gap-2 px-1">
+      {lane.parentId ? (
+        <Link
+          to={paths.task(lane.parentId)}
+          className="truncate text-sm font-semibold text-slate-800 hover:text-primary hover:underline"
+          dir="auto"
+        >
+          {lane.title?.trim() || t('tasks.untitled')}
+        </Link>
+      ) : (
+        <h3 className="text-sm font-semibold text-slate-800">{lane.title}</h3>
+      )}
+      <Badge variant="neutral">{lane.cards.length}</Badge>
+    </div>
+  )
+}
+
+function Card({
+  card,
+  draggable,
+  pending,
+  typeLabel,
+  endTime,
+}: {
+  card: BoardCard
+  draggable: boolean
+  pending: boolean
+  typeLabel?: string
+  endTime?: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <article
+      draggable={draggable}
+      onDragStart={(event) => {
+        event.dataTransfer.setData(DRAG_TYPE, card.id)
+        event.dataTransfer.effectAllowed = 'move'
+      }}
+      data-task-card={card.id}
+      className={cn(
+        'rounded-lg border border-slate-200 bg-white p-2.5 text-xs shadow-xs',
+        draggable && 'cursor-grab active:cursor-grabbing',
+        pending && 'opacity-60',
+      )}
+    >
+      <div className="flex items-start gap-1.5">
+        {draggable && (
+          <GripVertical aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-slate-300" />
+        )}
+        <Link
+          to={paths.task(card.id)}
+          className="min-w-0 flex-1 font-medium text-slate-800 hover:text-primary hover:underline"
+          dir="auto"
+          draggable={false}
+        >
+          {card.title?.trim() || t('tasks.untitled')}
+        </Link>
+        {pending && <Loader2 aria-hidden="true" className="size-3.5 animate-spin text-slate-400" />}
+      </div>
+
+      <div className="mt-2 space-y-1 text-slate-500">
+        {typeLabel && <Meta>{typeLabel}</Meta>}
+        {endTime && (
+          <Meta icon={<CalendarClock aria-hidden="true" className="size-3" />}>{endTime}</Meta>
+        )}
+        {card.assignee && (
+          <Meta icon={<UserRound aria-hidden="true" className="size-3" />}>
+            <span dir="auto">{card.assignee}</span>
+          </Meta>
+        )}
+        {card.contacts?.map((contact) => (
+          <Meta key={contact.id} icon={<Phone aria-hidden="true" className="size-3" />}>
+            <span dir="auto">{contact.fullName}</span>
+            <span dir="ltr" className="ms-1 text-slate-400">
+              {contact.phoneNumber}
+            </span>
+          </Meta>
+        ))}
+      </div>
+    </article>
+  )
+}
+
+function Meta({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+  return (
+    <p className="flex min-w-0 items-center gap-1 truncate">
+      {icon}
+      {children}
+    </p>
+  )
+}

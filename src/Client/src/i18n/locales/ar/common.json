@@ -309,7 +309,23 @@
       "Confirmation": "تثبيت",
       "Placement": "تسكين",
       "SubTask": "مهمة فرعية"
-    }
+    },
+    "viewBoard": "لوحة",
+    "boardTitle": "لوحة المهام",
+    "boardDescription": "المهام حسب الحالة مثل Jira. لكل مهمة أم صف خاص بمهامها الفرعية.",
+    "boardTasksLane": "المهام",
+    "boardHint": "اسحب البطاقة إلى عمود آخر لتغيير حالتها.",
+    "statusChangedTo": "أصبحت حالة \"{{title}}\": {{status}}",
+    "changeStatusFor": "تغيير حالة {{title}}",
+    "delete": "حذف",
+    "deleteTitle": "حذف المهمة؟",
+    "deleteMessage": "سيتم حذف \"{{title}}\" نهائياً ولا يمكن التراجع.",
+    "deleteConfirm": "حذف",
+    "deleting": "جارٍ الحذف...",
+    "deleteSuccess": "تم حذف المهمة.",
+    "deleteFailed": "تعذر حذف المهمة.",
+    "deleteBlockedSubTask": "لا يمكن حذف مهمة فرعية.",
+    "deleteBlockedHasSubTasks": "لا يمكن حذف مهمة لديها مهام فرعية."
   },
   "validation": {
     "required": "هذا الحقل مطلوب",

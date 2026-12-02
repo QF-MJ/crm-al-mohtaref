@@ -306,7 +306,23 @@
       "Confirmation": "Confirmation",
       "Placement": "Placement",
       "SubTask": "Sub-task"
-    }
+    },
+    "viewBoard": "Board",
+    "boardTitle": "Task board",
+    "boardDescription": "Tasks by status, like Jira. Each parent task has its own row with its sub-tasks.",
+    "boardTasksLane": "Tasks",
+    "boardHint": "Drag a card to another column to change its status.",
+    "statusChangedTo": "\"{{title}}\" is now: {{status}}",
+    "changeStatusFor": "Change status of {{title}}",
+    "delete": "Delete",
+    "deleteTitle": "Delete task?",
+    "deleteMessage": "\"{{title}}\" will be deleted permanently. This cannot be undone.",
+    "deleteConfirm": "Delete",
+    "deleting": "Deleting...",
+    "deleteSuccess": "Task deleted.",
+    "deleteFailed": "Could not delete the task.",
+    "deleteBlockedSubTask": "Sub-tasks cannot be deleted.",
+    "deleteBlockedHasSubTasks": "A task that has sub-tasks cannot be deleted."
   },
   "validation": {
     "required": "This field is required",
