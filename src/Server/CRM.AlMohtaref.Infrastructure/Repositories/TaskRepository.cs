@@ -142,7 +142,7 @@ public class TaskRepository(AppDbContext db)
                 isIssue ? null : g.Select(r => new TaskStudentDto(
                     r.StudentId,
                     r.StudentName!,
-                    new LeadStatusDto(r.LeadId!.Value, r.LeadStatus!.Value.ToLeadStatusString())
+                    new LeadDto(r.LeadId!.Value, r.LeadStatus!.Value.ToLeadStatusString())
                 )).ToList()))
             .ToList();
 
@@ -288,14 +288,23 @@ public class TaskRepository(AppDbContext db)
 
     public async Task<bool> IsLeadAssignedToUserAsync(Guid userId, Guid campaignLeadId, CancellationToken ct = default)
     {
+        var allowedTypes = new[]
+        {
+            TaskType.Contact,
+            TaskType.FollowUp,
+            TaskType.Confirmation,
+            TaskType.Placement
+        };
+
         return await db.Tasks.AnyAsync(t =>
             t.AssignedToUserId == userId &&
-            t.ParentTask != null &&
-            t.ParentTask.Campaign != null &&
+            allowedTypes.Contains(t.TaskType) &&
             db.CampaignLeads.Any(c =>
                 c.Id == campaignLeadId &&
-                c.CampaignId == t.ParentTask.Campaign.Id &&
-                t.StudentTasks.Any(st => st.StudentId == c.StudentId)
-            ), ct);
+                c.CampaignId == t.ParentTask!.Campaign!.Id &&
+                t.SubTasks.Any(st => st.StudentTasks.Any(stt => stt.StudentId == c.StudentId))
+            ), ct); 
     }
+
+
 }

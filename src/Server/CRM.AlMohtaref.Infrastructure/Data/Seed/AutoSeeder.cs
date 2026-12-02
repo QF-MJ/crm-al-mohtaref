@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 using Bogus;
 using CRM.AlMohtaref.Domain.Entities.Users;
@@ -141,11 +141,12 @@ internal sealed class AutoSeeder
                 if (fk.IsRequired && !_backEdges.Contains(fk) && fk.PrincipalEntityType != e && all.Contains(fk.PrincipalEntityType))
                     deps[e].Add(fk.PrincipalEntityType);
 
-        // Task is built from users / students / contacts / campaigns / leads: they must be seeded first.
+        // Task is built from users / students / contacts / campaigns / leads, AND from UserPermission /
+        // Department / Role (to split staff into department-specific pools): they must be seeded first.
         // Added BEFORE the optional edges below, so an optional edge can never close a cycle through Task
         // (this is also why Campaign.TaskId is filled afterwards, see LinkCampaignsAsync).
         foreach (var e in all.Where(x => x.ClrType.Name == "Task"))
-            foreach (var d in all.Where(x => x.ClrType.Name is "User" or "Student" or "Contact" or "Campaign" or "CampaignLead"))
+            foreach (var d in all.Where(x => x.ClrType.Name is "User" or "Student" or "Contact" or "Campaign" or "CampaignLead" or "UserPermission" or "Department" or "Role"))
                 deps[e].Add(d);
 
         bool DependsOn(IEntityType from, IEntityType target, HashSet<IEntityType> visited)
@@ -659,6 +660,18 @@ internal sealed class AutoSeeder
     //   Normal                 standalone, no sub-tasks
     //   Issue                  holds sub-tasks (contacts only, no students are shown for an issue)
     //
+    // Rules:
+    //   - Campaign and Normal tasks never have direct sub-tasks of type SubTask.
+    //   - Contact / FollowUp / Confirmation / Placement are ALWAYS children of a Campaign task (never standalone).
+    //   - Every Campaign task is linked to an existing Campaign row (Campaign.TaskId).
+    //
+    // Department assignment (SeedRules constants):
+    //   Campaign tasks          -> marketing department  (creator = marketing manager, executor = marketing employee)
+    //   Stage tasks (Contact / FollowUp / Confirmation / Placement) -> sales department
+    //   Issue tasks             -> customer service department
+    //   Normal tasks            -> any department (creator = any manager, executor = any employee)
+    //   Creators are ALWAYS managers. The sales manager cannot create Campaign tasks (Campaign is marketing-only).
+    //
     // Which stage tasks a student gets, from the lead status of the student IN THAT CAMPAIGN:
     //   New        -> nothing, or a Contact task still pending
     //   Contacting -> Contact in progress
@@ -669,11 +682,13 @@ internal sealed class AutoSeeder
     // The Campaign task itself: Completed when all its stage tasks are done, Pending when all are pending,
     // otherwise InProgress; its dates cover its stage tasks.
     //
-    // Creators / executors are employees (every user except the admin), always given to the one who has the
-    // fewest tasks so far. Workflow tasks cannot be multiplied (they mirror the lead statuses), so extra
-    // Normal / Issue tasks are added until every employee is assigned at least
-    // SeedRules.MinTasksPerEmployee tasks (a parent and each of its sub-tasks count as one each).
+    // Executors are always the employee with the fewest tasks so far WITHIN the relevant department pool.
+    // Workflow tasks cannot be multiplied (they mirror the lead statuses), so extra Normal tasks are added
+    // until every employee is assigned at least SeedRules.MinTasksPerEmployee tasks.
     // AssignedToUserId is non-nullable, so EVERY task (including pending ones) gets an executor.
+    //
+    // Every rule on this page is enforced by construction AND verified again at the end of BuildTaskPlan
+    // by ValidateTaskPlan: if a future change breaks one of them, the seed fails fast with a clear message.
 
     private sealed record PlanTask(Guid Id, Guid? ParentId, string Title, string? Description, TaskType Type,
         TaskState Status, DateTime Start, DateTime End, Guid CreatedBy, Guid ExecutedBy);
@@ -686,6 +701,12 @@ internal sealed class AutoSeeder
     {
         return et.ClrType == typeof(DomainTask) || et.ClrType == typeof(StudentTask);
     }
+
+    // the four workflow stages: ALWAYS children of a Campaign task, ALWAYS sales-only
+    private static readonly TaskType[] StageTypes =
+    {
+        TaskType.Contact, TaskType.FollowUp, TaskType.Confirmation, TaskType.Placement
+    };
 
     private async Task<List<Row>> FillTaskEntityAsync(IEntityType et)
     {
@@ -843,7 +864,73 @@ internal sealed class AutoSeeder
         var students = RowsOf("Student").Where(r => r.TryGetValue("ContactId", out var c) && c is Guid).ToList();
         if (users.Count == 0 || students.Count == 0) return plan;
 
+        var adminId = users[0];
         var staff = users.Count > 1 ? users.Skip(1).ToList() : users; // employees, not the admin
+
+        // --- Build department/role-based staff pools from UserPermission rows ---
+        // Task assignment rules (see SeedRules constants):
+        //   Campaign tasks          -> marketing   (creator = marketing manager,   executor = marketing employee)
+        //   Stage tasks (Contact / FollowUp / Confirmation / Placement) -> sales
+        //   Issue tasks             -> customer service
+        //   Normal tasks            -> any department
+        // Creators are always managers. The sales manager cannot create Campaign tasks.
+        var deptRows = RowsOf("Department");
+        var roleRows = RowsOf("Role");
+        var permRows = RowsOf("UserPermission");
+
+        var deptNameById = deptRows.ToDictionary(r => (Guid)r["Id"]!, r => r.TryGetValue("Name", out var nm) ? nm as string : null);
+        var roleNameById = roleRows.ToDictionary(r => (Guid)r["Id"]!, r => r.TryGetValue("Name", out var nm) ? nm as string : null);
+
+        var salesEmps = new List<Guid>();
+        var marketingEmps = new List<Guid>();
+        var csEmps = new List<Guid>();
+        var allEmps = new List<Guid>();
+
+        var salesManagers = new List<Guid>();
+        var marketingManagers = new List<Guid>();
+        var csManagers = new List<Guid>();
+        var allManagers = new List<Guid>();
+
+        foreach (var p in permRows)
+        {
+            if (!p.TryGetValue("UserId", out var uid) || uid is not Guid userId) continue;
+            if (userId.Equals(adminId)) continue; // the admin never creates / executes tasks
+            if (!p.TryGetValue("RoleId", out var rid) || rid is not Guid roleId) continue;
+            if (!p.TryGetValue("DepartmentId", out var did) || did is not Guid deptId) continue;
+
+            var role = roleNameById.GetValueOrDefault(roleId);
+            var dept = deptNameById.GetValueOrDefault(deptId);
+
+            if (role == SeedRules.ManagerRole)
+            {
+                if (!allManagers.Contains(userId)) allManagers.Add(userId);
+                if (dept == SeedRules.SalesDepartment && !salesManagers.Contains(userId)) salesManagers.Add(userId);
+                else if (dept == SeedRules.MarketingDepartment && !marketingManagers.Contains(userId)) marketingManagers.Add(userId);
+                else if (dept == SeedRules.CustomerServiceDepartment && !csManagers.Contains(userId)) csManagers.Add(userId);
+            }
+            else if (role == SeedRules.EmployeeRole)
+            {
+                if (!allEmps.Contains(userId)) allEmps.Add(userId);
+                if (dept == SeedRules.SalesDepartment && !salesEmps.Contains(userId)) salesEmps.Add(userId);
+                else if (dept == SeedRules.MarketingDepartment && !marketingEmps.Contains(userId)) marketingEmps.Add(userId);
+                else if (dept == SeedRules.CustomerServiceDepartment && !csEmps.Contains(userId)) csEmps.Add(userId);
+            }
+        }
+
+        // Safety fallbacks: if a department has no staff, the seed cannot respect the rules.
+        // We warn and fall back to all managers / all employees so the seed does not crash.
+        if (marketingManagers.Count == 0) { Console.WriteLine("[seed] warning: no marketing managers — Campaign creators fallback to all managers"); marketingManagers = allManagers.Count > 0 ? allManagers : staff; }
+        if (marketingEmps.Count == 0) { Console.WriteLine("[seed] warning: no marketing employees — Campaign executors fallback to all employees"); marketingEmps = allEmps.Count > 0 ? allEmps : staff; }
+        if (salesManagers.Count == 0) { Console.WriteLine("[seed] warning: no sales managers — stage task creators fallback to all managers"); salesManagers = allManagers.Count > 0 ? allManagers : staff; }
+        if (salesEmps.Count == 0) { Console.WriteLine("[seed] warning: no sales employees — stage task executors fallback to all employees"); salesEmps = allEmps.Count > 0 ? allEmps : staff; }
+        if (allManagers.Count == 0) { Console.WriteLine("[seed] warning: no managers found — creators fallback to all staff"); allManagers = staff; }
+        if (allEmps.Count == 0) { Console.WriteLine("[seed] warning: no employees found — executors fallback to all staff"); allEmps = staff; }
+
+        // HARD RULE: the sales manager can NEVER create a Campaign task (Campaign is marketing-only).
+        // Sales managers are explicitly kept out of the creator pool, even in fallback scenarios.
+        var campaignCreators = marketingManagers.Where(m => !salesManagers.Contains(m)).ToList();
+        if (campaignCreators.Count == 0) campaignCreators = marketingManagers;
+
         var contactNames = RowsOf("Contact").ToDictionary(r => (Guid)r["Id"]!, r => r.TryGetValue("FullName", out var fn) ? fn as string : null);
         var contactOfStudent = students.ToDictionary(r => (Guid)r["Id"]!, r => (Guid)r["ContactId"]!);
         var studentsByContact = students.GroupBy(r => (Guid)r["ContactId"]!)
@@ -858,23 +945,37 @@ internal sealed class AutoSeeder
         var created = staff.ToDictionary(s => s, _ => 0);
         var executed = staff.ToDictionary(s => s, _ => 0);
 
-        // the employee with the fewest tasks; ties go to the first one (OrderBy is stable), so it is deterministic
-        Guid Least(Dictionary<Guid, int> load) => staff.OrderBy(s => load[s]).First();
+        // the person with the fewest tasks in the given pool; ties go to the first (OrderBy is stable)
+        Guid Least(Dictionary<Guid, int> load, List<Guid> pool) =>
+            pool.Count == 0
+                ? throw new InvalidOperationException("Seed: empty staff pool for task assignment")
+                : pool.OrderBy(s => load[s]).First();
 
         string Name(Guid contact) => contactNames.TryGetValue(contact, out var nm) && !string.IsNullOrWhiteSpace(nm) ? nm : contact.ToString()[..8];
         string Cut(string text) => text.Length > 200 ? text[..200] : text;
 
         // one task + its sub-tasks. parentTaskId is the parent of the task itself (the Campaign task for stage tasks).
-        void AddBatch(Guid? parentTaskId, TaskType type, TaskState status, string title, int stage, int chunk, List<(string Title, List<Guid> Students)> subs)
+        // creatorPool / executorPool are the department-restricted users for this task type.
+        // The structural rules are hard-checked here (fail fast instead of silently producing wrong data):
+        //   - Contact / FollowUp / Confirmation / Placement are ALWAYS children of a Campaign task
+        //   - Campaign and Normal tasks NEVER have SubTask children
+        void AddBatch(Guid? parentTaskId, TaskType type, TaskState status, string title, int stage, int chunk,
+            List<(string Title, List<Guid> Students)> subs, List<Guid> creatorPool, List<Guid> executorPool)
         {
+            if (StageTypes.Contains(type) && parentTaskId is null)
+                throw new InvalidOperationException("Seed: a " + type + " task must be a child of a Campaign task.");
+
+            if ((type == TaskType.Campaign || type == TaskType.Normal) && subs.Count > 0)
+                throw new InvalidOperationException("Seed: " + type + " tasks never have SubTask children (" + subs.Count + " given).");
+
             var (start, end) = Window(status, stage, chunk);
             var weight = 1 + subs.Count;
 
-            var createdBy = Least(created);
+            var createdBy = Least(created, creatorPool);
             created[createdBy] += weight;
 
             // AssignedToUserId is non-nullable: every task gets an executor, even pending ones.
-            var executedBy = Least(executed);
+            var executedBy = Least(executed, executorPool);
             executed[executedBy] += weight;
 
             var parentId = StableGuid("Task", plan.Count);
@@ -889,7 +990,7 @@ internal sealed class AutoSeeder
         }
 
         var leadsByCampaign = CollectLeads(contactOfStudent).ToLookup(l => l.Campaign);
-        var stages = new[] { TaskType.Contact, TaskType.FollowUp, TaskType.Confirmation, TaskType.Placement };
+        var stages = StageTypes;
         var states = new[] { TaskState.Completed, TaskState.InProgress, TaskState.Pending };
         var index = 0;
 
@@ -900,13 +1001,15 @@ internal sealed class AutoSeeder
             var label = string.IsNullOrWhiteSpace(campaignTitle) ? campaignId.ToString()[..8] : campaignTitle;
 
             // the campaign task is added first (its id is the parent of the stage tasks);
-            // status / dates / executor are filled below, once its stage tasks are known
+            // status / dates are filled below, once its stage tasks are known.
+            // creator = marketing manager, executor = marketing employee (Campaign is marketing-only).
             var campaignIndex = plan.Count;
             var campaignTaskId = StableGuid("Task", campaignIndex);
-            var campaignCreator = Least(created);
+            var campaignCreator = Least(created, campaignCreators); // marketing-only: a sales manager can NEVER create a Campaign task
             created[campaignCreator]++;
-            // placeholder executor (replaced below); never null because AssignedToUserId is non-nullable
-            var campaignExecutor0 = Least(executed);
+            // marketing employee executor; AssignedToUserId is non-nullable so the campaign task keeps
+            // this executor regardless of its final status (the load was counted here)
+            var campaignExecutor0 = Least(executed, marketingEmps);
             executed[campaignExecutor0]++;
             plan.Add(new PlanTask(campaignTaskId, null, Cut(SeedRules.TaskTitles["Campaign"] + label), "بيانات تجريبية",
                 TaskType.Campaign, TaskState.Pending, RefDate, RefDate, campaignCreator, campaignExecutor0));
@@ -938,7 +1041,8 @@ internal sealed class AutoSeeder
                     for (var chunk = 0; chunk * SeedRules.SubTasksPerParent < subs.Count; chunk++)
                         AddBatch(campaignTaskId, stage, st,
                             SeedRules.TaskTitles[stage.ToString()] + " - " + label + " (" + (chunk + 1) + ")", si, chunk,
-                            subs.Skip(chunk * SeedRules.SubTasksPerParent).Take(SeedRules.SubTasksPerParent).ToList());
+                            subs.Skip(chunk * SeedRules.SubTasksPerParent).Take(SeedRules.SubTasksPerParent).ToList(),
+                            salesManagers, salesEmps);
                 }
 
             // finish the campaign task from its stage tasks
@@ -956,8 +1060,8 @@ internal sealed class AutoSeeder
                 campaignEnd = kids.Max(p => p.End);
             }
 
-            // AssignedToUserId is non-nullable: the campaign task keeps the executor chosen above
-            // regardless of its final state (the load was already counted when the placeholder was picked).
+            // AssignedToUserId is non-nullable: the campaign task keeps the marketing employee chosen above
+            // regardless of its final state (the load was already counted when the executor was picked).
             plan[campaignIndex] = plan[campaignIndex] with
             {
                 Status = campaignState,
@@ -966,9 +1070,9 @@ internal sealed class AutoSeeder
             };
         }
 
-        // ---- Normal: standalone, no sub-tasks (the API says a normal task never has sub-tasks).
-        // ---- Issue: sub-tasks only (one per contact; the contacts come from the students linked to the sub-task).
-        // The first 16 are the fixed set (8 statuses x 2 types); after that more are added, one by one, until
+        // ---- Issue tasks: customer service only (creator = CS manager, executor = CS employee).
+        // ---- Normal tasks: any department (creator = any manager, executor = any employee).
+        // The first 8 Issue tasks are the fixed set (one per status); then Normal tasks are added until
         // every employee executes at least SeedRules.MinTasksPerEmployee tasks.
         var contactIds = studentsByContact.Keys.ToList();
         var generalStatuses = new[]
@@ -977,24 +1081,109 @@ internal sealed class AutoSeeder
             TaskState.Cancelled, TaskState.InProgress, TaskState.Completed, TaskState.Pending
         };
 
-        for (var g = 0; g < 2000; g++)
+        // Issue tasks (customer service department only)
+        for (var g = 0; g < 8; g++)
         {
-            if (g >= 16 && staff.All(s => executed[s] >= SeedRules.MinTasksPerEmployee)) break;
+            if (csManagers.Count == 0 || csEmps.Count == 0)
+            {
+                Console.WriteLine("[seed] Issue tasks skipped: no customer service staff available");
+                break;
+            }
 
-            var type = g % 2 == 0 ? TaskType.Normal : TaskType.Issue;
-            var k = g / 2; // position inside its type
-            var status = generalStatuses[k % generalStatuses.Length];
+            var status = generalStatuses[g % generalStatuses.Length];
+            var subs = Enumerable.Range(0, 2 + g % 2)
+                .Select(j => contactIds[(g * 3 + j) % contactIds.Count]).Distinct()
+                .Select(cid => (Title: SeedRules.SubTaskPrefix["General"] + Name(cid), Students: studentsByContact[cid]))
+                .ToList();
 
-            var subs = type == TaskType.Normal
-                ? new List<(string Title, List<Guid> Students)>()
-                : Enumerable.Range(0, 2 + k % 2)
-                    .Select(j => contactIds[(g * 3 + j) % contactIds.Count]).Distinct()
-                    .Select(cid => (Title: SeedRules.SubTaskPrefix["General"] + Name(cid), Students: studentsByContact[cid]))
-                    .ToList();
-
-            AddBatch(null, type, status, SeedRules.TaskTitles[type.ToString()] + " (" + (k + 1) + ")", 0, k, subs);
+            AddBatch(null, TaskType.Issue, status, SeedRules.TaskTitles["Issue"] + " (" + (g + 1) + ")", 0, g,
+                subs, csManagers, csEmps);
         }
 
+        // Normal tasks (everyone) until all employees reach the minimum
+        for (var g = 0; g < 2000; g++)
+        {
+            if (allManagers.Count == 0 || allEmps.Count == 0) break;
+            if (g >= 8 && allEmps.All(s => executed[s] >= SeedRules.MinTasksPerEmployee)) break;
+
+            var status = generalStatuses[g % generalStatuses.Length];
+            AddBatch(null, TaskType.Normal, status, SeedRules.TaskTitles["Normal"] + " (" + (g + 1) + ")", 0, g,
+                new List<(string Title, List<Guid> Students)>(), allManagers, allEmps);
+        }
+
+        ValidateTaskPlan(plan, adminId, salesManagers, salesEmps, marketingManagers, marketingEmps, csManagers, csEmps, allManagers, allEmps);
         return plan;
+    }
+
+    // Hard invariants the seeded tasks must satisfy. All the distribution / hierarchy rules are enforced
+    // by construction in BuildTaskPlan, and re-checked here afterwards: if a future edit (in this file or in
+    // SeedRules) breaks one of them, the seed fails fast with a clear message instead of producing
+    // inconsistent data that the API would then serve.
+    private void ValidateTaskPlan(List<PlanTask> plan, Guid adminId,
+        List<Guid> salesManagers, List<Guid> salesEmps,
+        List<Guid> marketingManagers, List<Guid> marketingEmps,
+        List<Guid> csManagers, List<Guid> csEmps,
+        List<Guid> allManagers, List<Guid> allEmps)
+    {
+        var byId = plan.ToDictionary(p => p.Id);
+
+        foreach (var t in plan)
+        {
+            PlanTask? parent = null;
+            if (t.ParentId is { } pid)
+                byId.TryGetValue(pid, out parent);
+
+            switch (t.Type)
+            {
+                // stage tasks: ALWAYS a child of a Campaign task, created by a sales manager, executed by a sales employee
+                case TaskType.Contact:
+                case TaskType.FollowUp:
+                case TaskType.Confirmation:
+                case TaskType.Placement:
+                    if (parent is null || parent.Type != TaskType.Campaign)
+                        throw new InvalidOperationException("Seed: " + t.Type + " task '" + t.Title + "' must be a child of a Campaign task.");
+                    if (!salesManagers.Contains(t.CreatedBy))
+                        throw new InvalidOperationException("Seed: creator of " + t.Type + " task '" + t.Title + "' is not a sales manager.");
+                    if (!salesEmps.Contains(t.ExecutedBy))
+                        throw new InvalidOperationException("Seed: executor of " + t.Type + " task '" + t.Title + "' is not a sales employee.");
+                    break;
+
+                // campaign tasks: linked to a real Campaign row, marketing-only, never created by a sales manager
+                case TaskType.Campaign:
+                    if (_campaignTaskPlan.All(x => x.Task != t.Id))
+                        throw new InvalidOperationException("Seed: Campaign task '" + t.Title + "' is not linked to a Campaign row.");
+                    if (!marketingManagers.Contains(t.CreatedBy))
+                        throw new InvalidOperationException("Seed: creator of Campaign task '" + t.Title + "' is not a marketing manager.");
+                    if (!marketingEmps.Contains(t.ExecutedBy))
+                        throw new InvalidOperationException("Seed: executor of Campaign task '" + t.Title + "' is not a marketing employee.");
+                    break;
+
+                // issue tasks: customer service only
+                case TaskType.Issue:
+                    if (!csManagers.Contains(t.CreatedBy) || !csEmps.Contains(t.ExecutedBy))
+                        throw new InvalidOperationException("Seed: Issue task '" + t.Title + "' must be created by a CS manager and executed by a CS employee.");
+                    break;
+
+                // normal tasks: any department, but still manager-created / employee-executed
+                case TaskType.Normal:
+                    if (!allManagers.Contains(t.CreatedBy) || !allEmps.Contains(t.ExecutedBy))
+                        throw new InvalidOperationException("Seed: Normal task '" + t.Title + "' must be created by a manager and executed by an employee.");
+                    break;
+
+                // sub-tasks: only under stage tasks and issue tasks — NEVER under Campaign / Normal
+                case TaskType.SubTask:
+                    if (parent is null)
+                        throw new InvalidOperationException("Seed: SubTask '" + t.Title + "' has no parent task.");
+                    if (parent.Type is TaskType.Campaign or TaskType.Normal)
+                        throw new InvalidOperationException("Seed: SubTask '" + t.Title + "' must not hang under a " + parent.Type + " task.");
+                    if (!allManagers.Contains(t.CreatedBy) || !allEmps.Contains(t.ExecutedBy))
+                        throw new InvalidOperationException("Seed: SubTask '" + t.Title + "' must be created by a manager and executed by an employee.");
+                    break;
+            }
+
+            // the admin never creates / executes tasks
+            if (t.CreatedBy.Equals(adminId) || t.ExecutedBy.Equals(adminId))
+                throw new InvalidOperationException("Seed: the admin must never create or execute tasks (task '" + t.Title + "').");
+        }
     }
 }

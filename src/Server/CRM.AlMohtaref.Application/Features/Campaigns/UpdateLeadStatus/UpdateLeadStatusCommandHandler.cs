@@ -10,14 +10,14 @@ public class UpdateLeadStatusCommandHandler(ICampaignLeadRepository campaignLead
 {
     public async Task Handle(UpdateLeadStatusCommand request, CancellationToken cancellationToken)
     {
-        if (!await campaignLeadRepository.ExistsAsync(request.Id, cancellationToken))
-        {
-            throw new NotFoundException($"العميل المحتمل ذو المعرف '{request.Id}' غير موجود");
-        }
-
         if (!await IsOwnerAsync(request.Id, cancellationToken))
         {
             throw new ForbiddenException($"ليس لديك صلاحية لتعديل حالة العميل المحتمل ذو المعرف '{request.Id}'");
+        }
+
+        if (!await campaignLeadRepository.ExistsAsync(request.Id, cancellationToken))
+        {
+            throw new NotFoundException($"العميل المحتمل ذو المعرف '{request.Id}' غير موجود");
         }
 
         await campaignLeadRepository.UpdateStatusAsync(request.Id, request.Status, cancellationToken);
@@ -27,6 +27,7 @@ public class UpdateLeadStatusCommandHandler(ICampaignLeadRepository campaignLead
     {
         return currentUser.IsAdministrationManager()
             || currentUser.IsDepartmentManager("المبيعات")
-            || await taskRepository.IsLeadAssignedToUserAsync(currentUser.UserId!.Value, leadId, ct);
+            || (currentUser.UserId != null 
+                && await taskRepository.IsLeadAssignedToUserAsync(currentUser.UserId.Value, leadId, ct));
     }
 }

@@ -41,8 +41,34 @@ internal static class SeedRules
     };
 
     // every employee (every user except the admin) executes at least this many tasks (sub-tasks count too).
-    // Extra Normal / Issue tasks are added until everybody reaches it (see AutoSeeder, "tasks").
+    // Extra Normal tasks are added until everybody reaches it (see AutoSeeder, "tasks").
     public const int MinTasksPerEmployee = 20;
+
+    // ---------------------------------------------------------------- department / role names
+    // Must match the Lookups above. Used by AutoSeeder to split users into department-specific task pools.
+
+    public const string SalesDepartment = "المبيعات";
+    public const string MarketingDepartment = "التسويق";
+    public const string CustomerServiceDepartment = "خدمة العملاء";
+
+    public const string ManagerRole = "مدير";
+    public const string EmployeeRole = "موظف";
+
+    // Task -> department assignment rules (enforced in AutoSeeder.BuildTaskPlan and re-verified
+    // by AutoSeeder.ValidateTaskPlan — the seed fails fast with a clear message if a rule is broken):
+    //   Campaign                 -> marketing EXCLUSIVELY (creator: marketing manager, executor: marketing employee)
+    //   Contact / FollowUp /
+    //   Confirmation / Placement -> sales EXCLUSIVELY     (creator: sales manager,     executor: sales employee)
+    //   Issue                    -> customer service ONLY (creator: CS manager,        executor: CS employee)
+    //   Normal                   -> any department        (creator: any manager,       executor: any employee)
+    //
+    // Hierarchy rules:
+    //   - Contact / FollowUp / Confirmation / Placement are ALWAYS children of a Campaign task (never standalone).
+    //   - Campaign and Normal tasks NEVER have SubTask children (SubTasks belong to stage tasks and Issue tasks only).
+    //   - Every Campaign task is linked to an existing Campaign row (Campaign.TaskId, see AutoSeeder.LinkCampaignsAsync).
+    //
+    // Creators are ALWAYS managers. The sales manager can NEVER create a Campaign task (Campaign is marketing-only).
+    // The admin never creates / executes tasks.
 
     // lookup tables with fixed meaningful values: one row per item, written to the "Name" property.
     public static readonly Dictionary<string, string[]> Lookups = new()
