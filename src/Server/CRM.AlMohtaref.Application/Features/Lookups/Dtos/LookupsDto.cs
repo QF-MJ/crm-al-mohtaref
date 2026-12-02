@@ -10,4 +10,6 @@ public class LookupsDto {
 
     public IEnumerable<LookupItemDto>? Campaigns { get; set; }
 
+    public IEnumerable<LookupItemDto>? Platforms { get; set; }
+
 }

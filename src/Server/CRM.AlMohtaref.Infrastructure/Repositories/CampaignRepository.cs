@@ -9,6 +9,7 @@ using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using Microsoft.EntityFrameworkCore;
 using CRM.AlMohtaref.Domain.Extensions;
+using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
 
 namespace CRM.AlMohtaref.Infrastructure.Repositories;
 
@@ -42,8 +43,15 @@ public class CampaignRepository(AppDbContext db)
               , c.Track.Name
               , c.CreatedByUser.FullName
               , c.CampaignStatus.ToArabicName()
-              , c.PlatformCampaigns.Select(p => p.Platform.Name).ToList()))
-             
+              , c.PlatformCampaigns.Select(p => p.Platform.Name).ToList())
+             {
+                 TrackId = c.TrackId,
+                 Status = c.CampaignStatus,
+                 Platforms = c.PlatformCampaigns
+                     .Select(p => new LookupItemDto(p.PlatformId, p.Platform.Name))
+                     .ToList()
+             })
+
              .FirstOrDefaultAsync(ct);
     }
 

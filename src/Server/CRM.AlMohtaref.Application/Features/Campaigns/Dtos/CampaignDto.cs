@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Questions;
+using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
 
 namespace CRM.AlMohtaref.Application.Features.Campaigns.Dtos
 {
@@ -26,6 +27,13 @@ namespace CRM.AlMohtaref.Application.Features.Campaigns.Dtos
         public string? CampaignStatus { get; private set; }
 
         public ICollection<string>? PlatformsNames { get; private set; }
+
+        // المعرّفات وقيمة الحالة لازمة لتعبئة فورم تعديل الحملة (PUT يطلب TrackId و PlatformIds و Status)
+        public Guid TrackId { get; set; }
+
+        public Domain.Enums.CampaignStatus Status { get; set; }
+
+        public ICollection<LookupItemDto>? Platforms { get; set; }
 
         public CampaignDto(Guid Id, string? title, string? description, string? url, decimal? budget, string? trackDto, string? createdByUserFullName, string? campaignStatus, ICollection<string>? platforms)
         {
