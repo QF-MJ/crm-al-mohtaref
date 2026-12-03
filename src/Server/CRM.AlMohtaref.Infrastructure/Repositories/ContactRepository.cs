@@ -13,6 +13,26 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
     public class ContactRepository(AppDbContext db)
         : IContactRepository
     {
+        public async Task<bool> ValidateContactsWithStudentsAsync(Dictionary<Guid, List<Guid>> contactStudentsMap, CancellationToken ct = default)
+        {
+            var requestedPairs = contactStudentsMap
+                 .SelectMany(kvp => kvp.Value.Distinct().Select(studentId => new { ContactId = kvp.Key, StudentId = studentId }))
+                 .ToList();
+
+            if (requestedPairs.Count == 0)
+                return true;
+
+            var contactIds = contactStudentsMap.Keys.Distinct().ToList();
+            var allStudentIds = requestedPairs.Select(p => p.StudentId).Distinct().ToList();
+
+            var validPairs = await db.Students
+                .AsNoTracking()
+                .Where(s => contactIds.Contains(s.ContactId) && allStudentIds.Contains(s.Id))
+                .Select(s => new { s.ContactId, StudentId = s.Id })
+                .ToListAsync(ct);
+
+            return requestedPairs.All(req => validPairs.Contains(req));
+        }
 
         public async Task<ContactsPageDto> SearchAsync(GetContactsQuery query, CancellationToken ct)
         {

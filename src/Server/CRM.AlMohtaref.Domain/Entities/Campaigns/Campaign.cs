@@ -63,9 +63,14 @@ public class Campaign
         Budget = budget;
     }
 
-    public void ChangeStatus(Guid campaignStatusId)
+    public void ChangeStatus(Guid campaginStatusId)
     {
-        CampaginStatusId = campaignStatusId;
+        CampaginStatusId = campaginStatusId; 
+    }
+
+    public void AssignTask(Guid taskId)
+    {
+        TaskId = taskId;
     }
 
     public void UpdateDetails(string title, string description, Guid statusId, Guid trackId, string url, decimal budget)

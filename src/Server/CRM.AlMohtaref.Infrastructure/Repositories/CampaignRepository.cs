@@ -8,6 +8,9 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories;
 public class CampaignRepository(AppDbContext db)
     : ICampaignRepository
 {
+   
+
+
     public async Task<bool> ExistsAsync(Guid id, string title, CancellationToken ct = default)
     {
         return await db.Campaigns

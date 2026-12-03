@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 using Bogus;
 using CRM.AlMohtaref.Domain.Entities.Users;
@@ -12,6 +12,8 @@ using DomainTask = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
 using StudentTask = CRM.AlMohtaref.Domain.Entities.Tasks.StudentTask;
 using TaskState = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
 using TaskType = CRM.AlMohtaref.Domain.Entities.Tasks.TaskType;
+using IssueEntity = CRM.AlMohtaref.Domain.Entities.Issues.Issue;
+using IssueState = CRM.AlMohtaref.Domain.Entities.Issues.IssueStatus;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
@@ -28,7 +30,8 @@ namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 // - any property whose name contains "password" gets the hash of SeedRules.PlainPassword
 // - an entity with a CHECK constraint and 2+ optional FKs gets only ONE of them per row (like ContactTag)
 // - SeedRules.FirstRowOnly: a combination (admin = manager + administration) that only row 0 may have
-// - Task / StudentTask are NOT random: they are built from the lead status of every student (see "tasks" below)
+// - Task / StudentTask / Issue are NOT random: Task / StudentTask are built from the lead status of every student
+//   (see "tasks" below), Issue is built from the Task rows of type Issue (exactly one Issue per Issue task)
 // - Campaign.TaskId is filled after the tasks exist (Campaign must be seeded before Task, because the leads
 //   need it), so every Campaign points to its own Campaign task
 internal sealed class AutoSeeder
@@ -146,6 +149,12 @@ internal sealed class AutoSeeder
         // (this is also why Campaign.TaskId is filled afterwards, see LinkCampaignsAsync).
         foreach (var e in all.Where(x => x.ClrType.Name == "Task"))
             foreach (var d in all.Where(x => x.ClrType.Name is "User" or "Student" or "Contact" or "Campaign" or "CampaignLead"))
+                deps[e].Add(d);
+
+        // Issue is built from the Task rows, so Task must always come first (also guaranteed by its required FK,
+        // but stated explicitly so it never depends on the model).
+        foreach (var e in all.Where(x => x.ClrType == typeof(IssueEntity)))
+            foreach (var d in all.Where(x => x.ClrType == typeof(DomainTask)))
                 deps[e].Add(d);
 
         bool DependsOn(IEntityType from, IEntityType target, HashSet<IEntityType> visited)
@@ -426,7 +435,7 @@ internal sealed class AutoSeeder
                     var deptEntityType = _seedable.FirstOrDefault(e => e.ClrType.Name == "Department");
                     Guid? adminDeptId = null;
                     if (deptEntityType != null && _rows.TryGetValue(deptEntityType, out var deptRows))
-                        adminDeptId = deptRows.FirstOrDefault(r => r.TryGetValue("Name", out var nm) && nm as string == "الإدارة")?["Id"] as Guid?;
+                        adminDeptId = deptRows.FirstOrDefault(r => r.TryGetValue("Name", out var nm) && nm as string == SeedRules.AdminDepartmentName)?["Id"] as Guid?;
 
                     if (adminDeptId.HasValue && values.TryGetValue(deptIdProp, out var deptIdObj) && deptIdObj is Guid deptId)
                     {
@@ -604,7 +613,7 @@ internal sealed class AutoSeeder
             else if (n.Contains("firstname")) s = _f.Name.FirstName();
             else if (n.Contains("lastname") || n.Contains("familyname")) s = _f.Name.LastName();
             else if (n.Contains("address")) s = _f.Address.StreetAddress();
-            else if (n.Contains("description") || n.Contains("note") || n.Contains("comment") || n.Contains("message")) s = "بيانات تجريبية " + (i + 1);
+            else if (n.Contains("description") || n.Contains("note") || n.Contains("comment") || n.Contains("message")) s = SeedRules.SampleText + " " + (i + 1);
             else if (n.Contains("name") || n.Contains("title")) s = _f.Lorem.Word() + " " + (i + 1);
             else s = _f.Lorem.Sentence(3);
 
@@ -658,6 +667,7 @@ internal sealed class AutoSeeder
     //       SubTask            one per contact; ParentTaskId = the stage task; linked to that contact's students
     //   Normal                 standalone, no sub-tasks
     //   Issue                  holds sub-tasks (contacts only, no students are shown for an issue)
+    //                          AND is linked to exactly one Issue row (Issues.TaskId, see AddIssues)
     //
     // Which stage tasks a student gets, from the lead status of the student IN THAT CAMPAIGN:
     //   New        -> nothing, or a Contact task still pending
@@ -684,16 +694,22 @@ internal sealed class AutoSeeder
 
     private static bool IsTaskEntity(IEntityType et)
     {
-        return et.ClrType == typeof(DomainTask) || et.ClrType == typeof(StudentTask);
+        return et.ClrType == typeof(DomainTask) || et.ClrType == typeof(StudentTask) || et.ClrType == typeof(IssueEntity);
     }
 
     private async Task<List<Row>> FillTaskEntityAsync(IEntityType et)
     {
-        _taskPlan ??= BuildTaskPlan();
         var entries = new List<EntityEntry>();
 
-        if (et.ClrType == typeof(DomainTask))
+        if (et.ClrType == typeof(IssueEntity))
         {
+            // built from the Task rows (just seeded, or already in the database)
+            AddIssues(entries);
+        }
+        else if (et.ClrType == typeof(DomainTask))
+        {
+            _taskPlan ??= BuildTaskPlan();
+
             foreach (var t in _taskPlan)
                 entries.Add(_db.Add(new DomainTask
                 {
@@ -711,6 +727,8 @@ internal sealed class AutoSeeder
         }
         else
         {
+            _taskPlan ??= BuildTaskPlan();
+
             foreach (var (taskId, studentId) in _studentTaskPlan)
             {
                 var entry = _db.Add(new StudentTask
@@ -732,6 +750,45 @@ internal sealed class AutoSeeder
             await LinkCampaignsAsync();
 
         return entries.Select(Snapshot).ToList();
+    }
+
+    // One Issue per Task of type Issue (CK_Issues_TaskType_IssueOnly + FK (TaskId, TaskType) -> Tasks (Id, TaskType)).
+    // The shadow property TaskType must be Issue, and the Issue is created by the same employee who created the task.
+    // Title / description are the task's, the status follows the task's status.
+    private void AddIssues(List<EntityEntry> entries)
+    {
+        var issueTasks = RowsOf("Task")
+            .Where(r => r.TryGetValue("TaskType", out var tt) && tt is TaskType ty && ty == TaskType.Issue)
+            .ToList();
+
+        foreach (var r in issueTasks)
+        {
+            var taskId = (Guid)r["Id"]!;
+            var createdBy = (Guid)r["CreatedByUserId"]!;
+            var title = r.TryGetValue("Title", out var ti) && ti is string tis && tis.Length > 0 ? tis : SeedRules.TaskTitles["Issue"];
+            var description = r.TryGetValue("Description", out var de) && de is string des ? des : SeedRules.SampleText;
+            var taskStatus = r.TryGetValue("TaskStatus", out var ts) && ts is TaskState tst ? tst : TaskState.Pending;
+
+            var issue = IssueEntity.Create(title, description, taskId, createdBy, IssueStateOf(taskStatus, entries.Count));
+            issue.Id = StableGuid("Issue", entries.Count);
+
+            var entry = _db.Add(issue);
+            entry.Property("TaskType").CurrentValue = TaskType.Issue;
+            entries.Add(entry);
+        }
+    }
+
+    private static IssueState IssueStateOf(TaskState status, int index)
+    {
+        return status switch
+        {
+            TaskState.Pending => IssueState.Open,
+            TaskState.InProgress => IssueState.InProgress,
+            TaskState.Completed => index % 2 == 0 ? IssueState.Resolved : IssueState.Closed,
+            TaskState.Cancelled => IssueState.Closed,
+            TaskState.OnHold => IssueState.Open,
+            _ => IssueState.Open
+        };
     }
 
     // Campaign.TaskId (optional FK) cannot be filled while the campaigns are inserted: the tasks do not exist yet
@@ -878,7 +935,7 @@ internal sealed class AutoSeeder
             executed[executedBy] += weight;
 
             var parentId = StableGuid("Task", plan.Count);
-            plan.Add(new PlanTask(parentId, parentTaskId, Cut(title), "بيانات تجريبية", type, status, start, end, createdBy, executedBy));
+            plan.Add(new PlanTask(parentId, parentTaskId, Cut(title), SeedRules.SampleText, type, status, start, end, createdBy, executedBy));
 
             foreach (var (subTitle, studentIds) in subs)
             {
@@ -908,7 +965,7 @@ internal sealed class AutoSeeder
             // placeholder executor (replaced below); never null because AssignedToUserId is non-nullable
             var campaignExecutor0 = Least(executed);
             executed[campaignExecutor0]++;
-            plan.Add(new PlanTask(campaignTaskId, null, Cut(SeedRules.TaskTitles["Campaign"] + label), "بيانات تجريبية",
+            plan.Add(new PlanTask(campaignTaskId, null, Cut(SeedRules.TaskTitles["Campaign"] + label), SeedRules.SampleText,
                 TaskType.Campaign, TaskState.Pending, RefDate, RefDate, campaignCreator, campaignExecutor0));
             _campaignTaskPlan.Add((campaignId, campaignTaskId));
 
@@ -968,6 +1025,7 @@ internal sealed class AutoSeeder
 
         // ---- Normal: standalone, no sub-tasks (the API says a normal task never has sub-tasks).
         // ---- Issue: sub-tasks only (one per contact; the contacts come from the students linked to the sub-task).
+        //      Every Issue task gets its Issue row later (AddIssues), so nothing else is needed here.
         // The first 16 are the fixed set (8 statuses x 2 types); after that more are added, one by one, until
         // every employee executes at least SeedRules.MinTasksPerEmployee tasks.
         var contactIds = studentsByContact.Keys.ToList();

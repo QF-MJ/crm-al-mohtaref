@@ -26,6 +26,19 @@ public class TaskRepository(AppDbContext db)
         LeadStatus? Lead
     );
 
+    public void Add(TaskEntity task)
+    {
+        db.Tasks.Add(task);
+    }
+
+    public async Task<bool> IsCampaignTaskAsync(Guid taskId, CancellationToken ct = default)
+    {
+        return await db.Tasks
+            .AsNoTracking()
+            .AnyAsync(t => t.Id == taskId && t.TaskType == TaskType.Campaign, ct);
+    }
+
+
     public async Task<TaskEntity?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         return await db.Tasks

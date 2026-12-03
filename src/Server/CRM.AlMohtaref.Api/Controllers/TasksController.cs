@@ -7,7 +7,6 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using static Bogus.DataSets.Name;
 
 namespace CRM.AlMohtaref.Api.Controllers
 {
@@ -41,6 +40,13 @@ namespace CRM.AlMohtaref.Api.Controllers
         {
             await sender.Send(request.ToCommand(taskId), cancellationToken);
             return NoContent();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateTask([FromBody] CreateTaskRequest request, CancellationToken cancellationToken)
+        {
+            var taskId = await sender.Send(request.ToCommand(), cancellationToken);
+            return CreatedAtAction(nameof(GetTask), new { taskId = taskId }, taskId);
         }
 
     }

@@ -1,11 +1,11 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Questions;
-using CRM.AlMohtaref.Application.Interfaces;
+﻿using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Entities;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Entities.Issues;
+using CRM.AlMohtaref.Domain.Entities.Questions;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using Microsoft.EntityFrameworkCore;
-
 using Task = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
 
 namespace CRM.AlMohtaref.Infrastructure.Data;
@@ -52,6 +52,9 @@ public class AppDbContext : DbContext, IUnitOfWork
 
     public DbSet<Task> Tasks { get; set; }
 
+    public DbSet<Issue> Issues { get; set; }
+
+    public DbSet<Student> Students { get; set; }
 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
