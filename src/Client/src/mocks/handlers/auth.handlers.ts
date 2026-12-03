@@ -17,6 +17,14 @@ import type {
 //   academic   → مدير / التوجيه الأكاديمي
 export const MOCK_PASSWORD = '12345678'
 
+// تغييرات كلمة المرور أثناء التشغيل (من شاشة إعادة التعيين) حتى تُحاكى
+// صلاحية كلمة المرور الجديدة وإبطال القديمة فعلياً داخل الوضع التجريبي.
+const passwordOverrides: Record<string, string> = {}
+
+export function registerMockPasswordChange(accountName: string, password: string) {
+  passwordOverrides[accountName] = password
+}
+
 const guid = (suffix: number) => `00000000-0000-0000-0000-${String(suffix).padStart(12, '0')}`
 
 const pairs = (departmentName: string, roleName: string, suffix: number): PermissionDto[] => [
@@ -137,8 +145,12 @@ export const authHandlers = [
       return errorResponse(403, 'الحساب مقفل حالياً. يرجى المحاولة مجدداً لاحقاً')
     }
 
-    if (!accounts[accountName] || password !== MOCK_PASSWORD) {
-      return errorResponse(401, 'كلمة السر أو اسم الحساب غير صحيحين')
+    const account = accounts[accountName]
+    if (!account || password !== (passwordOverrides[accountName] ?? MOCK_PASSWORD)) {
+      return HttpResponse.json(
+        { status: 401, message: 'كلمة السر أو اسم الحساب غير صحيحين' },
+        { status: 401 },
+      )
     }
 
     return HttpResponse.json(issueSession(accountName))

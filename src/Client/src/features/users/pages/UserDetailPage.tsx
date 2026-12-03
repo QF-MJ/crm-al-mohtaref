@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, KeyRound, Pencil, UserRound } from 'lucide-react'
+import { ArrowRight, Check, KeyRound, Lock, Pencil, UserRound } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -132,6 +132,48 @@ export function UserDetailPage() {
           )}
         </section>
       </div>
+
+      {access.can('users.resetPassword') && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-start gap-4">
+            <span
+              aria-hidden="true"
+              className="grid size-11 shrink-0 place-items-center rounded-2xl bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-200"
+            >
+              <Lock className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-semibold text-slate-900">
+                {t('users.resetPassword.securityTitle')}
+              </h2>
+              <p className="mt-1 max-w-3xl text-sm leading-7 text-slate-500">
+                {t('users.resetPassword.securityBody')}
+              </p>
+              <ul className="mt-3 grid gap-2 text-xs leading-6 text-slate-600 md:grid-cols-3">
+                {(
+                  [
+                    'users.resetPassword.securityPoint1',
+                    'users.resetPassword.securityPoint2',
+                    'users.resetPassword.securityPoint3',
+                  ] as const
+                ).map((key) => (
+                  <li key={key} className="flex items-start gap-2">
+                    <Check aria-hidden="true" className="mt-1 size-3.5 shrink-0 text-teal-700" />
+                    <span>{t(key)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Link
+              to={paths.userPassword(user.id)}
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              <KeyRound aria-hidden="true" className="size-4" />
+              {t('users.resetPassword.securityAction')}
+            </Link>
+          </div>
+        </section>
+      )}
 
       <BackLink />
     </section>
