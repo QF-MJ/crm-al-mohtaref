@@ -1,11 +1,12 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using CRM.AlMohtaref.Api.Contracts.Auth;
 using MediatR;
 using CRM.AlMohtaref.Application.Features.Auth.Login;
 using Microsoft.AspNetCore.Identity.Data;
 using CRM.AlMohtaref.Application.Features.Auth.RefreshToken;
+
+
 
 namespace CRM.AlMohtaref.Api.Controllers
 {
@@ -25,21 +26,23 @@ namespace CRM.AlMohtaref.Api.Controllers
         }
 
         [HttpPost("refresh")]
-        public async Task<ActionResult<RefreshTokenDto>> Refresh([FromBody] RefreshTokenRequest request , CancellationToken ct)
+        [EnableRateLimiting("RefreshPolicy")]
+        public async Task<ActionResult<RefreshTokenDto>> Refresh([FromBody] RefreshTokenRequest request, CancellationToken ct)
         {
             return Ok(await sender.Send(request.ToCommand(), ct));
         }
 
         [HttpPost("logout")]
-        public async  Task<ActionResult> Logout([FromBody] LogoutRequest request, CancellationToken ct)
+        [EnableRateLimiting("GeneralPolicy")]
+        public async Task<ActionResult> Logout([FromBody] LogoutRequest request, CancellationToken ct)
         {
             await sender.Send(request.ToCommand(), ct);
-
             return NoContent();
         }
 
+
         [HttpPost("reset-password")]
-        public async Task<ActionResult> ResetPassword([FromBody] Api.Contracts.Auth.ResetPasswordRequest request, CancellationToken ct)
+        public async Task<ActionResult> ResetPassword([FromBody] Contracts.Auth.ResetPasswordRequest request, CancellationToken ct)
         {
             await sender.Send(request.ToCommand(), ct);
 
