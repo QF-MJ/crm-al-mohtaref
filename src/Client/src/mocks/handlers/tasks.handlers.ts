@@ -1,14 +1,16 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
 import type { TaskDetail, TaskListItem, TasksPage } from '@/features/tasks'
+import { LEAD_STATUSES, type LeadStatusValue } from '@/features/tasks/leadStatuses'
 import { mockAccounts, mockSessionAccount, type MockAccount } from './auth.handlers'
 
-// محاكاة مطابقة لسلوك الباك (feature/task/update):
+// محاكاة مطابقة لسلوك الباك (origin/feature/task/change-lead-status):
 // - GET /tasks: StartTime و EndTime و AssignedToUserId إلزامية، والمهام الفرعية تظهر فقط مع GroupBySubTask=true.
 // - GET /tasks/{id}: شكل الرد حسب نوع المهمة (TaskRepository.GetDetailAsync).
 // - PUT /tasks/{id}: المنشئ أو مدير الإدارة أو مدير قسم المنفذ فقط.
+// - PATCH /campaigns/leads/{id}/status: مدير الإدارة أو مدير/موظف المبيعات المكلّف بمهمة على الـ lead.
 // - GET /lookups/managers/{id}/users: للمستخدم الحالي فقط.
-// البيانات في الذاكرة وتعود لحالتها الأولى عند إعادة تحميل الصفحة.
+// البيانات في الذاكرة وتعود لحالتها الأولى عند إعادة تحميل الصفحة (عدا الحفظ في localStorage).
 
 const PAGE_SIZE = 20
 const ADMIN_DEPARTMENT = 'الإدارة'
@@ -44,12 +46,12 @@ const TYPE_NAMES: Record<Type, string> = {
   SubTask: 'مهمة فرعية',
 }
 
-const LEAD_STATUSES = ['جديد', 'جاري التواصل', 'فشل التواصل', 'تم الرد', 'جاري المتابعة']
-
 interface MockStudent {
   id: string
   name: string
-  leadStatusId: number
+  /** معرّف CampaignLead كما يرسله الباك في LeadDto.Id */
+  leadId: string
+  leadStatus: LeadStatusValue
 }
 
 interface MockContact {
@@ -85,6 +87,25 @@ function relative(days: number, hour = 9): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(hour)}:00:00`
 }
 
+// تغييرات حالة العميل المحتمل تبقى بعد إعادة التحميل كما في الباك
+const LEAD_STATUS_STORAGE_KEY = 'crm-mock-lead-status-changes'
+
+function readLeadStatusChanges(): Record<string, LeadStatusValue> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LEAD_STATUS_STORAGE_KEY) ?? 'null')
+    return saved && typeof saved === 'object' ? saved : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveLeadStatusChange(leadId: string, status: LeadStatusValue) {
+  localStorage.setItem(
+    LEAD_STATUS_STORAGE_KEY,
+    JSON.stringify({ ...readLeadStatusChanges(), [leadId]: status }),
+  )
+}
+
 const contacts: MockContact[] = [
   ['هاجر طارق', '0933206576', ['ليان طارق', 'عمر طارق']],
   ['صلاح حسن', '0933068665', ['يوسف صلاح']],
@@ -98,9 +119,19 @@ const contacts: MockContact[] = [
   students: (students as string[]).map((name, studentIndex) => ({
     id: guid(7002, index * 10 + studentIndex + 1),
     name,
-    leadStatusId: ((index + studentIndex) % LEAD_STATUSES.length) + 1,
+    leadId: guid(7003, index * 10 + studentIndex + 1),
+    leadStatus: LEAD_STATUSES[(index + studentIndex) % LEAD_STATUSES.length].value,
   })),
 }))
+
+// طبّق الحالات المحفوظة في localStorage على البيانات الأولية
+const savedLeadStatuses = readLeadStatusChanges()
+for (const contact of contacts) {
+  for (const student of contact.students) {
+    const saved = savedLeadStatuses[student.leadId]
+    if (saved) student.leadStatus = saved
+  }
+}
 
 function buildTasks(): MockTask[] {
   const tasks: MockTask[] = []
@@ -284,11 +315,58 @@ function canUpdate(me: MockAccount, task: MockTask) {
   return Boolean(assignee && isManagerOf(me, assignee))
 }
 
+const SALES_DEPARTMENT = 'المبيعات'
+const EMPLOYEE = 'موظف'
+
+/** TaskRepository.IsLeadAssignedToUserAsync: أنواع المهام التي تمنح الموظف ملكية الـ lead */
+const LEAD_OWNER_TASK_TYPES = new Set<Type>([
+  'Contact',
+  'FollowUp',
+  'Confirmation',
+  'Placement',
+])
+
+/** UpdateLeadStatusCommandHandler.IsOwnerAsync */
+function canChangeLeadStatus(me: MockAccount, contactId: string) {
+  if (isAdminManager(me)) return true
+  if (
+    me.permissions.some(
+      (p) => p.departmentName === SALES_DEPARTMENT && p.roleName === MANAGER,
+    )
+  ) {
+    return true
+  }
+
+  const isSalesEmployee = me.permissions.some(
+    (p) => p.departmentName === SALES_DEPARTMENT && p.roleName === EMPLOYEE,
+  )
+  if (!isSalesEmployee) return false
+
+  return tasks.some(
+    (task) =>
+      sameId(task.assignedToId, me.userId) &&
+      LEAD_OWNER_TASK_TYPES.has(task.type) &&
+      (task.contactIds.includes(contactId) ||
+        tasks.some((sub) => sub.parentId === task.id && sub.contactIds.includes(contactId))),
+  )
+}
+
+function findLead(leadId: string) {
+  for (const contact of contacts) {
+    const student = contact.students.find((item) => sameId(item.leadId, leadId))
+    if (student) return { contact, student }
+  }
+  return undefined
+}
+
 const parseDate = (value: string | null) => {
   if (!value) return undefined
   const time = new Date(value.replace(/Z$/, '')).getTime()
   return Number.isNaN(time) ? undefined : time
 }
+
+const leadStatusName = (value: LeadStatusValue) =>
+  LEAD_STATUSES.find((status) => status.value === value)?.backendName ?? value
 
 const contactsOf = (task: MockTask, withStudents: boolean) =>
   task.contactIds
@@ -303,9 +381,9 @@ const contactsOf = (task: MockTask, withStudents: boolean) =>
             students: contact.students.map((student) => ({
               studentId: student.id,
               studentName: student.name,
-              leadStatus: {
-                id: student.leadStatusId,
-                name: LEAD_STATUSES[student.leadStatusId - 1],
+              lead: {
+                id: student.leadId,
+                status: leadStatusName(student.leadStatus),
               },
             })),
           }
@@ -527,6 +605,30 @@ export const tasksHandlers = [
     }
     tasks = tasks.filter((item) => item.id !== task.id)
     saveTaskChanges((current) => ({ ...current, deleted: [...current.deleted, task.id] }))
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // CampaignsController.UpdateLeadStatus: يحدّث CampaignLead.Status ويرجّع 204
+  http.patch(`${env.apiUrl}/campaigns/leads/:leadId/status`, async ({ request, params }) => {
+    await delay(250)
+    const me = mockSessionAccount(request)
+    if (!me) return error(401, 'Unauthorized')
+
+    const body = (await request.json()) as { status?: LeadStatusValue }
+    if (!body.status || !LEAD_STATUSES.some((item) => item.value === body.status)) {
+      return error(400, 'حالة العميل المحتمل غير صالحة')
+    }
+
+    const leadId = String(params.leadId)
+    const found = findLead(leadId)
+    if (!found) return error(404, `العميل المحتمل ذو المعرف '${leadId}' غير موجود`)
+
+    if (!canChangeLeadStatus(me, found.contact.id)) {
+      return error(403, `ليس لديك صلاحية لتعديل حالة العميل المحتمل ذو المعرف '${leadId}'`)
+    }
+
+    found.student.leadStatus = body.status
+    saveLeadStatusChange(found.student.leadId, body.status)
     return new HttpResponse(null, { status: 204 })
   }),
 

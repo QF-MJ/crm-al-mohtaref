@@ -88,17 +88,19 @@ export interface ParentTask {
   typeName: string
 }
 
-/** LeadStatusDto: حالة الطالب في الحملة */
-export interface TaskLeadStatus {
-  id: number
-  name: string
+/** LeadDto: العميل المحتمل (CampaignLead) للطالب في الحملة */
+export interface TaskLead {
+  /** معرّف CampaignLead المستخدم في PATCH /campaigns/leads/{id}/status */
+  id: string
+  /** الاسم العربي للحالة كما يرسله الباك */
+  status: string
 }
 
 /** TaskStudentDto */
 export interface TaskStudent {
   studentId: string
   studentName: string
-  leadStatus?: TaskLeadStatus
+  lead?: TaskLead
 }
 
 /** TaskContactDto: جهة التواصل (ولي الأمر) وطلابها */
