@@ -19,6 +19,8 @@ public class GetTasksRequest : PagedRequest
 
     public bool GroupBySubTask { get; set; }
 
+    public Guid? DepartmentId { get; set; }
+
     public GetTasksQuery ToQuery() => new(
         AssignedToUserId,
         CreatedByUserId,
@@ -27,6 +29,8 @@ public class GetTasksRequest : PagedRequest
         Type,
         StartTime,
         EndTime,
-        GroupBySubTask
+        GroupBySubTask,
+        DepartmentId
     );
+
 }

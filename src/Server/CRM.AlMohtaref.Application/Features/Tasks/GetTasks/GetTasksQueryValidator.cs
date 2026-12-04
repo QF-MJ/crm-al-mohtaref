@@ -29,10 +29,6 @@ public sealed class GetTasksQueryValidator : AbstractValidator<GetTasksQuery>
             .When(x => x.StartTime.HasValue && x.EndTime.HasValue)
             .WithMessage("تاريخ النهاية يجب أن يكون أكبر من أو يساوي تاريخ البداية");
 
-        RuleFor(x => x)
-            .Must(x => x.AssignedToUserId.HasValue || x.CreatedByUserId.HasValue)
-            .WithMessage("يجب تحديد معرف المنفذ أو معرف المنشئ على الأقل");
-
         RuleFor(x => x.AssignedToUserId)
             .NotEqual(Guid.Empty)
             .WithMessage("معرف المنفذ غير صالح")
@@ -43,5 +39,9 @@ public sealed class GetTasksQueryValidator : AbstractValidator<GetTasksQuery>
             .WithMessage("معرف المنشئ غير صالح")
             .When(x => x.CreatedByUserId.HasValue);
 
+        RuleFor(x => x.DepartmentId)
+            .NotEqual(Guid.Empty)
+            .WithMessage("معرف القسم غير صالح")
+            .When(x => x.DepartmentId.HasValue);
     }
 }

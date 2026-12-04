@@ -15,13 +15,14 @@ public class GetTasksQueryHandlerTests
     private readonly Mock<IUserRepository> _users = new();
     private readonly Mock<ICurrentUserService> _currentUser = new();
     private readonly GetTasksQueryHandler _handler;
+    private readonly Mock<ILookupRepository> _lookup = new();
 
     private readonly Guid _targetUserId = Guid.NewGuid();
     private readonly Guid _callerId = Guid.NewGuid();
 
     public GetTasksQueryHandlerTests()
     {
-        _handler = new GetTasksQueryHandler(_tasks.Object, _users.Object, _currentUser.Object);
+        _handler = new GetTasksQueryHandler(_tasks.Object, _users.Object, _currentUser.Object, _lookup.Object);
         _currentUser.SetupGet(c => c.UserId).Returns(_callerId);
         _currentUser.Setup(c => c.IsAdministrationManager()).Returns(false);
         GivenCallerPermissions("Sales");

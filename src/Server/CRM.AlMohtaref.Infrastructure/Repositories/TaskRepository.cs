@@ -3,6 +3,7 @@ using CRM.AlMohtaref.Application.Features.Tasks.Dtos;
 using CRM.AlMohtaref.Application.Features.Tasks.GetTasks;
 using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
+using CRM.AlMohtaref.Domain.Entities.Users;
 using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
@@ -145,6 +146,15 @@ public class TaskRepository(AppDbContext db)
             .AsNoTracking()
             .Where(t => (!query.AssignedToUserId.HasValue || t.AssignedToUserId == query.AssignedToUserId.Value)
                 && (!query.CreatedByUserId.HasValue || t.CreatedByUserId == query.CreatedByUserId.Value)
+                && (!query.DepartmentId.HasValue || (t.AssignedToUser != null && t.AssignedToUser.UserPermissions.Any(p =>
+                    p.DepartmentId == query.DepartmentId.Value && (
+                        t.TaskType == TaskType.Normal ||
+                        t.TaskType == TaskType.SubTask ||
+                        (p.Department.Name == "المبيعات" && (t.TaskType == TaskType.Contact || t.TaskType == TaskType.FollowUp || t.TaskType == TaskType.Confirmation || t.TaskType == TaskType.Placement)) ||
+                        (p.Department.Name == "التسويق" && t.TaskType == TaskType.Campaign) ||
+                        (p.Department.Name == "خدمة العملاء" && t.TaskType == TaskType.Issue)
+                    )
+                )))
                 && (string.IsNullOrWhiteSpace(query.Title) || t.Title.Contains(query.Title.Trim()))
                 && (!query.StartTime.HasValue || t.StartTime >= query.StartTime.Value)
                 && (!query.EndTime.HasValue || t.EndTime <= query.EndTime.Value)
@@ -241,7 +251,6 @@ public class TaskRepository(AppDbContext db)
 
         return new TasksPageDto(page, null, tasks);
     }
-
 
     public async Task<bool> HasDependenciesAsync(Guid id, CancellationToken ct = default)
     {

@@ -13,5 +13,6 @@ public sealed record GetTasksQuery(
     TaskType? Type = null,
     DateTime? StartTime = null,
     DateTime? EndTime = null,
-    bool GroupBySubTask = false
+    bool GroupBySubTask = false,
+    Guid? DepartmentId = null
 ) : PagedQuery(PageNumber), IRequest<TasksPageDto>;

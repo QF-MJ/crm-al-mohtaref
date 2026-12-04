@@ -5,7 +5,8 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Tasks.GetTasks;
 
-public class GetTasksQueryHandler(ITaskRepository taskRepository, IUserRepository userRepository, ICurrentUserService currentUser)
+public class GetTasksQueryHandler(ITaskRepository taskRepository, IUserRepository userRepository,
+    ICurrentUserService currentUser, ILookupRepository lookup)
     : IOwnershipChecker<GetTasksQuery>, IRequestHandler<GetTasksQuery, TasksPageDto>
 {
     public async Task<TasksPageDto> Handle(GetTasksQuery query, CancellationToken ct)
@@ -28,16 +29,26 @@ public class GetTasksQueryHandler(ITaskRepository taskRepository, IUserRepositor
         if (query.CreatedByUserId.HasValue && query.CreatedByUserId.Value == currentUser.UserId)
             return true;
 
-        if (!query.AssignedToUserId.HasValue)
-            return false;
-
-        if (query.AssignedToUserId.Value == currentUser.UserId)
+        if (query.AssignedToUserId.HasValue && query.AssignedToUserId.Value == currentUser.UserId)
             return true;
 
         if (currentUser.Permissions == null)
             return false;
 
-        return currentUser.IsAdministrationManager()
-            || await userRepository.IsManagerOfUserAsync(query.AssignedToUserId.Value, currentUser.Permissions, ct);
+        if (currentUser.IsAdministrationManager())
+            return true;
+
+        if (query.DepartmentId.HasValue)
+        {
+            var department = await lookup.GetDepartmentByIdAsync(query.DepartmentId.Value, ct);
+            if (department != null && currentUser.IsDepartmentManager(department.Name))
+                return true;
+        }
+
+        if (query.AssignedToUserId.HasValue)
+            return await userRepository.IsManagerOfUserAsync(query.AssignedToUserId.Value, currentUser.Permissions, ct);
+
+        return false;
     }
+
 }

@@ -46,16 +46,6 @@ public class GetTasksQueryValidatorTests
         _validator.TestValidate(query).ShouldNotHaveAnyValidationErrors();
     }
 
-    [Fact]
-    public void BothAssignedToAndCreatedByNull_Fails()
-    {
-        var query = Valid() with { AssignedToUserId = null, CreatedByUserId = null };
-
-        _validator.TestValidate(query)
-            .ShouldHaveValidationErrorFor(x => x)
-            .WithErrorMessage("\u064a\u062c\u0628 \u062a\u062d\u062f\u064a\u062f \u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0646\u0641\u0630 \u0623\u0648 \u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0646\u0634\u0626 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644");
-    }
-
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
