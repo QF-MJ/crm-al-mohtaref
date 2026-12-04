@@ -22,8 +22,28 @@ public class CreateTaskCommandValidator : AbstractValidator<CreateTaskCommand>
         RuleFor(x => x.TaskStatus)
             .IsInEnum().WithMessage("حالة المهمة غير صالحة");
 
+        RuleFor(x => x.AssignedToUserId)
+            .NotEmpty().WithMessage("معرف المنفذ مطلوب");
+
+        // Guid.Empty is never a valid id, whatever the task type is
+        RuleFor(x => x.ParentTaskId)
+            .NotEqual(Guid.Empty)
+            .When(x => x.ParentTaskId.HasValue)
+            .WithMessage("معرف المهمة الأب غير صالح");
+
+        RuleFor(x => x.CampaignId)
+            .NotEqual(Guid.Empty)
+            .When(x => x.CampaignId.HasValue)
+            .WithMessage("معرف الحملة غير صالح");
+
+        RuleFor(x => x.IssueId)
+            .NotEqual(Guid.Empty)
+            .When(x => x.IssueId.HasValue)
+            .WithMessage("معرف المشكلة غير صالح");
+
+        // The DB columns are "date": compare the date part only
         RuleFor(x => x.EndTime)
-            .GreaterThanOrEqualTo(x => x.StartTime)
+            .Must((x, endTime) => endTime.Date >= x.StartTime.Date)
             .WithMessage("تاريخ الانتهاء يجب أن يكون أكبر من أو يساوي تاريخ البدء");
 
         When(x => x.Type == TaskType.Normal, () =>
@@ -87,14 +107,19 @@ public class CreateTaskCommandValidator : AbstractValidator<CreateTaskCommand>
 
                 subTask.RuleFor(s => s.StudentIds)
                     .NotEmpty().WithMessage("يجب تحديد طالب واحد على الأقل لكل جهة اتصال");
+
+                subTask.RuleFor(s => s.StudentIds)
+                    .Must(ids => ids is null || ids.All(id => id != Guid.Empty))
+                    .WithMessage("معرف الطالب غير صالح");
             });
 
             When(x => x.Type == TaskType.Issue, () =>
             {
                 RuleForEach(x => x.SubTasks).ChildRules(subTask =>
                 {
+                    // null is already reported by the NotEmpty rule above
                     subTask.RuleFor(s => s.StudentIds)
-                        .Must(ids => ids.Count == 1)
+                        .Must(ids => ids is null || ids.Count == 1)
                         .WithMessage("في مهمة المشكلة، يجب تحديد طالب واحد فقط لكل جهة اتصال");
                 });
             });

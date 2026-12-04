@@ -2,9 +2,9 @@
 
 namespace CRM.AlMohtaref.Application.Features.Lookups.GetUsers;
 
-public sealed class GetUsersCommandValidator : AbstractValidator<GetUsersCommand>
+public sealed class GetUsersQueryValidator : AbstractValidator<GetUsersQuery>
 {
-    public GetUsersCommandValidator()
+    public GetUsersQueryValidator()
     {
         RuleFor(x => x.ManagerId)
             .NotEmpty()

@@ -25,6 +25,9 @@ public class GetLookupsQueryHandler(ILookupRepository lookup)
         if (includes.Contains(LookupType.Campaigns))
             lookupsDto.Campaigns = await lookup.GetCampaignsAsync(cancellationToken);
 
+        if (includes.Contains(LookupType.Issues))
+            lookupsDto.Issues = await lookup.GetIssuesAsync(cancellationToken);
+
 
         return lookupsDto;
     }

@@ -5,10 +5,10 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Lookups.GetUsers;
 
-public sealed class GetUsersCommandHandler(ILookupRepository lookupRepository, ICurrentUserService currentUser)
-    : IOwnershipChecker<GetUsersCommand>, IRequestHandler<GetUsersCommand, IEnumerable<LookupItemDto>>
+public sealed class GetUsersQueryHandler(ILookupRepository lookupRepository, ICurrentUserService currentUser)
+    : IOwnershipChecker<GetUsersQuery>, IRequestHandler<GetUsersQuery, IEnumerable<LookupItemDto>>
 {
-    public async Task<IEnumerable<LookupItemDto>> Handle(GetUsersCommand request, CancellationToken cancellationToken)
+    public async Task<IEnumerable<LookupItemDto>> Handle(GetUsersQuery request, CancellationToken cancellationToken)
     {
         if (!await IsOwnerAsync(request))
             throw new ForbiddenException("لا يمكنك عرض المستخدمين التابعين لمدير آخر");
@@ -16,7 +16,7 @@ public sealed class GetUsersCommandHandler(ILookupRepository lookupRepository, I
         return await lookupRepository.GetUsersByManagerIdAsync(request.ManagerId, cancellationToken);
     }
 
-    public Task<bool> IsOwnerAsync(GetUsersCommand request, CancellationToken ct = default)
+    public Task<bool> IsOwnerAsync(GetUsersQuery request, CancellationToken ct = default)
     {
         return Task.FromResult(request.ManagerId == currentUser.UserId);
     }

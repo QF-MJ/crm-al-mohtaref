@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
+using CRM.AlMohtaref.Domain.Entities.Tasks;
 
 namespace CRM.AlMohtaref.Application.Interfaces
 {
@@ -14,7 +15,11 @@ namespace CRM.AlMohtaref.Application.Interfaces
 
         Task<IEnumerable<LookupItemDto>> GetTagsAsync(CancellationToken ct = default);
 
+        Task<IEnumerable<LookupItemDto>> GetIssuesAsync(CancellationToken ct = default);
+
         Task<IEnumerable<LookupItemDto>> GetUsersByManagerIdAsync(Guid managerId, CancellationToken ct = default);
+
+        Task<IEnumerable<LookupItemDto>> GetActiveTasksByTypeAsync(TaskType type, CancellationToken cancellationToken);
 
     }
 }
