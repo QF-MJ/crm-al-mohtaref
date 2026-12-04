@@ -1,15 +1,28 @@
 ﻿using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
 using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Domain.Entities.Issues;
+using CRM.AlMohtaref.Domain.Entities.Tasks;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using CRM.AlMohtaref.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
+using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
 
 namespace CRM.AlMohtaref.Infrastructure.Repositories
 {
     public class LookupRepository(AppDbContext db) 
         : ILookupRepository
     {
+        public async Task<IEnumerable<LookupItemDto>> GetActiveTasksByTypeAsync(TaskType type, CancellationToken ct = default)
+        {
+            return await db.Tasks
+                .AsNoTracking()
+                .Where(t => t.TaskType == type && t.TaskStatus != TaskStatus.Completed)
+                .Select(t => new LookupItemDto(t.Id, t.Title))
+                .ToListAsync(ct);
+        }
+
+
         public async Task<IEnumerable<LookupItemDto>> GetCampaignsAsync(CancellationToken ct = default)
         {
             return await db.Campaigns
@@ -33,6 +46,15 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                 .AsNoTracking()
                 .Select(d => new LookupItemDto(d.Id, d.Name))
                 .ToListAsync(ct);
+        }
+
+        public async Task<IEnumerable<LookupItemDto>> GetIssuesAsync(CancellationToken ct = default)
+        {
+            return await db.Issues
+                 .AsNoTracking()
+                 .Where(i => i.IssueStatus != IssueStatus.Closed)
+                 .Select(d => new LookupItemDto(d.Id, d.Title))
+                 .ToListAsync(ct);
         }
 
         public async Task<IEnumerable<LookupItemDto>> GetTagsAsync(CancellationToken ct = default)

@@ -16,4 +16,7 @@ public class LookupsDto {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IEnumerable<LookupItemDto>? Campaigns { get; set; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IEnumerable<LookupItemDto>? Issues { get; set; }
+
 }

@@ -15,4 +15,15 @@ public class StudentTask
     public Guid StudentId { get; set; }
 
     public Student Student { get; set; } = null!;
+
+    public static StudentTask Create(Guid taskId, Guid studentId)
+    {
+        return new StudentTask
+        {
+            Id = Guid.NewGuid(),
+            TaskId = taskId,
+            StudentId = studentId
+        };
+    }
+
 }

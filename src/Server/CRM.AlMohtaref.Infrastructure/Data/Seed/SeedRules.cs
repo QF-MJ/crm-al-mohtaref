@@ -1,4 +1,4 @@
-﻿namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
+namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
 // The ONLY file you edit by hand for fake data. Everything else is read from the EF model.
 // Keys are the entity CLR class names (Department, Role, Track, Tag ...).
@@ -10,11 +10,18 @@ internal static class SeedRules
     public const string AdminAccount = "admin";
     public const string AdminFullName = "مدير النظام";
 
+    // the department of the admin (must match the "Department" lookup below)
+    public const string AdminDepartmentName = "الإدارة";
+
+    // filler text for descriptions / notes (kept here so AutoSeeder.cs holds no Arabic text)
+    public const string SampleText = "بيانات تجريبية";
+
     public const int DefaultRows = 20;
 
     // rows per entity (default = DefaultRows). The generator may raise a number when
     // a one-to-one relation needs more parents (e.g. Person must cover User + Contact + Student).
-    // Task / StudentTask are not listed: they are built from the lead statuses (see AutoSeeder).
+    // Task / StudentTask / Issue are not listed: Task / StudentTask are built from the lead statuses,
+    // Issue is built from the Issue tasks (one Issue per Issue task) - see AutoSeeder.
     public static readonly Dictionary<string, int> RowCounts = new()
     {
         ["User"] = 25,      // admin + 24 employees
@@ -94,6 +101,7 @@ internal static class SeedRules
     // parent task titles, key = TaskType name.
     // "Campaign" is a PREFIX: the Campaign task of each campaign is named prefix + campaign title.
     // The stage tasks (Contact / FollowUp / Confirmation / Placement) get " - campaign title (n)" appended.
+    // "Issue": the title of the Issue task, and also the title of its Issue row.
     public static readonly Dictionary<string, string> TaskTitles = new()
     {
         ["Contact"] = "تواصل أولي مع عملاء جدد",
