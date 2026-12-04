@@ -7,13 +7,11 @@ namespace CRM.AlMohtaref.Application.Features.Campaigns;
 public class UpdateCampaignStatusCommandHandler(ICampaignRepository campaignRepository)
     : IRequestHandler<UpdateCampaignStatusCommand>
 {
-
     public async Task Handle(UpdateCampaignStatusCommand request, CancellationToken cancellationToken)
     {
-
-        if (await campaignRepository.ExistsAsync(request.Id))
+        if (!await campaignRepository.ExistsAsync(request.Id, cancellationToken))
         {
-            throw new NotFoundException("الحملة المطلوبة غير موجودة");
+            throw new NotFoundException($"الحملة بالمعرف {request.Id} غير موجودة");
         }
 
         await campaignRepository.UpdateStatusAsync(request.Id, request.Status, cancellationToken);

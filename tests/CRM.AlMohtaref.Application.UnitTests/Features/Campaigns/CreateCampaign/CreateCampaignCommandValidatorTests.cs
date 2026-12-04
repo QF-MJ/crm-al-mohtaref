@@ -57,10 +57,11 @@ public class CreateCampaignCommandValidatorTests
         Assert.False(HasErrorFor(Make(description: ""), "Description"));
 
     [Theory]
-    [InlineData(1000, true)]
-    [InlineData(1001, false)]
-    public void Description_MaxLength1000(int length, bool valid) =>
+    [InlineData(2000, true)]
+    [InlineData(2001, false)]
+    public void Description_MaxLength2000(int length, bool valid) =>
         Assert.Equal(valid, !HasErrorFor(Make(description: new string('a', length)), "Description"));
+
 
     // ---------- TrackId ----------
 
@@ -138,7 +139,7 @@ public class CreateCampaignCommandValidatorTests
     public void AllInvalid_ReportsEveryProperty()
     {
         var command = new CreateCampaignCommand(
-            "", new string('a', 1001), Guid.Empty, "bad", -1m, new List<Guid>());
+            "", new string('a', 2001), Guid.Empty, "bad", -1m, new List<Guid>());
 
         var result = _validator.Validate(command);
 

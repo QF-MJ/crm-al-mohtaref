@@ -10,7 +10,7 @@ public class UpdateCampaignCommandHandler(ICampaignRepository campaignRepository
 {
     public async Task Handle(UpdateCampaignCommand request, CancellationToken cancellationToken)
     {
-        var campaign = await campaignRepository.GetByIdAsync(request.Id);
+        var campaign = await campaignRepository.GetByIdAsync(request.Id, cancellationToken);
 
         if (campaign == null)
             throw new NotFoundException($"الحملة بالمعرف {request.Id} غير موجودة");
@@ -42,6 +42,6 @@ public class UpdateCampaignCommandHandler(ICampaignRepository campaignRepository
 
         campaign.SynchronizePlatforms(targetPlatformIds);
 
-        await unitOfWork.SaveChangesAsync();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }
