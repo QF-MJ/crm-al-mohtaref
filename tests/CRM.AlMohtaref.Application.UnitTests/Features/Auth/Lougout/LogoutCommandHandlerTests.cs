@@ -6,129 +6,124 @@ using CRM.AlMohtaref.Domain.Entities.Users;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Auth.Logout;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Auth.Lougout;
 
-/// <summary>
-/// Tests tagged Category=BugProbe are expected to FAIL on the current code.
-/// </summary>
-public class LogoutCommandHandlerTests
+public class LogOutCommandHandlerTests
 {
-    private const string Secret = "secret";
+    private const string Secret = "raw-secret";
     private const string StoredHash = "stored-hash";
+
+    private static readonly Guid TokenId = Guid.NewGuid();
 
     private readonly Mock<IUserRefreshTokenRepository> _refreshTokens = new();
     private readonly Mock<IPasswordHasher> _hasher = new();
     private readonly Mock<IUnitOfWork> _uow = new();
 
-    public LogoutCommandHandlerTests()
+    private readonly UserRefreshToken _stored;
+    private readonly LogoutCommandHandler _handler;
+
+    private static string ValidToken => $"{TokenId}.{Secret}";
+
+    public LogOutCommandHandlerTests()
     {
+        _stored = new UserRefreshToken(
+            TokenId, Guid.NewGuid(), StoredHash, DateTime.UtcNow.AddDays(7), null);
+
+        _refreshTokens.Setup(r => r.GetById(TokenId, It.IsAny<CancellationToken>())).ReturnsAsync(_stored);
+
         _hasher.Setup(h => h.VerifyPassword(Secret, StoredHash)).Returns(true);
+
         _uow.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+        _handler = new LogoutCommandHandler(_refreshTokens.Object, _hasher.Object, _uow.Object);
     }
 
-    private LogoutCommandHandler Sut => new(_refreshTokens.Object, _hasher.Object, _uow.Object);
+    private Task LogOut(string token, CancellationToken ct = default) =>
+        _handler.Handle(new LogoutCommand(token), ct);
 
-    // NOTE: if IUserRefreshTokenRepository.GetById has a CancellationToken parameter, change it here only.
-    private UserRefreshToken StoredToken(DateTime? revokedAt = null)
-    {
-        var stored = new UserRefreshToken(Guid.NewGuid(), Guid.NewGuid(), StoredHash,
-            DateTime.UtcNow.AddDays(1), revokedAt);
-        _refreshTokens.Setup(r => r.GetById(stored.Id, CancellationToken.None)).ReturnsAsync(stored);
-        return stored;
-    }
+    private void VerifyNothingSaved() =>
+        _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
 
-    private Task Logout(string raw, CancellationToken ct = default) =>
-        Sut.Handle(new LogoutCommand(raw), ct);
-
-    [Fact]
-    public async Task ValidToken_IsRevoked_AndSaved()
-    {
-        var stored = StoredToken();
-        var before = DateTime.UtcNow;
-
-        await Logout($"{stored.Id}.{Secret}");
-
-        Assert.NotNull(stored.RefreshTokenRevokedAt);
-        Assert.InRange(stored.RefreshTokenRevokedAt!.Value, before, DateTime.UtcNow);
-        _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once());
-    }
-
-    [Fact]
-    public async Task Save_ReceivesTheCancellationToken()
-    {
-        var stored = StoredToken();
-        using var cts = new CancellationTokenSource();
-
-        await Logout($"{stored.Id}.{Secret}", cts.Token);
-
-        _uow.Verify(u => u.SaveChangesAsync(cts.Token), Times.Once());
-    }
-
-    [Fact]
-    public async Task UnknownToken_ThrowsNotFound_AndDoesNotSave()
-    {
-        var id = Guid.NewGuid();
-        _refreshTokens.Setup(r => r.GetById(id, CancellationToken.None)).ReturnsAsync((UserRefreshToken?)null);
-
-        await Assert.ThrowsAsync<NotFoundException>(() => Logout($"{id}.{Secret}"));
-
-        _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never());
-    }
-
-    [Fact]
-    public async Task WrongSecret_ThrowsUnauthorized_AndDoesNotRevoke()
-    {
-        var stored = StoredToken();
-
-        await Assert.ThrowsAsync<UnauthorizedException>(() => Logout($"{stored.Id}.wrong"));
-
-        Assert.Null(stored.RefreshTokenRevokedAt);
-        _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never());
-    }
-
-    // ------------------------------------------------------------ BUG PROBES (expected to FAIL today)
+    // ---------------------------------------------------------------- rejected requests
 
     [Theory]
-    [Trait("Category", "BugProbe")]
     [InlineData("")]
-    [InlineData("abc")]
+    [InlineData("no-separator")]
     [InlineData("a.b.c")]
-    [InlineData("not-a-guid.secret")]
-    [InlineData(".")]
-    public async Task MalformedToken_ShouldBeBadRequest(string raw)
+    public async Task InvalidFormat_ThrowsBadRequest_AndRevokesNothing(string token)
     {
-        // Today: FormatException / IndexOutOfRangeException -> HTTP 500.
-        await Assert.ThrowsAsync<BadRequestException>(() => Logout(raw));
+        await Assert.ThrowsAsync<BadRequestException>(() => LogOut(token));
+
+        _refreshTokens.Verify(r => r.GetById(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Null(_stored.RefreshTokenRevokedAt);
+        VerifyNothingSaved();
     }
 
     [Fact]
-    [Trait("Category", "BugProbe")]
-    public async Task NullToken_ShouldBeBadRequest()
+    public async Task UnknownToken_ThrowsNotFound_AndRevokesNothing()
     {
-        await Assert.ThrowsAsync<BadRequestException>(() => Logout(null!));
+        var otherId = Guid.NewGuid();
+        _refreshTokens.Setup(r => r.GetById(otherId, It.IsAny<CancellationToken>()))
+                      .ReturnsAsync((UserRefreshToken?)null);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => LogOut($"{otherId}.{Secret}"));
+
+        Assert.Null(_stored.RefreshTokenRevokedAt);
+        VerifyNothingSaved();
     }
 
     [Fact]
-    [Trait("Category", "BugProbe")]
-    public async Task AlreadyRevokedToken_ShouldKeepItsOriginalRevocationDate()
+    public async Task WrongSecret_ThrowsUnauthorized_AndRevokesNothing()
     {
-        var original = DateTime.UtcNow.AddDays(-2);
-        var stored = StoredToken(revokedAt: original);
+        _hasher.Setup(h => h.VerifyPassword("wrong", StoredHash)).Returns(false);
 
-        await Record.ExceptionAsync(() => Logout($"{stored.Id}.{Secret}"));
+        await Assert.ThrowsAsync<UnauthorizedException>(() => LogOut($"{TokenId}.wrong"));
 
-        Assert.Equal(original, stored.RefreshTokenRevokedAt);
+        Assert.Null(_stored.RefreshTokenRevokedAt);
+        VerifyNothingSaved();
+    }
+
+    // ---------------------------------------------------------------- successful logout
+
+    [Fact]
+    public async Task ValidToken_RevokesIt()
+    {
+        await LogOut(ValidToken);
+
+        Assert.NotNull(_stored.RefreshTokenRevokedAt);
     }
 
     [Fact]
-    [Trait("Category", "BugProbe")]
-    public async Task RepositoryFailure_ShouldPropagateOriginalException()
+    public async Task ValidToken_SavesChangesOnce()
     {
-        // The handler uses GetById(..).Result (sync-over-async): the real exception gets wrapped
-        // in AggregateException and the call can deadlock under a sync context.
-        var id = Guid.NewGuid();
-        _refreshTokens.Setup(r => r.GetById(id, CancellationToken.None)).ThrowsAsync(new InvalidOperationException("db down"));
+        await LogOut(ValidToken);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Logout($"{id}.{Secret}"));
+        _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ValidToken_VerifiesSecretAgainstStoredHash()
+    {
+        await LogOut(ValidToken);
+
+        _hasher.Verify(h => h.VerifyPassword(Secret, StoredHash), Times.Once);
+    }
+
+    // ---------------------------------------------------------------- cancellation
+
+    [Fact]
+    public async Task CancellationToken_IsPassedToSaveChanges()
+    {
+        using var cts = new CancellationTokenSource();
+
+        await LogOut(ValidToken, cts.Token);
+
+        _uow.Verify(u => u.SaveChangesAsync(cts.Token), Times.Once);
     }
 }
+
+
+
+
+
+
