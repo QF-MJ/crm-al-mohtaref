@@ -10,40 +10,34 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Auth.RefreshToken
 {
-    public class RefreshTokenCommandHandler(IUserRepository userRepository, IUserRefreshTokenRepository refreshTokenRepository 
-        , ITokenService tokenRepository, IPasswordHasher passwordHasherRepository, IUnitOfWork unitOfWork) 
+    public class RefreshTokenCommandHandler(IUserRepository userRepository, IUserRefreshTokenRepository refreshTokenRepository, ITokenService tokenRepository,
+        IPasswordHasher passwordHasherRepository, IUnitOfWork unitOfWork)
         : IRequestHandler<RefreshTokenCommand, RefreshTokenDto>
     {
-        public async Task<RefreshTokenDto> Handle(RefreshTokenCommand request , CancellationToken ct)
+        public async Task<RefreshTokenDto> Handle(RefreshTokenCommand request, CancellationToken ct)
         {
-            var refreshTokenRequest = request.RefreshToken!.Split(".");
+            var refreshTokenRequest = request.RefreshToken.Split('.');
+            var id = Guid.Parse(refreshTokenRequest[0]);
+            string requestRefreshToken = refreshTokenRequest[1];
 
-            if (refreshTokenRequest.Length != 2 || !Guid.TryParse(refreshTokenRequest[0], out var Id))
-            {
-                throw new BadRequestException("Refresh token is not valid");
-            }
-
-
-            string? RequestRefreshToken = (string)refreshTokenRequest[1];
-
-            UserRefreshToken? refreshToken = await refreshTokenRepository.GetById(Id, ct);
+            UserRefreshToken? refreshToken = await refreshTokenRepository.GetById(id, ct);
 
             if (refreshToken == null)
             {
                 throw new UnauthorizedException("Refresh token not found");
             }
 
-            User? user = await userRepository.GetByIdAsync(refreshToken.UserId, ct);
+            bool isValid = passwordHasherRepository.VerifyPassword(requestRefreshToken, refreshToken.RefreshTokenHash!);
 
-            if(user == null)
+            if (!isValid)
             {
-                throw new NotFoundException("User account name not found");
+                throw new UnauthorizedException("Refresh token is not valid");
             }
 
             if (refreshToken.RefreshTokenRevokedAt != null)
             {
-                await refreshTokenRepository.RevokeUserTokens(user.Id, ct);
-                throw new UnauthorizedException("Refresh Token expired");
+                await refreshTokenRepository.RevokeUserTokens(refreshToken.UserId, ct);
+                throw new UnauthorizedException("Refresh token revoked");
             }
 
             if (refreshToken.RefreshTokenExpiryTime < DateTime.UtcNow)
@@ -51,11 +45,16 @@ namespace CRM.AlMohtaref.Application.Features.Auth.RefreshToken
                 throw new UnauthorizedException("Refresh token expired");
             }
 
-            bool isValid = passwordHasherRepository.VerifyPassword(RequestRefreshToken, refreshToken.RefreshTokenHash!);
+            User? user = await userRepository.GetByIdAsync(refreshToken.UserId, ct);
 
-            if (!isValid)
+            if (user == null || !user.IsActive)
             {
-                throw new UnauthorizedException("Refresh token is not valid");
+                throw new UnauthorizedException("User account is not valid");
+            }
+
+            if (user.LockoutEnd != null && user.LockoutEnd >= DateTime.UtcNow)
+            {
+                throw new ForbiddenException($"الحساب مقفل حالياً. يرجى المحاولة مجدداً بعد: {user.LockoutEnd}");
             }
 
             refreshToken.RevokeToken(DateTime.UtcNow);
@@ -63,21 +62,23 @@ namespace CRM.AlMohtaref.Application.Features.Auth.RefreshToken
             string token = await tokenRepository.GenerateAccessToken(user);
 
             List<PermissionDto> permissions = user.UserPermissions
-                .Select(p => new PermissionDto { Id = p.Id, RoleName = p.Role.ToRoleString(), DepartmentName = p.Department.Name })
+                .Select(p => new PermissionDto
+                {
+                    Id = p.Id,
+                    RoleName = p.Role.ToRoleString(),
+                    DepartmentName = p.Department.Name
+                })
                 .ToList();
-
 
             var newRefreshToken = tokenRepository.GenerateRefreshToken();
 
-            //Store refresh token securely (hash + expiry + not revoked)
             var refreshTokenHash = passwordHasherRepository.HashPassword(newRefreshToken);
-            Guid RefreshId = Guid.NewGuid();
-            newRefreshToken = RefreshId.ToString() + "." + newRefreshToken;
+            Guid refreshId = Guid.NewGuid();
+            newRefreshToken = $"{refreshId}.{newRefreshToken}";
             var refreshTokenExpiredAt = DateTime.UtcNow.AddDays(7);
 
-
             refreshTokenRepository.Add(new UserRefreshToken(
-                RefreshId,
+                refreshId,
                 user.Id,
                 refreshTokenHash,
                 refreshTokenExpiredAt,
@@ -95,7 +96,5 @@ namespace CRM.AlMohtaref.Application.Features.Auth.RefreshToken
                 permissions
             );
         }
-
-
     }
 }
