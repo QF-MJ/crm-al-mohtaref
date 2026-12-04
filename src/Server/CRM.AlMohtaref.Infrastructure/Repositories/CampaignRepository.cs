@@ -1,15 +1,17 @@
-﻿using System.Linq;
+﻿using CRM.AlMohtaref.Application.Common.Dtos;
 using CRM.AlMohtaref.Application.Features.Campaigns.Dtos;
 using CRM.AlMohtaref.Application.Features.Campaigns.GetCampaign;
 using CRM.AlMohtaref.Application.Features.Campaigns.GetCampaignsPage;
+using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
 using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
+using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using Microsoft.EntityFrameworkCore;
-using CRM.AlMohtaref.Domain.Extensions;
-using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
+using System.Linq;
 
 namespace CRM.AlMohtaref.Infrastructure.Repositories;
 
@@ -55,24 +57,44 @@ public class CampaignRepository(AppDbContext db)
              .FirstOrDefaultAsync(ct);
     }
 
-    public async Task<List<CampaignListItemDto>> GetAll(GetCampaignsPageQuery query)
+    public async Task<CampaignsPageDto> GetAllAsync(GetCampaignsPageQuery query, CancellationToken ct = default)
     {
-        return await db.Campaigns
+        var rows = await db.Campaigns
             .AsNoTracking()
-            .Where(c => (query.Budget == null    || query.Budget == c.Budget) 
-                && (query.Title == null          || query.Title == c.Title)
-                && (query.CampaignStatus == null || query.CampaignStatus == c.CampaignStatus)
-                && (query.TrackName == null      || query.TrackName == c.Track.Name))
+            .Where(c =>
+                (query.Budget == null || c.Budget == query.Budget)
+                && (string.IsNullOrEmpty(query.Title) || c.Title.Contains(query.Title))
+                && (query.CampaignStatus == null || c.CampaignStatus == query.CampaignStatus)
+                && (string.IsNullOrEmpty(query.TrackName) || c.Track.Name == query.TrackName)
+            )
             .OrderBy(c => c.Id)
             .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
             .Take(PaginationSettings.PageSize + 1)
-            .Select(c => new CampaignListItemDto(c.Id
-              , c.Title
-              , c.Budget
-              , c.Track.Name
-              , c.CampaignStatus.ToArabicName()))
-            .ToListAsync();
+            .Select(c => new CampaignListItemDto(
+                c.Id,
+                c.Title,
+                c.Budget,
+                c.Track.Name,
+                c.CampaignStatus.ToArabicName()))
+            .ToListAsync(ct);
+
+        var hasNext = rows.Count > PaginationSettings.PageSize;
+        if (hasNext)
+        {
+            rows.RemoveAt(rows.Count - 1);
+        }
+
+        return new CampaignsPageDto
+        {
+            Items = rows,
+            Page = new PageDto
+            (
+                query.PageNumber,
+                hasNext
+            )
+        };
     }
+
 
     public async Task AddAsync(Campaign campaign)
     {
@@ -85,5 +107,19 @@ public class CampaignRepository(AppDbContext db)
     {
         return await db.CampaignLeads
             .AnyAsync(l => platformCampaignIds.Contains(l.PlatformCampaignId), cancellationToken);
+    }
+
+    public async Task<bool> ExistsAsync(Guid id, CancellationToken ct = default)
+    {
+        return await db.Campaigns
+            .AnyAsync(c => c.Id == id, ct);
+    }
+
+    public async Task<int> UpdateStatusAsync(Guid id, CampaignStatus status, CancellationToken ct = default)
+    {
+        return await db.Campaigns
+            .Where(c => c.Id == id)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(c => c.CampaignStatus, status), ct);
     }
 }

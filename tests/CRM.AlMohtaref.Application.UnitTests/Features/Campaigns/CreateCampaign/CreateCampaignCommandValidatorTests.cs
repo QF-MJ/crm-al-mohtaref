@@ -2,7 +2,7 @@
 using FluentValidation.Results;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns.CreateCampaign;
 
 public class CreateCampaignCommandValidatorTests
 {

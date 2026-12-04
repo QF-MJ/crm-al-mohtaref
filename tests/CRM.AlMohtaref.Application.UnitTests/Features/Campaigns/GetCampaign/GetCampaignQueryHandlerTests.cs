@@ -5,7 +5,7 @@ using CRM.AlMohtaref.Application.Interfaces;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns.GetCampaign;
 
 public class GetCampaignQueryHandlerTests
 {

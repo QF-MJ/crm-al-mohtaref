@@ -5,7 +5,7 @@ using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using MediatR;
 using System.Linq;
-using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces;
 
 namespace CRM.AlMohtaref.Application.Common.Behaviors;
 

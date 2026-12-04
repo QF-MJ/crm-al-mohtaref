@@ -6,7 +6,7 @@ using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns.CreateCampaign;
 
 public class CreateCampaignCommandHandlerTests
 {

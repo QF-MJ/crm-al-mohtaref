@@ -21,10 +21,10 @@ public class CreateCampaignCommandHandler(ICampaignRepository campaignRepository
 
         Campaign campaign = new Campaign(Guid.NewGuid(), request.Title, request.TrackId, currentUser!.UserId!.Value, CampaignStatus.New , request.Description, request.Url, request.Budget);
 
-        //campaign.SynchronizePlatforms
-        //(
-        //    request.PlatformIds ?? new List<Guid>()
-        //);
+        campaign.SynchronizePlatforms
+        (
+            request.PlatformIds ?? new List<Guid>()
+        );
 
         //campaign.SynchronizeQuastions();
 

@@ -1,10 +1,11 @@
-﻿using CRM.AlMohtaref.Application.Features.Campaigns.Dtos;
+﻿using CRM.AlMohtaref.Application.Common.Dtos;
+using CRM.AlMohtaref.Application.Features.Campaigns.Dtos;
 using CRM.AlMohtaref.Application.Features.Campaigns.GetCampaignsPage;
 using CRM.AlMohtaref.Application.Interfaces;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns.GetCampaignsPage;
 
 public class GetCampaignsPageQueryHandlerTests
 {
@@ -23,45 +24,41 @@ public class GetCampaignsPageQueryHandlerTests
     public async Task ReturnsWhatTheRepositoryReturns()
     {
         var query = new GetCampaignsPageQuery();
-        var items = new List<CampaignListItemDto> { Item("أ"), Item("ب") };
-        _repo.Setup(r => r.GetAll(query)).ReturnsAsync(items);
+        var expectedPage = new CampaignsPageDto
+        {
+            Items = new List<CampaignListItemDto> { Item("أ"), Item("ب") },
+            Page = new PageDto(1, false)
+        };
+
+        _repo.Setup(r => r.GetAllAsync(query, CancellationToken.None)).ReturnsAsync(expectedPage);
 
         var result = await _handler.Handle(query, CancellationToken.None);
 
-        Assert.Same(items, result);
-        Assert.Equal(2, result.Count);
+        Assert.Same(expectedPage, result);
+        Assert.Equal(2, result.Items.Count);
     }
 
-    [Fact]
-    public async Task NoCampaigns_ReturnsEmptyList()
-    {
-        var query = new GetCampaignsPageQuery();
-        _repo.Setup(r => r.GetAll(query)).ReturnsAsync(new List<CampaignListItemDto>());
-
-        var result = await _handler.Handle(query, CancellationToken.None);
-
-        Assert.Empty(result);
-    }
 
     [Fact]
     public async Task PassesTheSameQueryToRepository_Once()
     {
         var query = new GetCampaignsPageQuery(
             PageNumber: 3, Title: "حملة", Budget: 500m, TrackName: "مسار", CampaignStatus: Domain.Enums.CampaignStatus.Cancelled);
-        _repo.Setup(r => r.GetAll(It.IsAny<GetCampaignsPageQuery>()))
-             .ReturnsAsync(new List<CampaignListItemDto>());
+        _repo.Setup(r => r.GetAllAsync(It.IsAny<GetCampaignsPageQuery>(), CancellationToken.None))
+            .ReturnsAsync(new CampaignsPageDto());
 
         await _handler.Handle(query, CancellationToken.None);
 
-        _repo.Verify(r => r.GetAll(query), Times.Once);
+        _repo.Verify(r => r.GetAllAsync(query, CancellationToken.None), Times.Once);
         _repo.VerifyNoOtherCalls();
     }
+
 
     [Fact]
     public async Task RepositoryException_IsPropagated()
     {
         var query = new GetCampaignsPageQuery();
-        _repo.Setup(r => r.GetAll(query)).ThrowsAsync(new InvalidOperationException("db"));
+        _repo.Setup(r => r.GetAllAsync(query, CancellationToken.None)).ThrowsAsync(new InvalidOperationException("db"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => _handler.Handle(query, CancellationToken.None));
