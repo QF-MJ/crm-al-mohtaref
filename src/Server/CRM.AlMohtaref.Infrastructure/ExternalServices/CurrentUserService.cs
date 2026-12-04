@@ -47,6 +47,15 @@ namespace CRM.AlMohtaref.Infrastructure.ExternalServices
             );
         }
 
+        public bool IsDepartmentMember(string departmentName)
+        {
+            if (string.IsNullOrWhiteSpace(departmentName) || Permissions is null)
+                return false;
+
+            return Permissions.Any(p =>
+                p.Department.Name == departmentName
+            );
+        }
 
         public bool IsManagerInAnyDepartment(IEnumerable<PermissionDto>? permissions)
         {
@@ -78,5 +87,6 @@ namespace CRM.AlMohtaref.Infrastructure.ExternalServices
                 p.Role == Role.Manager);
         }
 
+       
     }
 }

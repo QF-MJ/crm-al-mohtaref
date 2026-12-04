@@ -16,9 +16,13 @@ namespace CRM.AlMohtaref.Application.Interfaces
 
         bool IsDepartmentManager(string? department);
 
+        bool IsDepartmentMember(string departmentName);
+
         bool IsManagerInAnyDepartment(IEnumerable<PermissionDto>? permissions);
 
         bool IsAdministrationManager();
+
+
 
     }
 }
