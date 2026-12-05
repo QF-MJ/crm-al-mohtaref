@@ -62,7 +62,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
         {
             return await db.Fields
                 .AsNoTracking()
-                .Select(p => new LookupItemDto(p.Id, p.Name))
+                .Select(p => new LookupItemDto(p.Id, p.DisplayName))
                 .ToListAsync(ct);
         }
     }

@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<IOptionRepository, OptionRepository>();
         services.AddScoped<IOptionSetRepository, OptionSetRepository>();
         services.AddScoped<IUserRefreshTokenRepository, UserRefreshTokenRepository>();
+        services.AddScoped<ISheetRepository, SheetRepository>();
 
         return services;
     }

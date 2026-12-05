@@ -15,11 +15,11 @@ public class CampaignTests
         var campaignId = Guid.NewGuid();
         var status = CampaignStatus.New;
         var description = "وصف الحملة";
-        var url = "https://example.com";
+        var spreadsheetId = "https://example.com";
         var budget = 1500.50m;
 
         // Act
-        var campaign = new Campaign(campaignId , title, trackId, userId, status, description, url, budget);
+        var campaign = new Campaign(campaignId , title, trackId, userId, status, description, spreadsheetId, budget);
 
         // Assert
         Assert.Equal(title, campaign.Title);
@@ -27,7 +27,7 @@ public class CampaignTests
         Assert.Equal(userId, campaign.CreatedByUserId);
         Assert.Equal(status, campaign.CampaignStatus);
         Assert.Equal(description, campaign.Description);
-        Assert.Equal(url, campaign.SpreadsheetId);
+        Assert.Equal(spreadsheetId, campaign.SpreadsheetId);
         Assert.Equal(budget, campaign.Budget);
         Assert.NotNull(campaign.Leads);
         Assert.Empty(campaign.Leads);
@@ -62,18 +62,18 @@ public class CampaignTests
         var newDescription = "وصف جديد";
         var newStatusId = CampaignStatus.NeedsModification;
         var newTrackId = Guid.NewGuid();
-        var newUrl = "https://new-url.com";
+        var newSpreadsheetId = "https://new-spreadsheetId.com";
         var newBudget = 5000m;
 
         // Act
-        campaign.UpdateDetails(newTitle, newDescription, newStatusId, newTrackId, newUrl, newBudget);
+        campaign.UpdateDetails(newTitle, newDescription, newStatusId, newTrackId, newSpreadsheetId, newBudget);
 
         // Assert
         Assert.Equal(newTitle, campaign.Title);
         Assert.Equal(newDescription, campaign.Description);
         Assert.Equal(newStatusId, campaign.CampaignStatus);
         Assert.Equal(newTrackId, campaign.TrackId);
-        Assert.Equal(newUrl, campaign.SpreadsheetId);
+        Assert.Equal(newSpreadsheetId, campaign.SpreadsheetId);
         Assert.Equal(newBudget, campaign.Budget);
     }
 

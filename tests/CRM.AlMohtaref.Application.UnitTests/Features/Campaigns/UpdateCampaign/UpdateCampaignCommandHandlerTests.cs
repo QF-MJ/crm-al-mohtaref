@@ -55,10 +55,10 @@ public class UpdateCampaignCommandHandlerTests
         string description = "وصف جديد",
         CampaignStatus status = CampaignStatus.Approved,
         Guid? trackId = null,
-        string url = "https://new.example.com",
+        string spreadsheetId = "https://new.example.com",
         decimal budget = 250m,
         IEnumerable<Guid>? platformIds = null) =>
-        new(_campaignId, title, description, status, trackId ?? Guid.NewGuid(), url, budget,
+        new(_campaignId, title, description, status, trackId ?? Guid.NewGuid(), spreadsheetId, budget,
             platformIds?.ToList() ?? new List<Guid> { Guid.NewGuid() });
 
     private Guid AddExistingPlatform(Guid platformId)
@@ -242,7 +242,7 @@ public class UpdateCampaignCommandHandlerTests
 
         await _handler.Handle(Command(
             title: "عنوان جديد", description: "وصف جديد", status: CampaignStatus.InProgress,
-            trackId: trackId, url: "https://new.example.com/x", budget: 777.5m), default);
+            trackId: trackId, spreadsheetId: "https://new.example.com/x", budget: 777.5m), default);
 
         Assert.Equal("عنوان جديد", _campaign.Title);
         Assert.Equal("وصف جديد", _campaign.Description);

@@ -1,6 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Campaigns.Dtos;
 using CRM.AlMohtaref.Application.Features.Campaigns.GetCampaign;
+using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
 using CRM.AlMohtaref.Application.Interfaces;
 using Moq;
 using Xunit;
@@ -18,8 +19,27 @@ public class GetCampaignQueryHandlerTests
     }
 
     private static CampaignDto MakeDto(Guid id) =>
-        new(id, "حملة", "وصف", "https://example.com", 100m, "مسار", "مستخدم", "نشطة",
-            new List<string> { "Facebook", "Instagram" });
+        new(
+            id,
+            "حملة",
+            "وصف",
+            "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms",
+            100m,
+            new CampaignTrackDto(Guid.NewGuid(), "مسار"),
+            "مستخدم",
+            "نشطة"
+        )
+        {
+            Platforms = new List<LookupItemDto>
+            {
+            new(Guid.NewGuid(), "Facebook"),
+            new(Guid.NewGuid(), "Instagram")
+            },
+            Sheets = new List<CampaignSheetDto>
+            {
+            new(Guid.NewGuid(), "الشيت الرئيسي")
+            }
+        };
 
     [Fact]
     public async Task ExistingCampaign_ReturnsTheDto()

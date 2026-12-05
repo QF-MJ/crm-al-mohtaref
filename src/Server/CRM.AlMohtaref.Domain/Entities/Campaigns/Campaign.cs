@@ -44,7 +44,7 @@ public class Campaign
     }
 
     public Campaign(Guid Id , string title, Guid trackId, Guid createdByUserId, CampaignStatus campaignStatus,
-        string? description = null, string? url = null, decimal? budget = null)
+        string? description = null, string? spreadsheetId = null, decimal? budget = null)
         : this()
     {
         Title = title;
@@ -52,7 +52,7 @@ public class Campaign
         CreatedByUserId = createdByUserId;
         CampaignStatus = campaignStatus;
         Description = description;
-        SpreadsheetId = url;
+        SpreadsheetId = spreadsheetId;
         Budget = budget;
         this.Id = Id;
     }
@@ -62,13 +62,13 @@ public class Campaign
         CampaignStatus = newStatus;
     }
 
-    public void UpdateDetails(string title, string description, CampaignStatus status, Guid trackId, string url, decimal budget)
+    public void UpdateDetails(string title, string description, CampaignStatus status, Guid trackId, string spreadsheetId, decimal budget)
     {
         Title = title;
         Description = description;
         CampaignStatus = status;
         TrackId = trackId;
-        SpreadsheetId = url;
+        SpreadsheetId = spreadsheetId;
         Budget = budget;
     }
 

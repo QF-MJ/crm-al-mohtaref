@@ -35,27 +35,30 @@ public class CampaignRepository(AppDbContext db)
     public async Task<CampaignDto?> GetDtoByIdAsync(Guid id, CancellationToken ct = default)
     {
         return await db.Campaigns
-             .AsNoTracking()
-             .Where(c => c.Id == id)
-             .Select(c => new CampaignDto(c.Id
-              , c.Title
-              , c.Description
-              , c.SpreadsheetId
-              , c.Budget
-              , c.Track.Name
-              , c.CreatedByUser.FullName
-              , c.CampaignStatus.ToArabicName()
-              , c.PlatformCampaigns.Select(p => p.Platform.Name).ToList())
-             {
-                 TrackId = c.TrackId,
-                 Status = c.CampaignStatus,
-                 Platforms = c.PlatformCampaigns
-                     .Select(p => new LookupItemDto(p.PlatformId, p.Platform.Name))
-                     .ToList()
-             })
-
-             .FirstOrDefaultAsync(ct);
+            .AsNoTracking()
+            .Where(c => c.Id == id)
+            .Select(c => new CampaignDto(
+                c.Id,
+                c.Title,
+                c.Description,
+                c.SpreadsheetId,
+                c.Budget,
+                new CampaignTrackDto(c.TrackId, c.Track.Name),
+                c.CreatedByUser.FullName,
+                c.CampaignStatus.ToArabicName())
+            {
+                Platforms = c.PlatformCampaigns
+                    .Select(p => new LookupItemDto(p.PlatformId, p.Platform.Name))
+                    .ToList(),
+                Sheets = c.Sheets.Any()
+                    ? c.Sheets.Select(s => new CampaignSheetDto(s.Id, s.Name)).ToList()
+                    : null
+            })
+            .FirstOrDefaultAsync(ct);
     }
+
+
+
 
     public async Task<CampaignsPageDto> GetAllAsync(GetCampaignsPageQuery query, CancellationToken ct = default)
     {

@@ -15,7 +15,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                 name: "QuestionCampaigns");
 
             migrationBuilder.DropColumn(
-                name: "Url",
+                name: "SpreadsheetId",
                 table: "Campaigns");
 
             migrationBuilder.AddColumn<string>(
@@ -113,7 +113,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                 table: "Campaigns");
 
             migrationBuilder.AddColumn<string>(
-                name: "Url",
+                name: "SpreadsheetId",
                 table: "Campaigns",
                 type: "nvarchar(500)",
                 maxLength: 500,
