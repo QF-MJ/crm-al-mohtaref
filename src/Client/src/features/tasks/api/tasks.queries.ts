@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { deleteTask, getTask, getTasks, updateTask } from './tasks.api'
+import { deleteTask, getTask, getTasks, updateLeadStatus, updateTask } from './tasks.api'
+import type { LeadStatusValue } from '../leadStatuses'
 import { statusFromName } from '../taskEnums'
 import type { TaskFilters, TaskId, TaskStatusValue, TaskUpdateInput } from '../types'
 
@@ -69,5 +70,21 @@ export function useChangeTaskStatus() {
       })
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: tasksKey }),
+  })
+}
+
+/** تغيير حالة العميل المحتمل (CampaignLead) من تفاصيل المهمة. */
+export function useUpdateLeadStatus() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ leadId, status }: { leadId: string; status: LeadStatusValue }) =>
+      updateLeadStatus(leadId, status),
+    // الحالة تظهر داخل تفاصيل المهمة (TaskStudentDto.Lead) وفي شاشة العملاء.
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: tasksKey }),
+        queryClient.invalidateQueries({ queryKey: ['contacts'] }),
+      ])
+    },
   })
 }

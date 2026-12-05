@@ -1,6 +1,6 @@
 ﻿namespace CRM.AlMohtaref.Application.Features.Tasks.Dtos;
 
-public sealed record LeadStatusDto(
-    int Id,
-    string Name
+public sealed record LeadDto(
+    Guid Id,
+    string Status
 );

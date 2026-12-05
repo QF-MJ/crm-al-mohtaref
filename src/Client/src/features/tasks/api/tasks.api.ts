@@ -1,4 +1,5 @@
 import { api } from '@/api/client'
+import type { LeadStatusValue } from '../leadStatuses'
 import type { TaskDetail, TaskFilters, TaskId, TasksPage, TaskUpdateInput } from '../types'
 
 // معاملات الاستعلام بـ PascalCase كما في GetTasksRequest (ASP.NET لا يفرّق بين الحالتين أصلاً)
@@ -31,3 +32,10 @@ export const updateTask = (id: TaskId, body: TaskUpdateInput) =>
 // و 409 إذا كانت المهمة فرعية أو لها مهام فرعية
 export const deleteTask = (id: TaskId) =>
   api.delete<void>(`/tasks/${encodeURIComponent(id)}`).then(() => undefined)
+
+// PATCH /api/campaigns/leads/{id}/status → 204. يحدّث CampaignLead.Status مباشرة.
+// الصلاحية: مدير الإدارة، مدير المبيعات، أو موظف مبيعات مكلّف بمهمة على هذا الـ lead.
+export const updateLeadStatus = (leadId: string, status: LeadStatusValue) =>
+  api
+    .patch<void>(`/campaigns/leads/${encodeURIComponent(leadId)}/status`, { status })
+    .then(() => undefined)

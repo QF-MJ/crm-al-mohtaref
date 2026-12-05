@@ -44,6 +44,9 @@ export type Capability =
   | 'tasks.view'
   // DELETE /api/tasks/{id}: مدير الإدارة فقط (DeleteTaskCommand)
   | 'tasks.delete'
+  // PATCH /api/campaigns/leads/{id}/status: مدير الإدارة أو مدير/موظف المبيعات.
+  // ملكية الموظف للـ lead تُفحص في الواجهة عبر المهمة المسندة إليه، ويفرضها الباك أيضاً.
+  | 'leads.updateStatus'
   // الحملات الإعلانية: مدير الإدارة فقط حالياً
   | 'campaigns.view'
   // وحدات لم تُطلق في الباك بعد: تبقى صفحاتها التوضيحية متاحة بدل 403
@@ -102,6 +105,9 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
         return true
       case 'tasks.delete':
         return isAdmin
+      case 'leads.updateStatus':
+        // المدير والموظف في قسم المبيعات؛ الباك يقصر الموظف على leads مهامه المسندة.
+        return isAdmin || departments.includes(DEPARTMENT.sales)
       case 'campaigns.view':
         return isAdmin
       default:

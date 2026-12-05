@@ -1,6 +1,7 @@
 import type { LookupItem } from '@/features/lookups'
-import type { Access } from '@/permissions/access'
-import type { TaskDetail } from '../types'
+import { DEPARTMENT, type Access } from '@/permissions/access'
+import { typeFromName } from '../taskEnums'
+import type { TaskDetail, TaskTypeValue } from '../types'
 
 const sameId = (a: string | undefined, b: string | undefined) =>
   Boolean(a && b && a.toLowerCase() === b.toLowerCase())
@@ -26,4 +27,39 @@ export function canEditTask(
   // القائمة تستثني المدير نفسه، لكنه مدير في قسمه فيحق له تعديل مهمة مسندة إليه
   if (sameId(task.assignedToUser.id, currentUserId)) return true
   return Boolean(managedUsers?.some((user) => sameId(user.id, task.assignedToUser?.id)))
+}
+
+/**
+ * أنواع المهام التي يعتمد عليها الباك في IsLeadAssignedToUserAsync
+ * لمنح موظف المبيعات حق تعديل حالة الـ lead.
+ */
+const LEAD_OWNER_TASK_TYPES: ReadonlySet<TaskTypeValue> = new Set([
+  'Contact',
+  'FollowUp',
+  'Confirmation',
+  'Placement',
+])
+
+/**
+ * زر تغيير حالة العميل المحتمل:
+ * مدير الإدارة ومدير/موظف المبيعات (وفق UpdateLeadStatusCommand)،
+ * والموظف لا يرى الزر إلا على مهمة مسندة إليه من الأنواع التي يتحقق بها الباك.
+ * تبقى القاعدة النهائية في الباك؛ الواجهة تخفي فقط ما سيُرفض.
+ */
+export function canChangeLeadStatus(
+  task: TaskDetail,
+  access: Access,
+  currentUserId: string | undefined,
+): boolean {
+  if (!access.can('leads.updateStatus')) return false
+  if (access.isAdmin || access.managerDepartments.includes(DEPARTMENT.sales)) return true
+  if (!sameId(task.assignedToUser?.id, currentUserId)) return false
+
+  const isLeadOwnerType = (typeName: string | undefined) => {
+    const type = typeFromName(typeName)
+    return type ? LEAD_OWNER_TASK_TYPES.has(type) : false
+  }
+
+  // المهمة نفسها من الأنواع المعتمدة، أو مهمة فرعية تابعة لواحدة منها
+  return isLeadOwnerType(task.typeName) || isLeadOwnerType(task.parentTask?.typeName)
 }

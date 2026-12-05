@@ -18,7 +18,7 @@ import { TaskStatusBadge } from '../components/TaskLabels'
 import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
 import { TaskContactsList } from '../components/TaskContactsList'
 import { DeleteTaskButton } from '../components/DeleteTaskDialog'
-import { canEditTask } from '../lib/taskAccess'
+import { canChangeLeadStatus, canEditTask } from '../lib/taskAccess'
 import { formatDateTime } from '../lib/dates'
 import type { TaskDetail, TaskStatusValue } from '../types'
 
@@ -65,6 +65,7 @@ export function TaskDetailPage() {
   const task = taskQuery.data
   const canEdit = canEditTask(task, access, userId, managedUsersQuery.data)
   const canDelete = access.can('tasks.delete')
+  const canChangeLead = canChangeLeadStatus(task, access, userId)
   const locale = i18n.language
 
   return (
@@ -152,7 +153,10 @@ export function TaskDetailPage() {
             title={t('tasks.contactsCard')}
             description={t('tasks.contactsCardHint')}
           >
-            <TaskContactsList contacts={task.contacts} />
+            <TaskContactsList
+              contacts={task.contacts}
+              canChangeLeadStatus={canChangeLead}
+            />
           </Card>
         )}
 
@@ -177,7 +181,10 @@ export function TaskDetailPage() {
                       </Link>
                       <TaskStatusBadge statusName={subTask.statusName} />
                     </div>
-                    <TaskContactsList contacts={subTask.contacts} />
+                    <TaskContactsList
+                      contacts={subTask.contacts}
+                      canChangeLeadStatus={canChangeLead}
+                    />
                   </li>
                 ))}
               </ul>

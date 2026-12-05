@@ -23,15 +23,23 @@ namespace CRM.AlMohtaref.Domain.Extensions
             return status switch
             {
                 LeadStatus.New => "جديد",
-                LeadStatus.Contacting => "قيد التواصل",
+                LeadStatus.Contacting => "جاري التواصل",
                 LeadStatus.ContactFailed => "فشل التواصل",
-                LeadStatus.Responded => "حدثت استجابة",
-                LeadStatus.FollowingUp => "قيد المتابعة",
+                LeadStatus.Responded => "تم الرد",
+                LeadStatus.FollowingUp => "جاري المتابعة",
                 LeadStatus.FollowUpFailed => "فشلت المتابعة",
                 LeadStatus.Confirming => "قيد التثبيت",
-                LeadStatus.Confirmed => "تم التثبيت",
+                LeadStatus.Confirmed => "مثبّت",
                 LeadStatus.Assigning => "قيد التسكين",
                 LeadStatus.Assigned => "تم التسكين",
+                LeadStatus.Interested => "مهتم",
+                LeadStatus.WaitingForPayment => "بانتظار الدفع",
+                LeadStatus.ContactLater => "تواصل لاحقاً",
+                LeadStatus.ThinkingTime => "وقت للتفكير",
+                LeadStatus.TimeObjection => "اعتراض الوقت",
+                LeadStatus.NeedsDiscount => "يحتاج خصم",
+                LeadStatus.NeedsInstallment => "يحتاج تقسيط",
+                LeadStatus.NextCourse => "دورة قادمة",
                 _ => status.ToString()
             };
         }

@@ -24,7 +24,8 @@ public class TaskRepository(AppDbContext db)
         string PhoneNumber,
         Guid StudentId,
         string? StudentName,
-        LeadStatus? Lead
+        Guid? LeadId,
+        LeadStatus? LeadStatus
     );
 
     public void Add(TaskEntity task)
@@ -72,19 +73,33 @@ public class TaskRepository(AppDbContext db)
                 y.Task.ParentTaskId,
                 ParentTitle = y.Task.ParentTask != null ? y.Task.ParentTask.Title : null,
                 ParentType = y.Task.ParentTask != null ? (TaskType?)y.Task.ParentTask.TaskType : null,
-
-                Own = y.Task.StudentTasks
-                    .Select(st => new StudentLink(
-                        st.Student.Contact.Id,
-                        st.Student.Contact.FullName,
-                        st.Student.Contact.PhoneNumber,
-                        st.Student.Id,
-                        st.Student.FullName,
-                        st.Student.CampaignLeads
-                            .Where(l => l.CampaignId == y.CampaignId)
-                            .Select(l => (LeadStatus?)l.Status)
-                            .FirstOrDefault()))
-                    .ToList(),
+                
+            Own = y.Task.StudentTasks
+                .Select(st => new
+                {
+                    st.Student.Contact.Id,
+                    st.Student.Contact.FullName,
+                    st.Student.Contact.PhoneNumber,
+                    StudentId = st.Student.Id,
+                    StudentName = st.Student.FullName,
+                    Lead = st.Student.CampaignLeads
+                        .Where(l => l.CampaignId == y.CampaignId)
+                        .Select(l => new
+                        {
+                            l.Id,
+                            Status = (LeadStatus?)l.Status
+                        })
+                        .FirstOrDefault()
+                })
+                .Select(x => new StudentLink(
+                    x.Id,
+                    x.FullName,
+                    x.PhoneNumber,
+                    x.StudentId,
+                    x.StudentName,
+                    x.Lead != null ? x.Lead.Id : Guid.Empty,
+                    x.Lead != null ? x.Lead.Status : null))
+                .ToList(),
 
                 Subs = db.Tasks
                     .Where(t => t.TaskType == TaskType.SubTask
@@ -95,16 +110,30 @@ public class TaskRepository(AppDbContext db)
                         t.Id,
                         t.TaskStatus,
                         Links = t.StudentTasks
-                            .Select(st => new StudentLink(
+                            .Select(st => new
+                            {
                                 st.Student.Contact.Id,
                                 st.Student.Contact.FullName,
                                 st.Student.Contact.PhoneNumber,
-                                st.Student.Id,
-                                st.Student.FullName,
-                                st.Student.CampaignLeads
+                                StudentId = st.Student.Id,
+                                StudentName = st.Student.FullName,
+                                Lead = st.Student.CampaignLeads
                                     .Where(l => l.CampaignId == y.CampaignId)
-                                    .Select(l => (LeadStatus?)l.Status)
-                                    .FirstOrDefault()))
+                                    .Select(l => new
+                                    {
+                                        l.Id,
+                                        Status = (LeadStatus?)l.Status
+                                    })
+                                    .FirstOrDefault()
+                            })
+                            .Select(x => new StudentLink(
+                                x.Id,
+                                x.FullName,
+                                x.PhoneNumber,
+                                x.StudentId,
+                                x.StudentName,
+                                x.Lead != null ? x.Lead.Id : Guid.Empty,
+                                x.Lead != null ? x.Lead.Status : null))
                             .ToList()
                     })
                     .ToList()
@@ -127,7 +156,7 @@ public class TaskRepository(AppDbContext db)
                 isIssue ? null : g.Select(r => new TaskStudentDto(
                     r.StudentId,
                     r.StudentName!,
-                    r.Lead == null ? null : new LeadStatusDto((int)r.Lead.Value, r.Lead.Value.ToLeadStatusString())
+                    new LeadDto(r.LeadId!.Value, r.LeadStatus!.Value.ToLeadStatusString())
                 )).ToList()))
             .ToList();
 
@@ -284,4 +313,26 @@ public class TaskRepository(AppDbContext db)
         return await db.Tasks
             .AnyAsync(t => t.Id == id, ct);
     }
+
+    public async Task<bool> IsLeadAssignedToUserAsync(Guid userId, Guid campaignLeadId, CancellationToken ct = default)
+    {
+        var allowedTypes = new[]
+        {
+            TaskType.Contact,
+            TaskType.FollowUp,
+            TaskType.Confirmation,
+            TaskType.Placement
+        };
+
+        return await db.Tasks.AnyAsync(t =>
+            t.AssignedToUserId == userId &&
+            allowedTypes.Contains(t.TaskType) &&
+            db.CampaignLeads.Any(c =>
+                c.Id == campaignLeadId &&
+                c.CampaignId == t.ParentTask!.Campaign!.Id &&
+                t.SubTasks.Any(st => st.StudentTasks.Any(stt => stt.StudentId == c.StudentId))
+            ), ct); 
+    }
+
+
 }

@@ -6,5 +6,5 @@ public sealed record TaskStudentDto(
     Guid StudentId,
     string StudentName,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    LeadStatusDto? LeadStatus = null
+    LeadDto? Lead = null
 );
