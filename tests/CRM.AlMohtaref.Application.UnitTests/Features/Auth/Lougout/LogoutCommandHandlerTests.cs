@@ -6,7 +6,7 @@ using CRM.AlMohtaref.Domain.Entities.Users;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Auth;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Auth.Lougout;
 
 public class LogOutCommandHandlerTests
 {

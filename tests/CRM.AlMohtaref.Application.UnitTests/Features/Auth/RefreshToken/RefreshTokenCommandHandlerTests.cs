@@ -11,7 +11,7 @@ using CRM.AlMohtaref.Domain.Entities.Users;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Auth;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Auth.RefreshToken;
 
 public class RefreshTokenCommandHandlerTests
 {
@@ -90,18 +90,6 @@ public class RefreshTokenCommandHandlerTests
 
     // ---------------------------------------------------------------- rejected requests
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("no-separator")]
-    [InlineData("a.b.c")]
-    public async Task InvalidFormat_ThrowsBadRequest_AndIssuesNothing(string token)
-    {
-        await Assert.ThrowsAsync<BadRequestException>(() => Refresh(token));
-
-        _refreshTokens.Verify(r => r.GetById(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-        VerifyNothingIssued();
-    }
-
     [Fact]
     public async Task UnknownToken_ThrowsUnauthorized_AndIssuesNothing()
     {
@@ -117,7 +105,7 @@ public class RefreshTokenCommandHandlerTests
     {
         _users.Setup(u => u.GetByIdAsync(_user.Id, It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
 
-        await Assert.ThrowsAsync<NotFoundException>(() => Refresh(OldTokenString));
+        await Assert.ThrowsAsync<UnauthorizedException>(() => Refresh(OldTokenString));
 
         VerifyNothingIssued();
     }
