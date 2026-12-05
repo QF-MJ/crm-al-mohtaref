@@ -11,6 +11,7 @@ export const paths = {
   user: (id: string) => `/users/${encodeURIComponent(id)}`,
   userEdit: (id: string) => `/users/${encodeURIComponent(id)}/edit`,
   tasks: '/tasks',
+  taskNew: '/tasks/new',
   task: (id: string) => `/tasks/${encodeURIComponent(id)}`,
   taskEdit: (id: string) => `/tasks/${encodeURIComponent(id)}/edit`,
   clients: '/clients',

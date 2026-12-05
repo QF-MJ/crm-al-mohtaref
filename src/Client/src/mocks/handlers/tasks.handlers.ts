@@ -4,8 +4,10 @@ import type { TaskDetail, TaskListItem, TasksPage } from '@/features/tasks'
 import { LEAD_STATUSES, type LeadStatusValue } from '@/features/tasks/leadStatuses'
 import { mockAccounts, mockSessionAccount, type MockAccount } from './auth.handlers'
 
-// محاكاة مطابقة لسلوك الباك (origin/feature/task/change-lead-status):
-// - GET /tasks: StartTime و EndTime و AssignedToUserId إلزامية، والمهام الفرعية تظهر فقط مع GroupBySubTask=true.
+// محاكاة مطابقة لسلوك الباك (task/main + task/view-search):
+// - GET /tasks: كل الفلاتر اختيارية؛ الصلاحية: منشئ = أنا، أو منفذ = أنا/موظف في قسمي، أو مدير الإدارة (الكل).
+//   المهام الفرعية تظهر فقط مع GroupBySubTask=true.
+// - POST /tasks: إنشاء مهمة (مع مهام فرعية لكل عميل في التثبيت/التسكين).
 // - GET /tasks/{id}: شكل الرد حسب نوع المهمة (TaskRepository.GetDetailAsync).
 // - PUT /tasks/{id}: المنشئ أو مدير الإدارة أو مدير قسم المنفذ فقط.
 // - PATCH /campaigns/leads/{id}/status: مدير الإدارة أو مدير/موظف المبيعات المكلّف بمهمة على الـ lead.
@@ -441,32 +443,35 @@ export const tasksHandlers = [
     const from = parseDate(get('StartTime'))
     const to = parseDate(get('EndTime'))
     const assigneeId = get('AssignedToUserId')
+    const creatorId = get('CreatedByUserId')
     const type = get('Type') as Type | null
     const title = get('Title')?.trim()
     const grouped = get('GroupBySubTask') === 'true'
 
-    if (from === undefined) return error(400, 'تاريخ البداية مطلوب')
-    if (to === undefined) return error(400, 'تاريخ النهاية مطلوب')
-    if (to < from) return error(400, 'تاريخ النهاية يجب أن يكون أكبر من أو يساوي تاريخ البداية')
-    if (!assigneeId) return error(400, 'معرف المنفذ مطلوب')
+    if (from !== undefined && to !== undefined && to < from) {
+      return error(400, 'تاريخ النهاية يجب أن يكون أكبر من أو يساوي تاريخ البداية')
+    }
     if (type && (!(type in TYPE_NAMES) || type === 'SubTask')) {
       return error(400, 'لا يمكن الفلترة بنوع مهمة فرعية')
     }
 
-    const assignee = findAccount(assigneeId)
-    if (!assignee) return error(404, `المستخدم بالمعرف ${assigneeId} غير موجود `)
-    if (!canView(me, assignee)) {
-      return error(403, `لا تملك صلاحيات عرض مهام المستخدم بالمعرف ${assigneeId}`)
-    }
+    const assignee = assigneeId ? findAccount(assigneeId) : undefined
+    if (assigneeId && !assignee) return error(404, `المستخدم بالمعرف ${assigneeId} غير موجود `)
+    const allowed =
+      isAdminManager(me) ||
+      sameId(creatorId, me.userId) ||
+      (assignee !== undefined && canView(me, assignee))
+    if (!allowed) return error(403, 'لا تملك صلاحيات عرض هذه المهام')
 
     const matching = tasks
       .filter(
         (task) =>
-          sameId(task.assignedToId, assignee.userId) &&
+          (!assignee || sameId(task.assignedToId, assignee.userId)) &&
+          (!creatorId || sameId(task.createdById, creatorId)) &&
           (!title || task.title.includes(title)) &&
           (!type || task.type === type) &&
-          (parseDate(task.startTime) ?? 0) >= from &&
-          (parseDate(task.endTime) ?? 0) <= to,
+          (from === undefined || (parseDate(task.startTime) ?? 0) >= from) &&
+          (to === undefined || (parseDate(task.endTime) ?? 0) <= to),
       )
       .filter((task) =>
         grouped ? task.type === 'SubTask' && task.parentId : task.type !== 'SubTask',
@@ -481,7 +486,12 @@ export const tasksHandlers = [
       for (const sub of pageItems) {
         const parent = tasks.find((task) => task.id === sub.parentId)
         if (!parent) continue
-        groupTasks[parent.id] ??= { title: parent.title, subTasks: [] }
+        groupTasks[parent.id] ??= {
+          title: parent.title,
+          assignedToUserFullName: findAccount(parent.assignedToId)?.fullName,
+          statusName: STATUS_NAMES[parent.status],
+          subTasks: [],
+        }
         groupTasks[parent.id].subTasks.push({
           id: sub.id,
           statusName: STATUS_NAMES[sub.status],
@@ -497,7 +507,7 @@ export const tasksHandlers = [
       typeName: TYPE_NAMES[task.type],
       statusName: STATUS_NAMES[task.status],
       endTime: task.endTime,
-      assignedToUserFullName: assignee.fullName,
+      assignedToUserFullName: findAccount(task.assignedToId)?.fullName,
     }))
     return HttpResponse.json({ page, tasks: items } satisfies TasksPage)
   }),

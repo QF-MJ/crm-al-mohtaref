@@ -1,6 +1,13 @@
 import { api } from '@/api/client'
 import type { LeadStatusValue } from '../leadStatuses'
-import type { TaskDetail, TaskFilters, TaskId, TasksPage, TaskUpdateInput } from '../types'
+import type {
+  TaskCreateInput,
+  TaskDetail,
+  TaskFilters,
+  TaskId,
+  TasksPage,
+  TaskUpdateInput,
+} from '../types'
 
 // معاملات الاستعلام بـ PascalCase كما في GetTasksRequest (ASP.NET لا يفرّق بين الحالتين أصلاً)
 export const getTasks = (filters: TaskFilters, signal?: AbortSignal) =>
@@ -13,6 +20,7 @@ export const getTasks = (filters: TaskFilters, signal?: AbortSignal) =>
         StartTime: filters.startTime,
         EndTime: filters.endTime,
         AssignedToUserId: filters.assignedToUserId,
+        CreatedByUserId: filters.createdByUserId,
         GroupBySubTask: filters.groupBySubTask,
       },
       signal,
@@ -23,6 +31,10 @@ export const getTask = (id: TaskId, signal?: AbortSignal) =>
   api
     .get<TaskDetail>(`/tasks/${encodeURIComponent(id)}`, { signal })
     .then((response) => response.data)
+
+// POST /api/tasks → 201 + معرّف المهمة. مدير قسم فقط، والنوع حسب القسم (CreateTaskCommandHandler)
+export const createTask = (body: TaskCreateInput) =>
+  api.post<string>('/tasks', body).then((response) => String(response.data))
 
 // الباك يستبدل كل الحقول (PUT) ويرجّع 204
 export const updateTask = (id: TaskId, body: TaskUpdateInput) =>

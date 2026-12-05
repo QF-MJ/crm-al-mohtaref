@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, Info, Search, UsersRound, X } from 'lucide-react'
+import { Check, Info, ListPlus, Search, UsersRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +13,8 @@ import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
 import { useAccess } from '@/permissions/useAccess'
 import { useContactLookups } from '@/features/lookups'
+import type { TaskCreateState } from '@/features/tasks'
+import { paths } from '@/app/router/paths'
 import { useContacts } from '../api/contacts.queries'
 import { LEAD_STATUS_OPTIONS } from '../leadStatuses'
 import type { Contact, ContactFilters } from '../types'
@@ -43,7 +46,9 @@ export function ContactsPage() {
 
   const [draft, setDraft] = useState<DraftFilters>(EMPTY_DRAFT)
   const [filters, setFilters] = useState<ContactFilters>({ pageNumber: 1 })
-  const [selected, setSelected] = useState<Set<string>>(new Set())
+  // نحفظ العميل كاملاً (مع طلابه) لأن إنشاء المهمة يحتاج معرّفات الطلاب، والتحديد يبقى عبر الصفحات
+  const [selected, setSelected] = useState<Map<string, Contact>>(new Map())
+  const navigate = useNavigate()
   const [tagQuery, setTagQuery] = useState('')
 
   const lookupsQuery = useContactLookups()
@@ -75,11 +80,11 @@ export function ContactsPage() {
   const allOnPageSelected = pageIds.length > 0 && selectedOnPage === pageIds.length
   const someOnPageSelected = selectedOnPage > 0 && !allOnPageSelected
 
-  const toggleOne = (id: string) => {
+  const toggleOne = (contact: Contact) => {
     setSelected((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
+      const next = new Map(current)
+      if (next.has(contact.id)) next.delete(contact.id)
+      else next.set(contact.id, contact)
       return next
     })
   }
@@ -87,14 +92,26 @@ export function ContactsPage() {
   // تحديد/إلغاء تحديد كل المعروضين في الصفحة الحالية
   const toggleAllOnPage = () => {
     setSelected((current) => {
-      const next = new Set(current)
+      const next = new Map(current)
       if (allOnPageSelected) pageIds.forEach((id) => next.delete(id))
-      else pageIds.forEach((id) => next.add(id))
+      else pageItems.forEach((contact) => next.set(contact.id, contact))
       return next
     })
   }
 
-  const clearSelection = () => setSelected(new Set())
+  const clearSelection = () => setSelected(new Map())
+
+  // تثبيت/تسكين: ننقل العملاء المحددين وطلابهم إلى صفحة إنشاء المهمة
+  const createTaskForSelected = () => {
+    const state: TaskCreateState = {
+      customers: [...selected.values()].map((contact) => ({
+        id: contact.id,
+        name: contact.name,
+        students: contact.students,
+      })),
+    }
+    navigate(paths.taskNew, { state })
+  }
 
   const trackOptions: SelectOption[] = [
     { value: '', label: t('contacts.allTracks') },
@@ -120,7 +137,7 @@ export function ContactsPage() {
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSelected(new Set())
+    setSelected(new Map())
     setFilters({
       pageNumber: 1,
       contactName: draft.contactName.trim() || undefined,
@@ -135,7 +152,7 @@ export function ContactsPage() {
 
   const clearFilters = () => {
     setDraft(EMPTY_DRAFT)
-    setSelected(new Set())
+    setSelected(new Map())
     setFilters({ pageNumber: 1 })
     setTagQuery('')
   }
@@ -369,6 +386,12 @@ export function ContactsPage() {
               <span className="hidden text-xs text-teal-800/80 sm:block">
                 {t('contacts.selectionHint')}
               </span>
+              {access.isManager && (
+                <Button type="button" size="sm" onClick={createTaskForSelected}>
+                  <ListPlus aria-hidden="true" />
+                  {t('contacts.createTaskForSelected')}
+                </Button>
+              )}
               <Button type="button" variant="outline" size="sm" onClick={clearSelection}>
                 {t('contacts.clearSelection')}
               </Button>
@@ -450,7 +473,7 @@ export function ContactsPage() {
                       key={contact.id}
                       contact={contact}
                       selected={selected.has(contact.id)}
-                      onToggle={() => toggleOne(contact.id)}
+                      onToggle={() => toggleOne(contact)}
                     />
                   ))}
                 </tbody>

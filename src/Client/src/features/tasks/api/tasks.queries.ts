@@ -1,8 +1,21 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { deleteTask, getTask, getTasks, updateLeadStatus, updateTask } from './tasks.api'
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query'
+import { createTask, deleteTask, getTask, getTasks, updateLeadStatus, updateTask } from './tasks.api'
 import type { LeadStatusValue } from '../leadStatuses'
-import { statusFromName } from '../taskEnums'
-import type { TaskFilters, TaskId, TaskStatusValue, TaskUpdateInput } from '../types'
+import { statusFromName, TASK_STATUSES } from '../taskEnums'
+import type {
+  TaskCreateInput,
+  TaskFilters,
+  TaskId,
+  TaskStatusValue,
+  TasksPage,
+  TaskUpdateInput,
+} from '../types'
 
 export const tasksKey = ['tasks'] as const
 
@@ -10,6 +23,23 @@ export function useTasks(filters: TaskFilters, enabled = true) {
   return useQuery({
     queryKey: [...tasksKey, 'list', filters],
     queryFn: ({ signal }) => getTasks(filters, signal),
+    enabled,
+  })
+}
+
+/**
+ * تمرير لا نهائي (مثل Jira): نفس GET /tasks لكن الصفحات تُجلب عند الحاجة فقط.
+ * - الصفحة التالية تُطلب فقط إذا أرسل الباك hasNextPage = true.
+ * - الصفحات المجلوبة تبقى في الكاش (staleTime) فلا يُعاد طلبها عند الرجوع للعرض نفسه.
+ */
+export function useInfiniteTasks(filters: Omit<TaskFilters, 'pageNumber'>, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: [...tasksKey, 'infinite', filters],
+    queryFn: ({ pageParam, signal }) => getTasks({ ...filters, pageNumber: pageParam }, signal),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _pages, lastPageParam) =>
+      lastPage.page?.hasNextPage ? lastPageParam + 1 : undefined,
+    staleTime: 60_000,
     enabled,
   })
 }
@@ -22,6 +52,14 @@ export function useTask(id: TaskId | undefined) {
       return getTask(id, signal)
     },
     enabled: Boolean(id),
+  })
+}
+
+export function useCreateTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: TaskCreateInput) => createTask(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKey }),
   })
 }
 
@@ -69,7 +107,24 @@ export function useChangeTaskStatus() {
         assignedToUserId: task.assignedToUser?.id ?? task.createdByUser.id,
       })
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: tasksKey }),
+    onSuccess: (_, { id, status }) => {
+      // أداء: نعدّل الحالة داخل الصفحات المحمّلة مباشرة بدل إعادة طلب كل الصفحات
+      const statusName = TASK_STATUSES.find((entry) => entry.value === status)?.backendName
+      if (!statusName) return
+      queryClient.setQueriesData<InfiniteData<TasksPage>>(
+        { queryKey: [...tasksKey, 'infinite'] },
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => patchStatus(page, id, statusName)),
+          },
+      )
+    },
+    onSettled: (_, __, { id }) => {
+      void queryClient.invalidateQueries({ queryKey: [...tasksKey, 'detail', id] })
+      // القوائم تُعلَّم قديمة فقط (بدون طلب الآن)، فتتحدث عند فتحها لاحقاً
+      void queryClient.invalidateQueries({ queryKey: tasksKey, refetchType: 'none' })
+    },
   })
 }
 
@@ -87,4 +142,24 @@ export function useUpdateLeadStatus() {
       ])
     },
   })
+}
+
+function patchStatus(page: TasksPage, id: TaskId, statusName: string): TasksPage {
+  return {
+    ...page,
+    tasks: page.tasks?.map((task) => (task.id === id ? { ...task, statusName } : task)),
+    groupTasks: page.groupTasks
+      ? Object.fromEntries(
+          Object.entries(page.groupTasks).map(([parentId, group]) => [
+            parentId,
+            {
+              ...group,
+              subTasks: group.subTasks.map((subTask) =>
+                subTask.id === id ? { ...subTask, statusName } : subTask,
+              ),
+            },
+          ]),
+        )
+      : undefined,
+  }
 }

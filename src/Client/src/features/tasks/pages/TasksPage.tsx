@@ -1,55 +1,65 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ListChecks, Phone, Search } from 'lucide-react'
+import { ListChecks, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
-import { Pagination } from '@/components/common/Pagination'
+import { LoadMoreSentinel } from '@/components/common/LoadMoreSentinel'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useManagedUsers } from '@/features/lookups'
 import { cn } from '@/lib/utils'
-import { useTasks } from '../api/tasks.queries'
+import { useInfiniteTasks } from '../api/tasks.queries'
 import { FILTERABLE_TASK_TYPES } from '../taskEnums'
 import { TaskStatusBadge } from '../components/TaskLabels'
 import { TaskStatusSelect } from '../components/TaskStatusSelect'
 import { TaskBoard } from '../components/TaskBoard'
 import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
-import { addMonths, dayEnd, dayStart, formatDateTime, toDateInput } from '../lib/dates'
-import type { TaskFilters, TaskGroup, TaskListItem, TaskTypeValue } from '../types'
+import { dayEnd, dayStart, formatDateTime } from '../lib/dates'
+import { mergeGroups, mergeTasks } from '../lib/mergePages'
+import type { TaskFilters, TaskListItem, TaskTypeValue } from '../types'
 
 type ViewMode = 'list' | 'grouped' | 'board'
+
+/**
+ * نطاق المهام المعروضة (حسب صلاحية GetTasksQueryHandler.IsOwnerAsync):
+ * all = كل المهام (مدير الإدارة فقط)، created = المهام التي أنشأتُها،
+ * mine = المسندة إليّ، أو معرّف موظف = المسندة إليه.
+ */
+type Scope = 'all' | 'created' | 'mine' | (string & {})
 
 interface DraftFilters {
   title: string
   type: string
   from: string
   to: string
-  assignedToUserId: string
+  scope: Scope
 }
 
-// الباك يشترط فترة زمنية: افتراضياً من سنة مضت حتى ثلاثة أشهر قادمة
-function defaultRange() {
-  const today = new Date()
-  return { from: toDateInput(addMonths(today, -12)), to: toDateInput(addMonths(today, 3)) }
+function defaultScope(isAdmin: boolean, isManager: boolean): Scope {
+  if (isAdmin) return 'all'
+  return isManager ? 'created' : 'mine'
 }
 
-function toFilters(draft: DraftFilters, groupBySubTask: boolean, userId: string): TaskFilters {
+function toFilters(draft: DraftFilters, userId: string): TaskFilters {
+  const scope = draft.scope
   return {
     pageNumber: 1,
     title: draft.title.trim() || undefined,
     type: (draft.type || undefined) as TaskTypeValue | undefined,
-    startTime: dayStart(draft.from),
-    endTime: dayEnd(draft.to),
-    assignedToUserId: draft.assignedToUserId || userId,
-    groupBySubTask,
+    // الفترة اختيارية: الحقل الفارغ لا يُرسل
+    startTime: draft.from ? dayStart(draft.from) : undefined,
+    endTime: draft.to ? dayEnd(draft.to) : undefined,
+    createdByUserId: scope === 'created' ? userId : undefined,
+    assignedToUserId:
+      scope === 'mine' ? userId : scope === 'all' || scope === 'created' ? undefined : scope,
+    groupBySubTask: false,
   }
 }
 
@@ -60,51 +70,55 @@ export function TasksPage() {
   const typeLabel = useTaskTypeLabel()
 
   const emptyDraft = useMemo<DraftFilters>(
-    () => ({ title: '', type: '', ...defaultRange(), assignedToUserId: '' }),
-    [],
+    () => ({
+      title: '',
+      type: '',
+      from: '',
+      to: '',
+      scope: defaultScope(access.isAdmin, access.isManager),
+    }),
+    [access.isAdmin, access.isManager],
   )
   const [draft, setDraft] = useState<DraftFilters>(emptyDraft)
-  const [filters, setFilters] = useState<TaskFilters>(() => toFilters(emptyDraft, false, userId))
-  // اللوحة الافتراضية (مثل Jira)؛ تحتاج القائمة المسطحة والمجمّعة معاً
+  const [filters, setFilters] = useState<TaskFilters>(() => toFilters(emptyDraft, userId))
   const [view, setView] = useState<ViewMode>('board')
-  const flatFilters = useMemo(() => ({ ...filters, groupBySubTask: false }), [filters])
-  const groupedFilters = useMemo(() => ({ ...filters, groupBySubTask: true }), [filters])
+  // طلب واحد فقط لكل عرض: اللوحة والقائمة من القائمة المسطحة، والعرض المجمّع من groupBySubTask.
+  // اللوحة والقائمة تتشاركان نفس المفتاح، فالتنقل بينهما لا يعيد الطلب (الكاش)
+  const viewFilters = useMemo(() => {
+    const { pageNumber: _page, ...rest } = filters
+    return { ...rest, groupBySubTask: view === 'grouped' }
+  }, [filters, view])
 
   // المدير يتابع مهام موظفي أقسامه؛ الموظف يرى مهامه فقط فلا نطلب القائمة أصلاً
   const managedUsersQuery = useManagedUsers(userId, access.isManager)
-  const assigneeOptions: SelectOption[] = useMemo(() => {
+  const scopeOptions: SelectOption[] = useMemo(() => {
     const others = (managedUsersQuery.data ?? []).filter(
       (user) => user.id.toLowerCase() !== userId.toLowerCase(),
     )
     return [
-      { value: '', label: t('tasks.myTasks') },
+      ...(access.isAdmin ? [{ value: 'all', label: t('tasks.scopeAll') }] : []),
+      { value: 'created', label: t('tasks.scopeCreated') },
+      { value: 'mine', label: t('tasks.myTasks') },
       ...others.map((user) => ({ value: String(user.id), label: user.name })),
     ]
-  }, [managedUsersQuery.data, userId, t])
+  }, [managedUsersQuery.data, userId, access.isAdmin, t])
 
-  const flatQuery = useTasks(flatFilters, Boolean(userId) && view !== 'grouped')
-  const groupedQuery = useTasks(groupedFilters, Boolean(userId) && view !== 'list')
-  const tasksQuery = view === 'grouped' ? groupedQuery : flatQuery
-  const boardLoading = view === 'board' && (flatQuery.isLoading || groupedQuery.isLoading)
-  const boardError = view === 'board' ? (flatQuery.error ?? groupedQuery.error) : null
+  const tasksQuery = useInfiniteTasks(viewFilters, Boolean(userId))
 
-  const rangeInvalid = !draft.from || !draft.to || draft.from > draft.to
+  const rangeInvalid = Boolean(draft.from && draft.to && draft.from > draft.to)
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (rangeInvalid) return
-    setFilters(toFilters(draft, false, userId))
+    setFilters(toFilters(draft, userId))
   }
 
   const clearFilters = () => {
     setDraft(emptyDraft)
-    setFilters(toFilters(emptyDraft, false, userId))
+    setFilters(toFilters(emptyDraft, userId))
   }
 
-  const changeView = (next: ViewMode) => {
-    setView(next)
-    setFilters((current) => ({ ...current, pageNumber: 1 }))
-  }
+  const changeView = (next: ViewMode) => setView(next)
 
   const typeOptions: SelectOption[] = [
     { value: '', label: t('tasks.allTypes') },
@@ -114,26 +128,16 @@ export function TasksPage() {
     })),
   ]
 
-  const hasFilters = Boolean(filters.title || filters.type)
-  const tasks = flatQuery.data?.tasks ?? []
-  const groups = Object.entries(groupedQuery.data?.groupTasks ?? {})
-  const isEmpty =
-    view === 'board'
-      ? tasks.length === 0 && groups.length === 0
-      : view === 'grouped'
-        ? groups.length === 0
-        : tasks.length === 0
-  const hasNextPage =
-    view === 'board'
-      ? Boolean(flatQuery.data?.page?.hasNextPage || groupedQuery.data?.page?.hasNextPage)
-      : Boolean(tasksQuery.data?.page?.hasNextPage)
+  const hasFilters = Boolean(filters.title || filters.type || filters.startTime || filters.endTime)
+  // الدمج يُحسب فقط عند وصول صفحة جديدة، وليس مع كل render
+  const pages = tasksQuery.data?.pages
+  const tasks = useMemo(() => (view === 'grouped' ? [] : mergeTasks(pages)), [pages, view])
+  const groups = useMemo(() => (view === 'grouped' ? mergeGroups(pages) : []), [pages, view])
+  const isEmpty = view === 'grouped' ? groups.length === 0 : tasks.length === 0
   // الباك يتحقق من الملكية لكل مهمة؛ الموظف غير المدير يُرفض دائماً (UpdateTaskCommand)
   const canChangeStatus = access.isManager
-  const pageNumber = filters.pageNumber
-  const viewingOther = Boolean(filters.assignedToUserId && filters.assignedToUserId !== userId)
-
-  const goToPage = (next: number) =>
-    setFilters((current) => ({ ...current, pageNumber: Math.max(1, next) }))
+  // عمود المنفذ يظهر عندما لا تكون كل المهام مسندة إليّ
+  const viewingOther = filters.assignedToUserId !== userId
 
   return (
     <section className="space-y-5">
@@ -141,6 +145,17 @@ export function TasksPage() {
         breadcrumb={t('tasks.breadcrumb')}
         title={t('tasks.title')}
         description={access.isManager ? t('tasks.subtitleManager') : t('tasks.subtitle')}
+        actions={
+          access.isManager ? (
+            <Link
+              to={paths.taskNew}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              {t('tasks.create')}
+            </Link>
+          ) : null
+        }
       />
 
       <form
@@ -169,11 +184,9 @@ export function TasksPage() {
           {access.isManager && (
             <FilterField label={t('tasks.assignee')}>
               <Select
-                value={draft.assignedToUserId}
-                onValueChange={(assignedToUserId) =>
-                  setDraft((current) => ({ ...current, assignedToUserId }))
-                }
-                options={assigneeOptions}
+                value={draft.scope}
+                onValueChange={(scope) => setDraft((current) => ({ ...current, scope }))}
+                options={scopeOptions}
                 disabled={managedUsersQuery.isLoading}
               />
             </FilterField>
@@ -181,7 +194,6 @@ export function TasksPage() {
           <FilterField label={t('tasks.from')}>
             <Input
               type="date"
-              required
               value={draft.from}
               max={draft.to || undefined}
               onChange={(event) =>
@@ -192,7 +204,6 @@ export function TasksPage() {
           <FilterField label={t('tasks.to')}>
             <Input
               type="date"
-              required
               value={draft.to}
               min={draft.from || undefined}
               onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))}
@@ -246,45 +257,29 @@ export function TasksPage() {
           </div>
         </header>
 
-        {tasksQuery.isLoading || boardLoading ? (
+        {tasksQuery.isLoading ? (
           <TableSkeleton rows={6} columns={5} />
-        ) : tasksQuery.isError || boardError ? (
+        ) : tasksQuery.isError ? (
           <ErrorState
-            error={boardError ?? tasksQuery.error}
-            onRetry={() => {
-              void flatQuery.refetch()
-              if (view !== 'list') void groupedQuery.refetch()
-            }}
-            isRetrying={flatQuery.isFetching || groupedQuery.isFetching}
+            error={tasksQuery.error}
+            onRetry={() => void tasksQuery.refetch()}
+            isRetrying={tasksQuery.isFetching}
           />
         ) : isEmpty ? (
           <EmptyState
             icon={ListChecks}
             title={hasFilters ? t('tasks.emptyFiltered') : t('tasks.empty')}
             description={hasFilters ? t('tasks.emptyFilteredHint') : t('tasks.emptyHint')}
-            action={
-              pageNumber > 1 ? (
-                <Button type="button" size="sm" onClick={() => goToPage(pageNumber - 1)}>
-                  {t('pagination.previous')}
-                </Button>
-              ) : null
-            }
           />
         ) : (
           <>
-            {view === 'board' ? (
+            {view === 'board' || view === 'grouped' ? (
               <TaskBoard
                 tasks={tasks}
                 groups={groups}
                 canChangeStatus={canChangeStatus}
                 showAssignee={viewingOther}
               />
-            ) : view === 'grouped' ? (
-              <ul className="divide-y divide-slate-100">
-                {groups.map(([parentId, group]) => (
-                  <TaskGroupItem key={parentId} parentId={parentId} group={group} />
-                ))}
-              </ul>
             ) : (
               <div className="overflow-x-auto lg:overflow-visible">
                 <table className="w-full min-w-[760px] text-start text-sm">
@@ -328,12 +323,10 @@ export function TasksPage() {
               </div>
             )}
 
-            <Pagination
-              pageNumber={pageNumber}
-              hasNextPage={hasNextPage}
-              isFetching={flatQuery.isFetching || groupedQuery.isFetching}
-              onPrevious={() => goToPage(pageNumber - 1)}
-              onNext={() => goToPage(pageNumber + 1)}
+            <LoadMoreSentinel
+              hasNextPage={Boolean(tasksQuery.hasNextPage)}
+              isFetchingNextPage={tasksQuery.isFetchingNextPage}
+              onLoadMore={() => void tasksQuery.fetchNextPage()}
             />
           </>
         )}
@@ -391,59 +384,6 @@ function TaskRow({
         </Link>
       </td>
     </tr>
-  )
-}
-
-function TaskGroupItem({ parentId, group }: { parentId: string; group: TaskGroup }) {
-  const { t } = useTranslation()
-  return (
-    <li className="px-4 py-4 sm:px-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          to={paths.task(parentId)}
-          className="font-medium text-slate-900 hover:text-primary hover:underline"
-          dir="auto"
-        >
-          {group.title?.trim() || t('tasks.untitled')}
-        </Link>
-        <Badge variant="neutral">{t('tasks.subTaskCount', { count: group.subTasks.length })}</Badge>
-      </div>
-      <ul className="mt-3 grid gap-2 lg:grid-cols-2">
-        {group.subTasks.map((subTask) => (
-          <li
-            key={subTask.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2"
-          >
-            <div className="min-w-0 space-y-1">
-              {subTask.contacts.length === 0 ? (
-                <p className="text-xs text-slate-500">{t('tasks.noContacts')}</p>
-              ) : (
-                subTask.contacts.map((contact) => (
-                  <p key={contact.id} className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-medium text-slate-700" dir="auto">
-                      {contact.fullName}
-                    </span>
-                    <span className="flex items-center gap-1 text-slate-500" dir="ltr">
-                      <Phone aria-hidden="true" className="size-3" />
-                      {contact.phoneNumber}
-                    </span>
-                  </p>
-                ))
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <TaskStatusBadge statusName={subTask.statusName} />
-              <Link
-                to={paths.task(subTask.id)}
-                className="inline-flex h-7 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                {t('actions.view')}
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </li>
   )
 }
 

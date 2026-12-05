@@ -14,6 +14,14 @@ export interface LookupsResponse {
   leadStatuses?: LookupItem[] | null
   tags?: LookupItem[] | null
   campaigns?: LookupItem[] | null
+  issues?: LookupItem[] | null
 }
 
-export type LookupType = 'Departments' | 'Roles' | 'Tracks' | 'LeadStatuses' | 'Tags' | 'Campaigns'
+export type LookupType =
+  | 'Departments'
+  | 'Roles'
+  | 'Tracks'
+  | 'LeadStatuses'
+  | 'Tags'
+  | 'Campaigns'
+  | 'Issues'
