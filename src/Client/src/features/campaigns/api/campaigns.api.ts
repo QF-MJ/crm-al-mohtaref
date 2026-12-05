@@ -5,22 +5,20 @@ import {
   type CampaignDetails,
   type CampaignDetailsDto,
   type CampaignFilters,
-  type CampaignListItem,
   type CampaignListItemDto,
+  type CampaignListItem,
   type CampaignStatus,
   type CampaignsPage,
+  type CampaignsPageDto,
+  type CreateCampaignRequest,
   type UpdateCampaignRequest,
 } from '../types'
 
-// حجم الصفحة في الباك (PaginationSettings.PageSize).
-// CampaignRepository.GetAll يجلب PageSize + 1 صفاً ولا يقص الزائد:
-// وجود الصف رقم 21 يعني أن هناك صفحة تالية، فنستنتج hasNextPage منه ونخفيه.
-const PAGE_SIZE = 20
-
-// GET /api/campaigns?PageNumber&Title&TrackName&CampaignStatus → CampaignListItemDto[]
+// GET /api/campaigns?PageNumber&Title&TrackName&CampaignStatus → CampaignsPageDto { items, page }
+// الباك يقص الصفحة ويحسب hasNextPage بنفسه (CampaignRepository.GetAllAsync)
 export function getCampaigns(filters: CampaignFilters, signal?: AbortSignal) {
   return api
-    .get<CampaignListItemDto[] | { items?: CampaignListItemDto[] }>('/campaigns', {
+    .get<CampaignsPageDto>('/campaigns', {
       params: {
         pageNumber: filters.pageNumber,
         title: filters.title,
@@ -30,13 +28,21 @@ export function getCampaigns(filters: CampaignFilters, signal?: AbortSignal) {
       signal,
     })
     .then((response): CampaignsPage => {
-      // نقبل أيضاً { items } إن غيّر الباك الشكل لاحقاً إلى صفحة مثل المستخدمين
-      const raw = Array.isArray(response.data) ? response.data : (response.data?.items ?? [])
+      const data = response.data
       return {
-        items: raw.slice(0, PAGE_SIZE).map(toListItem),
-        page: { pageNumber: filters.pageNumber, hasNextPage: raw.length > PAGE_SIZE },
+        items: Array.isArray(data?.items) ? data.items.map(toListItem) : [],
+        page: {
+          pageNumber: data?.page?.pageNumber ?? filters.pageNumber,
+          hasNextPage: Boolean(data?.page?.hasNextPage),
+        },
       }
     })
+}
+
+// POST /api/campaigns (CreateCampaignRequest) → 201 + معرّف الحملة الجديدة
+// مدير التسويق أو مدير الإدارة؛ الحالة تبدأ New دائماً؛ 409 إذا كان العنوان مستخدماً
+export function createCampaign(body: CreateCampaignRequest) {
+  return api.post<string>('/campaigns', body).then((response) => String(response.data))
 }
 
 // GET /api/campaigns/{id} → CampaignDto

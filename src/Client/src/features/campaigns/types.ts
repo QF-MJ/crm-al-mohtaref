@@ -20,7 +20,7 @@ export const CAMPAIGN_STATUSES = [
 
 export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number]
 
-/** CampaignListItemDto كما يعيده GET /api/campaigns (مصفوفة عادية بدون معلومات صفحة) */
+/** عنصر من items في GET /api/campaigns */
 export interface CampaignListItemDto {
   id: string
   title: string | null
@@ -45,6 +45,25 @@ export interface CampaignDetailsDto extends CampaignListItemDto {
   trackId?: string | null
   status?: CampaignStatus | null
   platforms?: CampaignPlatform[] | null
+}
+
+/** GET /api/campaigns → CampaignsPageDto */
+export interface CampaignsPageDto {
+  items: CampaignListItemDto[] | null
+  page: PageInfo | null
+}
+
+/**
+ * جسم POST /api/campaigns (CreateCampaignRequest).
+ * لا حالة هنا: الباك ينشئ الحملة بحالة New (حقل StatusId في الـ request غير مستخدم).
+ */
+export interface CreateCampaignRequest {
+  title: string
+  description: string
+  trackId: string
+  url: string
+  budget: number
+  platformIds: string[]
 }
 
 /** جسم PUT /api/campaigns/{id} (UpdateCampaignRequest) */
@@ -88,7 +107,7 @@ export interface CampaignsPage {
 /** GetCampaignsRequest: كل الفلاتر اختيارية وتُجمع بـ AND */
 export interface CampaignFilters {
   pageNumber: number
-  /** الباك يطابق العنوان كاملاً، وليس جزءاً منه */
+  /** مطابقة جزئية (Contains) على العنوان */
   title?: string
   /** اسم المسار كما في lookups: الباك يفلتر بالاسم (TrackName) وليس بالمعرّف */
   trackName?: string

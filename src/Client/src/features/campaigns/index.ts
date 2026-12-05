@@ -1,4 +1,4 @@
-export { campaignsRoutes, campaignsPreviewRoutes } from './routes'
+export { campaignsRoutes } from './routes'
 export { CAMPAIGN_STATUSES } from './types'
 export type {
   CampaignDetailsDto,
@@ -7,5 +7,7 @@ export type {
   CampaignListItemDto,
   CampaignStatus,
   CampaignsPage,
+  CampaignsPageDto,
+  CreateCampaignRequest,
   UpdateCampaignRequest,
 } from './types'
