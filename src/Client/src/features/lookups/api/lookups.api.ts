@@ -17,6 +17,7 @@ function normalizeLookups(data: LookupsResponse): LookupsResponse {
     tracks: data.tracks ?? firstArray(raw, ['Tracks']),
     tags: data.tags ?? firstArray(raw, ['Tags', 'tagList', 'tagsList']),
     campaigns: data.campaigns ?? firstArray(raw, ['Campaigns']),
+    issues: data.issues ?? firstArray(raw, ['Issues']),
   }
 }
 
@@ -37,4 +38,12 @@ export function getManagedUsers(managerId: string, signal?: AbortSignal) {
   return api
     .get<LookupItem[]>(`/lookups/managers/${encodeURIComponent(managerId)}/users`, { signal })
     .then((response) => response.data)
+}
+
+// GET /lookups/tasks/active?type=Campaign: المهام غير المكتملة من نوع معيّن (للمهمة الأم).
+// النوع "حملة" لمدير التسويق أو مدير الإدارة فقط، وإلا 403.
+export function getActiveTasks(type: string, signal?: AbortSignal) {
+  return api
+    .get<LookupItem[]>('/lookups/tasks/active', { params: { type }, signal })
+    .then((response) => (Array.isArray(response.data) ? response.data : []))
 }

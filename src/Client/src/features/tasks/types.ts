@@ -46,9 +46,11 @@ export interface GroupSubTask {
   contacts: GroupContact[]
 }
 
-/** TaskGroupDto: المهمة الأم وعنوانها ومهامها الفرعية */
+/** TaskGroupDto: المهمة الأم (العنوان والمنفذ والحالة) ومهامها الفرعية */
 export interface TaskGroup {
   title: string
+  assignedToUserFullName?: string
+  statusName?: string
   subTasks: GroupSubTask[]
 }
 
@@ -62,17 +64,44 @@ export interface TasksPage {
   groupTasks?: Record<TaskId, TaskGroup>
 }
 
+/**
+ * GetTasksRequest. كل الحقول اختيارية في الباك، لكن الصلاحية (IsOwnerAsync) تتطلب أحدها:
+ * منشئ = أنا، أو منفذ = أنا، أو منفذ من موظفي أقسامي، أو مدير الإدارة (يرى الكل).
+ */
 export interface TaskFilters {
   pageNumber: number
   title?: string
   type?: TaskTypeValue
-  /** ISO — إلزامي في الباك */
-  startTime: string
-  /** ISO — إلزامي في الباك */
-  endTime: string
-  /** Guid — إلزامي في الباك (الواجهة ترسل المستخدم الحالي افتراضياً) */
-  assignedToUserId: string
+  /** ISO */
+  startTime?: string
+  /** ISO */
+  endTime?: string
+  /** Guid: المنفذ */
+  assignedToUserId?: string
+  /** Guid: المنشئ */
+  createdByUserId?: string
   groupBySubTask: boolean
+}
+
+/** عنصر SubTasks في CreateTaskRequest: جهة اتصال وطلابها */
+export interface CreateSubTaskInput {
+  contactId: string
+  studentIds: string[]
+}
+
+/** CreateTaskRequest (POST /api/tasks) */
+export interface TaskCreateInput {
+  title: string
+  description?: string
+  type: Exclude<TaskTypeValue, 'SubTask'>
+  taskStatus: TaskStatusValue
+  startTime: string
+  endTime: string
+  assignedToUserId: string
+  parentTaskId?: string
+  campaignId?: string
+  issueId?: string
+  subTasks?: CreateSubTaskInput[]
 }
 
 /** TaskUserDto */

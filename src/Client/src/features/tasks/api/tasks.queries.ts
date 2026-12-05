@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { deleteTask, getTask, getTasks, updateTask } from './tasks.api'
+import { createTask, deleteTask, getTask, getTasks, updateTask } from './tasks.api'
 import { statusFromName } from '../taskEnums'
-import type { TaskFilters, TaskId, TaskStatusValue, TaskUpdateInput } from '../types'
+import type {
+  TaskCreateInput,
+  TaskFilters,
+  TaskId,
+  TaskStatusValue,
+  TaskUpdateInput,
+} from '../types'
 
 export const tasksKey = ['tasks'] as const
 
@@ -21,6 +27,14 @@ export function useTask(id: TaskId | undefined) {
       return getTask(id, signal)
     },
     enabled: Boolean(id),
+  })
+}
+
+export function useCreateTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: TaskCreateInput) => createTask(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKey }),
   })
 }
 

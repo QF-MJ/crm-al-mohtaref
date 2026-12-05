@@ -1,4 +1,5 @@
 import type { AppRoute } from '@/types/router'
+import { TaskCreatePage } from './pages/TaskCreatePage'
 import { TaskDetailPage } from './pages/TaskDetailPage'
 import { TaskEditPage } from './pages/TaskEditPage'
 import { TasksPage } from './pages/TasksPage'
@@ -9,6 +10,12 @@ export const tasksRoutes: AppRoute[] = [
   {
     path: 'tasks',
     element: <TasksPage />,
+    handle: { capability: 'tasks.view' },
+  },
+  {
+    // مسار ثابت يُقدَّم على tasks/:taskId. الأنواع المسموحة تُحسب داخل الصفحة حسب القسم
+    path: 'tasks/new',
+    element: <TaskCreatePage />,
     handle: { capability: 'tasks.view' },
   },
   {
