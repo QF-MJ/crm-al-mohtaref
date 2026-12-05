@@ -1,68 +1,80 @@
+import { useState, type CSSProperties } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
-import { Languages, ShieldCheck } from 'lucide-react'
+import { Languages, Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import logo from '@/assets/brand/logo.png'
-import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { useAuthStore } from '@/stores/auth.store'
+import { useThemeStore } from '@/stores/theme.store'
+import { BrandPanel } from '@/features/auth/components/BrandPanel'
 import '@/styles/login.css'
 
-// شاشة دخول Clean Minimalist: بطاقة واحدة هادئة على خلفية ناعمة،
-// مع ترويسة بسيطة (شعار + تبديل اللغة/الثيم) وتذييل صغير.
+// LoginPage يمرّر حالة الدخول (idle / success / error) لتتفاعل الشخصيات معها
+export type LoginMascotStatus = 'idle' | 'success' | 'error'
+export type LoginOutletContext = { setMascotStatus: (s: LoginMascotStatus) => void }
+
+// شاشة مقسومة: نموذج في جهة البداية ولوحة الهوية والشخصيات في جهة النهاية (من 1024px)
 export function AuthLayout() {
   const { t, i18n } = useTranslation()
   const { t: ta } = useTranslation('auth')
   const user = useAuthStore((state) => state.user)
+  const theme = useThemeStore((state) => state.theme)
+  const toggleTheme = useThemeStore((state) => state.toggle)
+  const [mascotStatus, setMascotStatus] = useState<LoginMascotStatus>('idle')
+
   if (user) return <Navigate to="/" replace />
 
-  const nextLanguage = i18n.language.startsWith('ar') ? 'en' : 'ar'
+  const isAr = i18n.language.startsWith('ar')
+  const nextLanguage = isAr ? 'en' : 'ar'
+  const languageLabel = isAr ? ta('switchToEnglish') : ta('switchToArabic')
+  const themeLabel = theme === 'dark' ? t('actions.lightMode') : t('actions.darkMode')
 
   return (
-    <main className="relative flex min-h-[100svh] flex-col overflow-hidden bg-[#f5f7f8]">
-      <div aria-hidden="true" className="login-canvas pointer-events-none absolute inset-0" />
-
-      <header className="relative z-10 flex items-center justify-between gap-3 px-5 py-4 sm:px-8 sm:py-5">
-        <div className="flex min-w-0 items-center gap-3">
-          <img src={logo} alt={ta('logoAlt')} className="app-logo h-8 w-auto" />
-          <span aria-hidden="true" className="hidden h-6 w-px bg-border sm:block" />
-          <span className="hidden truncate text-xs font-medium text-muted-foreground sm:block">
-            {ta('employeePortal')}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => void i18n.changeLanguage(nextLanguage)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-            aria-label={t('actions.switchLanguage')}
-          >
-            <Languages aria-hidden="true" className="size-4" />
-            <span>{t(nextLanguage === 'ar' ? 'actions.arabic' : 'actions.english')}</span>
-          </button>
-          <ThemeToggle />
-        </div>
-      </header>
-
-      <div className="relative z-10 flex flex-1 items-center justify-center px-4 pb-6 pt-2 sm:pb-10">
-        <div className="w-full max-w-[420px]">
-          <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-[0_20px_55px_-38px_rgba(11,60,55,0.45)] sm:p-8">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-primary/45 to-transparent"
-            />
-            <Outlet />
+    <main className="login-shell">
+      <section className="login-form-side" aria-labelledby="login-title">
+        <header className="login-topbar">
+          <img
+            src={logo}
+            alt={ta('logoAlt')}
+            className="login-brand__logo"
+            width={126}
+            height={32}
+            decoding="async"
+          />
+          <div className="login-topbar__actions">
+            <button
+              type="button"
+              className="login-ghost-btn login-ghost-btn--lang"
+              onClick={() => void i18n.changeLanguage(nextLanguage)}
+              aria-label={languageLabel}
+              title={languageLabel}
+            >
+              <Languages size={17} aria-hidden="true" />
+              <span className="login-ghost-btn__text">{isAr ? 'EN' : 'عربي'}</span>
+            </button>
+            <button
+              type="button"
+              className="login-ghost-btn"
+              onClick={toggleTheme}
+              aria-label={themeLabel}
+              aria-pressed={theme === 'dark'}
+              title={themeLabel}
+            >
+              <span className="login-theme-icon" aria-hidden="true">
+                <Sun size={18} className="login-theme-icon__sun" />
+                <Moon size={18} className="login-theme-icon__moon" />
+              </span>
+            </button>
           </div>
-        </div>
-      </div>
+        </header>
 
-      <footer className="relative z-10 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-6 pb-5 text-[11px] text-muted-foreground sm:pb-6">
-        <span>{ta('copyright')}</span>
-        <span aria-hidden="true" className="hidden h-3 w-px bg-border sm:block" />
-        <span className="inline-flex items-center gap-1.5">
-          <ShieldCheck aria-hidden="true" className="size-3.5" />
-          {ta('secureLabel')}
-        </span>
-      </footer>
+        <div className="login-form-wrap login-reveal" style={{ '--reveal-i': 1 } as CSSProperties}>
+          <Outlet context={{ setMascotStatus }} />
+        </div>
+
+        <footer className="login-copyright">{ta('copyright')}</footer>
+      </section>
+
+      <BrandPanel status={mascotStatus} />
     </main>
   )
 }

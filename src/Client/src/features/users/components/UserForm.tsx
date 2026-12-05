@@ -87,51 +87,6 @@ export function UserForm({
             {t('users.accountDetailsDescription')}
           </p>
         </div>
-<<<<<<< HEAD
-        <div className={`grid gap-5 ${accountFieldsClassName}`}>
-          <div className="space-y-2">
-            <Label htmlFor="fullName">{t('users.name')}</Label>
-            <Input
-              id="fullName"
-              dir="auto"
-              maxLength={createMode ? 100 : 200}
-              {...register('fullName')}
-            />
-            {errors.fullName && (
-              <p className="text-sm text-destructive">
-                {createMode ? t('users.invalidFullName') : t('users.required')}
-              </p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="accountName">{t('users.username')}</Label>
-            <Input
-              id="accountName"
-              dir="auto"
-              maxLength={createMode ? 50 : undefined}
-              {...register('accountName')}
-            />
-            {errors.accountName && (
-              <p className="text-sm text-destructive">
-                {createMode ? t('users.invalidAccountName') : t('users.required')}
-              </p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="email">{t('users.email')}</Label>
-            <Input
-              id="email"
-              type="email"
-              dir="ltr"
-              maxLength={createMode ? 150 : undefined}
-              {...register('email')}
-            />
-            {errors.email && <p className="text-sm text-destructive">{t('users.invalidEmail')}</p>}
-          </div>
-          {showPassword && (
-            <div className="space-y-2">
-              <Label htmlFor="password">{t('users.password')}</Label>
-=======
 
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={t('users.fullName')} htmlFor="fullName" error={errors.fullName?.message}>
@@ -157,9 +112,7 @@ export function UserForm({
               htmlFor="password"
               error={errors.password?.message}
               hint={t('users.passwordHint')}
-            >
->>>>>>> 545414813dff8fc231338f2b361d81ca342c53e7
-              <Input
+            >              <Input
                 id="password"
                 type="password"
                 dir="ltr"
@@ -167,15 +120,7 @@ export function UserForm({
                 maxLength={100}
                 {...register('password')}
               />
-<<<<<<< HEAD
-              {errors.password && (
-                <p className="text-sm text-destructive">{t('users.passwordRequirements')}</p>
-              )}
-            </div>
-=======
-            </Field>
->>>>>>> 545414813dff8fc231338f2b361d81ca342c53e7
-          )}
+            </Field>          )}
 
           {!createMode && (
             <Field label={t('users.status')} htmlFor="isActive" error={errors.isActive?.message}>
