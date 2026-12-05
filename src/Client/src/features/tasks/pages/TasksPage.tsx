@@ -9,19 +9,20 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
-import { Pagination } from '@/components/common/Pagination'
+import { LoadMoreSentinel } from '@/components/common/LoadMoreSentinel'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useManagedUsers } from '@/features/lookups'
 import { cn } from '@/lib/utils'
-import { useTasks } from '../api/tasks.queries'
+import { useInfiniteTasks } from '../api/tasks.queries'
 import { FILTERABLE_TASK_TYPES } from '../taskEnums'
 import { TaskStatusBadge } from '../components/TaskLabels'
 import { TaskStatusSelect } from '../components/TaskStatusSelect'
 import { TaskBoard } from '../components/TaskBoard'
 import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
 import { dayEnd, dayStart, formatDateTime } from '../lib/dates'
+import { mergeGroups, mergeTasks } from '../lib/mergePages'
 import type { TaskFilters, TaskListItem, TaskTypeValue } from '../types'
 
 type ViewMode = 'list' | 'grouped' | 'board'
@@ -81,11 +82,12 @@ export function TasksPage() {
   const [draft, setDraft] = useState<DraftFilters>(emptyDraft)
   const [filters, setFilters] = useState<TaskFilters>(() => toFilters(emptyDraft, userId))
   const [view, setView] = useState<ViewMode>('board')
-  // طلب واحد فقط لكل عرض: اللوحة والقائمة من القائمة المسطحة، والعرض المجمّع من groupBySubTask
-  const viewFilters = useMemo(
-    () => ({ ...filters, groupBySubTask: view === 'grouped' }),
-    [filters, view],
-  )
+  // طلب واحد فقط لكل عرض: اللوحة والقائمة من القائمة المسطحة، والعرض المجمّع من groupBySubTask.
+  // اللوحة والقائمة تتشاركان نفس المفتاح، فالتنقل بينهما لا يعيد الطلب (الكاش)
+  const viewFilters = useMemo(() => {
+    const { pageNumber: _page, ...rest } = filters
+    return { ...rest, groupBySubTask: view === 'grouped' }
+  }, [filters, view])
 
   // المدير يتابع مهام موظفي أقسامه؛ الموظف يرى مهامه فقط فلا نطلب القائمة أصلاً
   const managedUsersQuery = useManagedUsers(userId, access.isManager)
@@ -101,7 +103,7 @@ export function TasksPage() {
     ]
   }, [managedUsersQuery.data, userId, access.isAdmin, t])
 
-  const tasksQuery = useTasks(viewFilters, Boolean(userId))
+  const tasksQuery = useInfiniteTasks(viewFilters, Boolean(userId))
 
   const rangeInvalid = Boolean(draft.from && draft.to && draft.from > draft.to)
 
@@ -116,10 +118,7 @@ export function TasksPage() {
     setFilters(toFilters(emptyDraft, userId))
   }
 
-  const changeView = (next: ViewMode) => {
-    setView(next)
-    setFilters((current) => ({ ...current, pageNumber: 1 }))
-  }
+  const changeView = (next: ViewMode) => setView(next)
 
   const typeOptions: SelectOption[] = [
     { value: '', label: t('tasks.allTypes') },
@@ -130,18 +129,15 @@ export function TasksPage() {
   ]
 
   const hasFilters = Boolean(filters.title || filters.type || filters.startTime || filters.endTime)
-  const tasks = view === 'grouped' ? [] : (tasksQuery.data?.tasks ?? [])
-  const groups = view === 'grouped' ? Object.entries(tasksQuery.data?.groupTasks ?? {}) : []
+  // الدمج يُحسب فقط عند وصول صفحة جديدة، وليس مع كل render
+  const pages = tasksQuery.data?.pages
+  const tasks = useMemo(() => (view === 'grouped' ? [] : mergeTasks(pages)), [pages, view])
+  const groups = useMemo(() => (view === 'grouped' ? mergeGroups(pages) : []), [pages, view])
   const isEmpty = view === 'grouped' ? groups.length === 0 : tasks.length === 0
-  const hasNextPage = Boolean(tasksQuery.data?.page?.hasNextPage)
   // الباك يتحقق من الملكية لكل مهمة؛ الموظف غير المدير يُرفض دائماً (UpdateTaskCommand)
   const canChangeStatus = access.isManager
-  const pageNumber = filters.pageNumber
   // عمود المنفذ يظهر عندما لا تكون كل المهام مسندة إليّ
   const viewingOther = filters.assignedToUserId !== userId
-
-  const goToPage = (next: number) =>
-    setFilters((current) => ({ ...current, pageNumber: Math.max(1, next) }))
 
   return (
     <section className="space-y-5">
@@ -274,13 +270,6 @@ export function TasksPage() {
             icon={ListChecks}
             title={hasFilters ? t('tasks.emptyFiltered') : t('tasks.empty')}
             description={hasFilters ? t('tasks.emptyFilteredHint') : t('tasks.emptyHint')}
-            action={
-              pageNumber > 1 ? (
-                <Button type="button" size="sm" onClick={() => goToPage(pageNumber - 1)}>
-                  {t('pagination.previous')}
-                </Button>
-              ) : null
-            }
           />
         ) : (
           <>
@@ -334,12 +323,10 @@ export function TasksPage() {
               </div>
             )}
 
-            <Pagination
-              pageNumber={pageNumber}
-              hasNextPage={hasNextPage}
-              isFetching={tasksQuery.isFetching}
-              onPrevious={() => goToPage(pageNumber - 1)}
-              onNext={() => goToPage(pageNumber + 1)}
+            <LoadMoreSentinel
+              hasNextPage={Boolean(tasksQuery.hasNextPage)}
+              isFetchingNextPage={tasksQuery.isFetchingNextPage}
+              onLoadMore={() => void tasksQuery.fetchNextPage()}
             />
           </>
         )}

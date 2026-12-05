@@ -32,6 +32,8 @@
     "main": "التنقل الرئيسي"
   },
   "pagination": {
+    "loadingMore": "جارٍ تحميل المزيد...",
+    "allLoaded": "تم عرض جميع المهام",
     "page": "الصفحة {{page}}",
     "previous": "السابق",
     "next": "التالي"

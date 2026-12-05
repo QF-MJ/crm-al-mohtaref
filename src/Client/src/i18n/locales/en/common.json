@@ -32,6 +32,8 @@
     "main": "Main navigation"
   },
   "pagination": {
+    "loadingMore": "Loading more...",
+    "allLoaded": "All tasks are shown",
     "page": "Page {{page}}",
     "previous": "Previous",
     "next": "Next"
