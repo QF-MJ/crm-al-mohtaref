@@ -14,7 +14,7 @@ public class Campaign
 
     public Guid TrackId { get; private set; }
 
-    public string? Url { get; private set; }
+    public string? SpreadsheetId { get; private set; }
 
     public Guid CreatedByUserId { get; private set; }
 
@@ -30,7 +30,7 @@ public class Campaign
 
     public ICollection<PlatformCampaign> PlatformCampaigns { get; private set; }
 
-    public ICollection<QuestionCampaign> QuestionCampaigns { get; private set; }
+    public ICollection<Sheet> Sheets { get; private set; }
 
     private Campaign()
     {
@@ -40,7 +40,7 @@ public class Campaign
         CampaignStatus = CampaignStatus.New;
         Leads = new List<CampaignLead>();
         PlatformCampaigns = new List<PlatformCampaign>();
-        QuestionCampaigns = new List<QuestionCampaign>();
+        Sheets = new List<Sheet>();
     }
 
     public Campaign(Guid Id , string title, Guid trackId, Guid createdByUserId, CampaignStatus campaignStatus,
@@ -52,7 +52,7 @@ public class Campaign
         CreatedByUserId = createdByUserId;
         CampaignStatus = campaignStatus;
         Description = description;
-        Url = url;
+        SpreadsheetId = url;
         Budget = budget;
         this.Id = Id;
     }
@@ -68,7 +68,7 @@ public class Campaign
         Description = description;
         CampaignStatus = status;
         TrackId = trackId;
-        Url = url;
+        SpreadsheetId = url;
         Budget = budget;
     }
 

@@ -14,7 +14,7 @@ public record UpdateCampaignCommand(
     string Description,
     CampaignStatus Status,
     Guid TrackId,
-    string Url,
+    string SpreadsheetId,
     decimal Budget,
     List<Guid> PlatformIds
 ) : IRequest;

@@ -2,33 +2,33 @@
 
 namespace CRM.AlMohtaref.Domain.Entities.Questions;
 
-public class QuestionCampaign
+public class QuestionSheet
 {
     public Guid Id { get; private set; }
 
     public Guid QuestionId { get; private set; }
 
-    public Guid CampaignId { get; private set; }
+    public Guid SheetId { get; private set; }
 
     // null for free-text questions
     public Guid? OptionSetId { get; private set; }
 
     public Question Question { get; private set; }
 
-    public Campaign Campaign { get; private set; }
+    public Sheet Sheet { get; private set; }
 
     public OptionSet? OptionSet { get; private set; }
 
-    private QuestionCampaign()
+    private QuestionSheet()
     {
         Question = null!;
-        Campaign = null!;
+        Sheet = null!;
     }
 
-    public QuestionCampaign(Guid questionId, Guid campaignId, Guid? optionSetId = null) : this()
+    public QuestionSheet(Guid questionId, Guid campaignId, Guid? optionSetId = null) : this()
     {
         QuestionId = questionId;
-        CampaignId = campaignId;
+        SheetId = campaignId;
         OptionSetId = optionSetId;
     }
 

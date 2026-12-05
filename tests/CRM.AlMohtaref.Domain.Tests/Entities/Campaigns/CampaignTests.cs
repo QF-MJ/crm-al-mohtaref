@@ -27,14 +27,14 @@ public class CampaignTests
         Assert.Equal(userId, campaign.CreatedByUserId);
         Assert.Equal(status, campaign.CampaignStatus);
         Assert.Equal(description, campaign.Description);
-        Assert.Equal(url, campaign.Url);
+        Assert.Equal(url, campaign.SpreadsheetId);
         Assert.Equal(budget, campaign.Budget);
         Assert.NotNull(campaign.Leads);
         Assert.Empty(campaign.Leads);
         Assert.NotNull(campaign.PlatformCampaigns);
         Assert.Empty(campaign.PlatformCampaigns);
-        Assert.NotNull(campaign.QuestionCampaigns);
-        Assert.Empty(campaign.QuestionCampaigns);
+        Assert.NotNull(campaign.Sheets);
+        Assert.Empty(campaign.Sheets);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class CampaignTests
         Assert.Equal(newDescription, campaign.Description);
         Assert.Equal(newStatusId, campaign.CampaignStatus);
         Assert.Equal(newTrackId, campaign.TrackId);
-        Assert.Equal(newUrl, campaign.Url);
+        Assert.Equal(newUrl, campaign.SpreadsheetId);
         Assert.Equal(newBudget, campaign.Budget);
     }
 

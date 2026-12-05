@@ -1,0 +1,23 @@
+﻿using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Domain.Entities.Questions;
+using CRM.AlMohtaref.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace CRM.AlMohtaref.Infrastructure.Repositories;
+
+public class QuestionSheetRepository(AppDbContext context) : IQuestionSheetRepository
+{
+    public Task<QuestionSheet?> GetBySheetAndQuestionAsync(Guid sheetId, Guid questionId, CancellationToken cancellationToken = default)
+    {
+        return context.QuestionCampaigns
+            .Include(x => x.OptionSet)
+            .FirstOrDefaultAsync(x => x.SheetId == sheetId && x.QuestionId == questionId, cancellationToken);
+    }
+
+    public Task<bool> IsUsedByOtherSheetsAsync(Guid sheetId, Guid questionId, CancellationToken cancellationToken = default)
+    {
+        return context.QuestionCampaigns
+            .AsNoTracking()
+            .AnyAsync(x => x.SheetId != sheetId && x.QuestionId == questionId, cancellationToken);
+    }
+}

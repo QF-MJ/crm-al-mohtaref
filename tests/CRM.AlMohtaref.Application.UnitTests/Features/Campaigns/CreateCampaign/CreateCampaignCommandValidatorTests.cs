@@ -12,10 +12,10 @@ public class CreateCampaignCommandValidatorTests
         string title = "حملة اختبار",
         string description = "وصف",
         Guid? trackId = null,
-        string url = "https://example.com/campaign",
+        string spreadsheetId = "1qpyC0XzvTcKT6EISywvqESX3A0MwQoFDE8p-Bll4hps",
         decimal budget = 100m,
         List<Guid>? platformIds = null) =>
-        new(title, description, trackId ?? Guid.NewGuid(), url, budget,
+        new(title, description, trackId ?? Guid.NewGuid(), spreadsheetId, budget,
             platformIds ?? new List<Guid> { Guid.NewGuid() });
 
     private static bool HasErrorFor(ValidationResult result, string property) =>
@@ -62,37 +62,42 @@ public class CreateCampaignCommandValidatorTests
     public void Description_MaxLength2000(int length, bool valid) =>
         Assert.Equal(valid, !HasErrorFor(Make(description: new string('a', length)), "Description"));
 
-
     // ---------- TrackId ----------
 
     [Fact]
     public void TrackId_Empty_IsInvalid() =>
         Assert.True(HasErrorFor(Make(trackId: Guid.Empty), "TrackId"));
 
-    // ---------- Url ----------
+    // ---------- SpreadsheetId ----------
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void Url_EmptyOrWhitespace_IsInvalid(string url) =>
-        Assert.True(HasErrorFor(Make(url: url), "Url"));
+    public void SpreadsheetId_EmptyOrWhitespace_IsInvalid(string spreadsheetId) =>
+        Assert.True(HasErrorFor(Make(spreadsheetId: spreadsheetId), "SpreadsheetId"));
 
     [Fact]
-    public void Url_Null_IsInvalid() =>
-        Assert.True(HasErrorFor(Make(url: null!), "Url"));
+    public void SpreadsheetId_Null_IsInvalid() =>
+        Assert.True(HasErrorFor(Make(spreadsheetId: null!), "SpreadsheetId"));
 
     [Theory]
-    [InlineData("not a url")]
-    [InlineData("example.com")]
-    [InlineData("/relative/path")]
-    public void Url_NotAbsolute_IsInvalid(string url) =>
-        Assert.True(HasErrorFor(Make(url: url), "Url"));
+    [InlineData(150, true)]
+    [InlineData(151, false)]
+    public void SpreadsheetId_MaxLength150(int length, bool valid) =>
+        Assert.Equal(valid, !HasErrorFor(Make(spreadsheetId: new string('a', length)), "SpreadsheetId"));
 
     [Theory]
-    [InlineData("https://example.com")]
-    [InlineData("http://example.com/a/b?x=1")]
-    public void Url_Absolute_IsValid(string url) =>
-        Assert.False(HasErrorFor(Make(url: url), "Url"));
+    [InlineData("https://google.com")]
+    [InlineData("invalid id with spaces")]
+    [InlineData("invalid@id#123")]
+    public void SpreadsheetId_InvalidFormat_IsInvalid(string spreadsheetId) =>
+        Assert.True(HasErrorFor(Make(spreadsheetId: spreadsheetId), "SpreadsheetId"));
+
+    [Theory]
+    [InlineData("1qpyC0XzvTcKT6EISywvqESX3A0MwQoFDE8p-Bll4hps")]
+    [InlineData("abc_123-XYZ")]
+    public void SpreadsheetId_ValidFormat_IsValid(string spreadsheetId) =>
+        Assert.False(HasErrorFor(Make(spreadsheetId: spreadsheetId), "SpreadsheetId"));
 
     // ---------- Budget ----------
 
@@ -118,7 +123,7 @@ public class CreateCampaignCommandValidatorTests
     [Fact]
     public void PlatformIds_Null_IsInvalid()
     {
-        var command = new CreateCampaignCommand("t", "d", Guid.NewGuid(), "https://example.com", 1m, null!);
+        var command = new CreateCampaignCommand("t", "d", Guid.NewGuid(), "1qpyC0XzvTcKT6EISywvqESX3A0MwQoFDE8p-Bll4hps", 1m, null!);
 
         Assert.True(HasErrorFor(command, "PlatformIds"));
     }
@@ -139,14 +144,14 @@ public class CreateCampaignCommandValidatorTests
     public void AllInvalid_ReportsEveryProperty()
     {
         var command = new CreateCampaignCommand(
-            "", new string('a', 2001), Guid.Empty, "bad", -1m, new List<Guid>());
+            "", new string('a', 2001), Guid.Empty, "bad id!", -1m, new List<Guid>());
 
         var result = _validator.Validate(command);
 
         Assert.True(HasErrorFor(result, "Title"));
         Assert.True(HasErrorFor(result, "Description"));
         Assert.True(HasErrorFor(result, "TrackId"));
-        Assert.True(HasErrorFor(result, "Url"));
+        Assert.True(HasErrorFor(result, "SpreadsheetId"));
         Assert.True(HasErrorFor(result, "Budget"));
         Assert.True(HasErrorFor(result, "PlatformIds"));
     }

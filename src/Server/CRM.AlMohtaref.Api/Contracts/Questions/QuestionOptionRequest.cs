@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Questions;
+﻿using CRM.AlMohtaref.Application.Features.Questions.UpdateQuestion;
 
 namespace CRM.AlMohtaref.Api.Contracts.Questions;
 

@@ -1,4 +1,5 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Questions;
+﻿using CRM.AlMohtaref.Application.Features.Questions.UpdateQuestion;
+using CRM.AlMohtaref.Domain.Entities.Questions;
 using FluentValidation;
 
 namespace CRM.AlMohtaref.Application.Features.Questions;
@@ -7,8 +8,8 @@ public class UpdateQuestionCommandValidator : AbstractValidator<UpdateQuestionCo
 {
     public UpdateQuestionCommandValidator()
     {
-        RuleFor(x => x.CampaignId)
-            .NotEmpty().WithMessage("معرف الحملة مطلوب");
+        RuleFor(x => x.SheetId)
+            .NotEmpty().WithMessage("معرف sheet مطلوب");
 
         RuleFor(x => x.QuestionId)
             .NotEmpty().WithMessage("معرف السؤال مطلوب");

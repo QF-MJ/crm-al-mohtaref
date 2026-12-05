@@ -36,7 +36,7 @@ public class UpdateCampaignCommandHandler(ICampaignRepository campaignRepository
             request.Description,
             request.Status,
             request.TrackId,
-            request.Url,
+            request.SpreadsheetId,
             request.Budget
         );
 

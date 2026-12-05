@@ -46,14 +46,6 @@ namespace CRM.AlMohtaref.Api.Controllers
             return NoContent();
         }
 
-        [HttpPut("{id:Guid}/questions/{questionId:Guid}")]
-        public async Task<IActionResult> UpdateQuestion(Guid id, Guid questionId, [FromBody] UpdateQuestionRequest request, CancellationToken ct)
-        {
-            await sender.Send(request.ToCommand(id, questionId), ct);
-
-            return NoContent();
-        }
-
         [HttpPatch("{id:guid}/status")]
         public async Task<IActionResult> UpdateCampaignStatus(Guid id, [FromBody] UpdateCampaignStatusRequest request, CancellationToken ct)
         {

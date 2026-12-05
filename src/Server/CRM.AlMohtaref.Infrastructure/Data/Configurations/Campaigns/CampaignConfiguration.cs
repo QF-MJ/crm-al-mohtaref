@@ -14,7 +14,7 @@ public sealed class CampaignConfiguration : IEntityTypeConfiguration<Campaign>
 
         builder.Property(c => c.Title).IsRequired().HasMaxLength(200);
         builder.Property(c => c.Description).HasMaxLength(2000);
-        builder.Property(c => c.Url).HasMaxLength(500);
+        builder.Property(c => c.SpreadsheetId).HasMaxLength(150);
         builder.Property(c => c.Budget).HasPrecision(18, 2);
 
         builder.HasIndex(c => c.Title)

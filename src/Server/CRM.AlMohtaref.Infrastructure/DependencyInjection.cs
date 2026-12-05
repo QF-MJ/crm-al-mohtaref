@@ -45,7 +45,7 @@ public static class DependencyInjection
         services.AddScoped<ILookupRepository, LookupRepository>();
         services.AddScoped<IContactRepository, ContactRepository>();
         services.AddScoped<ICampaignRepository, CampaignRepository>();
-        services.AddScoped<IQuestionCampaignRepository, QuestionCampaignRepository>();
+        services.AddScoped<IQuestionSheetRepository, QuestionSheetRepository>();
         services.AddScoped<IQuestionConfigurationRepository, QuestionConfigurationRepository>();
         services.AddScoped<IOptionRepository, OptionRepository>();
         services.AddScoped<IOptionSetRepository, OptionSetRepository>();

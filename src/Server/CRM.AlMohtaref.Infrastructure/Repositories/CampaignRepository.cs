@@ -28,7 +28,7 @@ public class CampaignRepository(AppDbContext db)
     {
         return await db.Campaigns
             .Include(c => c.PlatformCampaigns)
-            .Include(c => c.QuestionCampaigns)
+            .Include(c => c.Sheets)
             .FirstOrDefaultAsync(u => u.Id == id, ct);
     }
 
@@ -40,7 +40,7 @@ public class CampaignRepository(AppDbContext db)
              .Select(c => new CampaignDto(c.Id
               , c.Title
               , c.Description
-              , c.Url
+              , c.SpreadsheetId
               , c.Budget
               , c.Track.Name
               , c.CreatedByUser.FullName

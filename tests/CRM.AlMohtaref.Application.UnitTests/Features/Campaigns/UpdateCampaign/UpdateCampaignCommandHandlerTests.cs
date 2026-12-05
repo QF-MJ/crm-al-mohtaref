@@ -248,7 +248,7 @@ public class UpdateCampaignCommandHandlerTests
         Assert.Equal("وصف جديد", _campaign.Description);
         Assert.Equal(CampaignStatus.InProgress, _campaign.CampaignStatus);
         Assert.Equal(trackId, _campaign.TrackId);
-        Assert.Equal("https://new.example.com/x", _campaign.Url);
+        Assert.Equal("https://new.example.com/x", _campaign.SpreadsheetId);
         Assert.Equal(777.5m, _campaign.Budget);
     }
 

@@ -11,13 +11,13 @@ public class Question
 
     public QuestionConfiguration Configuration { get; private set; }
 
-    public ICollection<QuestionCampaign> QuestionCampaigns { get; private set; }
+    public ICollection<QuestionSheet> QuestionSheets { get; private set; }
 
     private Question()
     {
         Text = string.Empty;
         Configuration = null!;
-        QuestionCampaigns = new List<QuestionCampaign>();
+        QuestionSheets = new List<QuestionSheet>();
     }
 
     public Question(string text, Guid configurationId) : this()

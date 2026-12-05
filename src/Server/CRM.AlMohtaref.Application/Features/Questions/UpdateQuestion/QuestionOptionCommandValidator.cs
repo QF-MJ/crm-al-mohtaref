@@ -1,6 +1,6 @@
 ﻿using FluentValidation;
 
-namespace CRM.AlMohtaref.Application.Features.Questions;
+namespace CRM.AlMohtaref.Application.Features.Questions.UpdateQuestion;
 
 public class QuestionOptionCommandValidator : AbstractValidator<QuestionOptionCommand>
 {
