@@ -56,6 +56,8 @@ public class AppDbContext : DbContext, IUnitOfWork
 
     public DbSet<Student> Students { get; set; }
 
+    public DbSet<CampaignLead> campaignLeads { get; set; }
+
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
     }

@@ -21,5 +21,5 @@ public record CreateTaskCommand(
     Guid? ParentTaskId,
     Guid? CampaignId,
     Guid? IssueId,
-    List<CreateSubTaskItem>? SubTasks
+    List<CreateSubTaskItemCommand>? SubTasks
 ) : IRequest<Guid>;

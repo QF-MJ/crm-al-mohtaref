@@ -31,7 +31,7 @@ public class CreateTaskCommandValidatorTests
         IssueId: type == TaskType.Issue ? Guid.NewGuid() : null,
         SubTasks: null);
 
-    private static CreateSubTaskItem Item(int students = 1) =>
+    private static CreateSubTaskItemCommand Item(int students = 1) =>
         new(Guid.NewGuid(), Enumerable.Range(0, students).Select(_ => Guid.NewGuid()).ToList());
 
     public static IEnumerable<object[]> AllCreatableTypes() =>
@@ -400,7 +400,7 @@ public class CreateTaskCommandValidatorTests
     {
         var command = Valid(TaskType.Contact) with
         {
-            SubTasks = new() { new CreateSubTaskItem(Guid.Empty, new() { Guid.NewGuid() }) }
+            SubTasks = new() { new CreateSubTaskItemCommand(Guid.Empty, new() { Guid.NewGuid() }) }
         };
 
         _validator.TestValidate(command)
@@ -413,7 +413,7 @@ public class CreateTaskCommandValidatorTests
     {
         var command = Valid(TaskType.Contact) with
         {
-            SubTasks = new() { new CreateSubTaskItem(Guid.NewGuid(), new()) }
+            SubTasks = new() { new CreateSubTaskItemCommand(Guid.NewGuid(), new()) }
         };
 
         _validator.TestValidate(command)
@@ -426,7 +426,7 @@ public class CreateTaskCommandValidatorTests
     {
         var command = Valid(TaskType.Contact) with
         {
-            SubTasks = new() { new CreateSubTaskItem(Guid.NewGuid(), null!) }
+            SubTasks = new() { new CreateSubTaskItemCommand(Guid.NewGuid(), null!) }
         };
 
         _validator.TestValidate(command).ShouldHaveValidationErrorFor("SubTasks[0].StudentIds");
@@ -439,7 +439,7 @@ public class CreateTaskCommandValidatorTests
     {
         var command = Valid(TaskType.Issue) with
         {
-            SubTasks = new() { new CreateSubTaskItem(Guid.NewGuid(), null!) }
+            SubTasks = new() { new CreateSubTaskItemCommand(Guid.NewGuid(), null!) }
         };
 
         TestValidationResult<CreateTaskCommand>? result = null;
@@ -455,7 +455,7 @@ public class CreateTaskCommandValidatorTests
     {
         var command = Valid(TaskType.Contact) with
         {
-            SubTasks = new() { new CreateSubTaskItem(Guid.NewGuid(), new() { Guid.NewGuid(), Guid.Empty }) }
+            SubTasks = new() { new CreateSubTaskItemCommand(Guid.NewGuid(), new() { Guid.NewGuid(), Guid.Empty }) }
         };
 
         _validator.TestValidate(command).ShouldHaveValidationErrorFor("SubTasks[0].StudentIds");
@@ -495,7 +495,7 @@ public class CreateTaskCommandValidatorTests
             SubTasks = new()
             {
                 Item(),
-                new CreateSubTaskItem(Guid.Empty, new() { Guid.NewGuid() })
+                new CreateSubTaskItemCommand(Guid.Empty, new() { Guid.NewGuid() })
             }
         };
 
