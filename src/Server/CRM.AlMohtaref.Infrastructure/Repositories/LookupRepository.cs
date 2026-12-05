@@ -13,21 +13,12 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
     public class LookupRepository(AppDbContext db) 
         : ILookupRepository
     {
-        public async Task<IEnumerable<LookupItemDto>> GetActiveTasksByTypeAsync(TaskType type, CancellationToken ct = default)
-        {
-            return await db.Tasks
-                .AsNoTracking()
-                .Where(t => t.TaskType == type && t.TaskStatus != TaskStatus.Completed)
-                .Select(t => new LookupItemDto(t.Id, t.Title))
-                .ToListAsync(ct);
-        }
-
-
+       
         public async Task<IEnumerable<LookupItemDto>> GetCampaignsAsync(CancellationToken ct = default)
         {
             return await db.Campaigns
                  .AsNoTracking()
-                 .Select(d => new LookupItemDto(d.Id, d.Title))
+                 .Select(d => new LookupItemDto(d.Id, null, d.Title))
                  .ToListAsync(ct);
         }
 
@@ -36,7 +27,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
             return await db.Departments
                     .AsNoTracking()
                     .Where(d => d.Id == id) 
-                    .Select(d => new LookupItemDto(d.Id, d.Name)) 
+                    .Select(d => new LookupItemDto(d.Id, d.Name, null)) 
                     .FirstOrDefaultAsync(ct);
         }
 
@@ -44,7 +35,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
         {
             return await db.Departments
                 .AsNoTracking()
-                .Select(d => new LookupItemDto(d.Id, d.Name))
+                .Select(d => new LookupItemDto(d.Id, d.Name, null))
                 .ToListAsync(ct);
         }
 
@@ -53,7 +44,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
             return await db.Issues
                  .AsNoTracking()
                  .Where(i => i.IssueStatus != IssueStatus.Closed)
-                 .Select(d => new LookupItemDto(d.Id, d.Title))
+                 .Select(d => new LookupItemDto(d.Id, null, d.Title))
                  .ToListAsync(ct);
         }
 
@@ -61,7 +52,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
         {
             return await db.Tags
                 .AsNoTracking()
-                .Select(t => new LookupItemDto(t.Id, t.Name))
+                .Select(t => new LookupItemDto(t.Id, t.Name, null))
                 .ToListAsync(ct);
         }
 
@@ -69,7 +60,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
         {
             return await db.Tracks
                 .AsNoTracking()
-               .Select(d => new LookupItemDto(d.Id, d.Name))
+               .Select(d => new LookupItemDto(d.Id, d.Name, null))
                .ToListAsync(ct);
         }
 
@@ -86,7 +77,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                     managerPermissions.Any(p => p.Department.Name == "الإدارة") ||
                     (u.Id != managerId &&
                      u.UserPermissions.Any(up => managerPermissions.Select(mp => mp.DepartmentId).Contains(up.DepartmentId))))
-                .Select(u => new LookupItemDto(u.Id, u.FullName))
+                .Select(u => new LookupItemDto(u.Id, u.FullName, null))
                 .ToListAsync(ct);
         }
 
