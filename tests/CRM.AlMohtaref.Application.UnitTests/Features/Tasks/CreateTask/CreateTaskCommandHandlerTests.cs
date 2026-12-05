@@ -24,6 +24,7 @@ public class CreateTaskCommandHandlerTests
     private readonly Mock<IUserRepository> _users = new();
     private readonly Mock<ICurrentUserService> _currentUser = new();
     private readonly Mock<IUnitOfWork> _uow = new();
+    private readonly Mock<ICampaignLeadRepository> _lead = new();
     private readonly CreateTaskCommandHandler _handler;
 
     private readonly Guid _callerId = Guid.NewGuid();
@@ -45,7 +46,7 @@ public class CreateTaskCommandHandlerTests
     {
         _handler = new CreateTaskCommandHandler(
             _tasks.Object, _campaigns.Object, _issues.Object,
-            _contacts.Object, _users.Object, _currentUser.Object, _uow.Object);
+            _contacts.Object, _users.Object, _lead.Object, _currentUser.Object, _uow.Object);
 
         _currentUser.SetupGet(c => c.UserId).Returns(_callerId);
         _currentUser.SetupGet(c => c.Permissions).Returns(_permissions);
@@ -438,7 +439,7 @@ public class CreateTaskCommandHandlerTests
 
     // ================= Sub-tasks =================
 
-    private CreateTaskCommand CmdWithSubTasks(params CreateSubTaskItem[] items)
+    private CreateTaskCommand CmdWithSubTasks(params CreateSubTaskItemCommand[] items)
     {
         GivenDepartmentManager("المبيعات");
         return Cmd(TaskType.Contact) with { SubTasks = items.ToList() };
@@ -483,9 +484,9 @@ public class CreateTaskCommandHandlerTests
         Guid s1 = Guid.NewGuid(), s2 = Guid.NewGuid(), s3 = Guid.NewGuid(), s4 = Guid.NewGuid();
 
         await _handler.Handle(CmdWithSubTasks(
-            new CreateSubTaskItem(c1, new() { s1, s2 }),
-            new CreateSubTaskItem(c1, new() { s2, s3 }),
-            new CreateSubTaskItem(c2, new() { s4 })), default);
+            new CreateSubTaskItemCommand(c1, new() { s1, s2 }),
+            new CreateSubTaskItemCommand(c1, new() { s2, s3 }),
+            new CreateSubTaskItemCommand(c2, new() { s4 })), default);
 
         Assert.NotNull(received);
         Assert.Equal(2, received!.Count);
@@ -507,7 +508,7 @@ public class CreateTaskCommandHandlerTests
                 It.IsAny<Dictionary<Guid, List<Guid>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        var command = CmdWithSubTasks(new CreateSubTaskItem(Guid.NewGuid(), new() { Guid.NewGuid() }));
+        var command = CmdWithSubTasks(new CreateSubTaskItemCommand(Guid.NewGuid(), new() { Guid.NewGuid() }));
 
         await Assert.ThrowsAsync<BadRequestException>(() => _handler.Handle(command, default));
 
@@ -518,9 +519,9 @@ public class CreateTaskCommandHandlerTests
     public async Task SubTasks_CreateOneSubTaskPerItem_AndTheParentTask()
     {
         var command = CmdWithSubTasks(
-            new CreateSubTaskItem(Guid.NewGuid(), new() { Guid.NewGuid() }),
-            new CreateSubTaskItem(Guid.NewGuid(), new() { Guid.NewGuid(), Guid.NewGuid() }),
-            new CreateSubTaskItem(Guid.NewGuid(), new() { Guid.NewGuid() }));
+            new CreateSubTaskItemCommand(Guid.NewGuid(), new() { Guid.NewGuid() }),
+            new CreateSubTaskItemCommand(Guid.NewGuid(), new() { Guid.NewGuid(), Guid.NewGuid() }),
+            new CreateSubTaskItemCommand(Guid.NewGuid(), new() { Guid.NewGuid() }));
 
         await _handler.Handle(command, default);
 
@@ -534,7 +535,7 @@ public class CreateTaskCommandHandlerTests
     {
         GivenAdministrationManager();
         var command = CmdWithSubTasks(
-            new CreateSubTaskItem(Guid.NewGuid(), new() { Guid.NewGuid() })) with
+            new CreateSubTaskItemCommand(Guid.NewGuid(), new() { Guid.NewGuid() })) with
         {
             AssignedToUserId = _otherUserId
         };
@@ -561,8 +562,8 @@ public class CreateTaskCommandHandlerTests
     {
         Guid s1 = Guid.NewGuid(), s2 = Guid.NewGuid(), s3 = Guid.NewGuid();
         var command = CmdWithSubTasks(
-            new CreateSubTaskItem(Guid.NewGuid(), new() { s1, s2 }),
-            new CreateSubTaskItem(Guid.NewGuid(), new() { s3 }));
+            new CreateSubTaskItemCommand(Guid.NewGuid(), new() { s1, s2 }),
+            new CreateSubTaskItemCommand(Guid.NewGuid(), new() { s3 }));
 
         await _handler.Handle(command, default);
 
@@ -577,8 +578,8 @@ public class CreateTaskCommandHandlerTests
     public async Task SubTasks_Success_SavesOnce()
     {
         var command = CmdWithSubTasks(
-            new CreateSubTaskItem(Guid.NewGuid(), new() { Guid.NewGuid() }),
-            new CreateSubTaskItem(Guid.NewGuid(), new() { Guid.NewGuid() }));
+            new CreateSubTaskItemCommand(Guid.NewGuid(), new() { Guid.NewGuid() }),
+            new CreateSubTaskItemCommand(Guid.NewGuid(), new() { Guid.NewGuid() }));
 
         await _handler.Handle(command, default);
 

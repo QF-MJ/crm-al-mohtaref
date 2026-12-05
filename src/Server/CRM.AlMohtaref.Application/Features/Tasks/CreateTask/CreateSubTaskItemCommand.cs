@@ -1,6 +1,6 @@
 ﻿namespace CRM.AlMohtaref.Application.Features.Tasks.CreateTask;
 
-public record CreateSubTaskItem(
+public record CreateSubTaskItemCommand(
     Guid ContactId,
     List<Guid> StudentIds
 );

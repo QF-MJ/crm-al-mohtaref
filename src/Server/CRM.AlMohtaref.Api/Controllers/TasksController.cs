@@ -2,6 +2,7 @@
 using CRM.AlMohtaref.Application.Features.Tasks.DeleteTask;
 using CRM.AlMohtaref.Application.Features.Tasks.Dtos;
 using CRM.AlMohtaref.Application.Features.Tasks.GetTask;
+using CRM.AlMohtaref.Application.Features.Tasks.GetTaskByCampaignId;
 using CRM.AlMohtaref.Application.Features.Tasks.GetTasks;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -47,6 +48,13 @@ namespace CRM.AlMohtaref.Api.Controllers
         {
             var taskId = await sender.Send(request.ToCommand(), cancellationToken);
             return CreatedAtAction(nameof(GetTask), new { taskId = taskId }, taskId);
+        }
+
+        [HttpGet("by-campaign/{campaignId:guid}")]
+        public async Task<IActionResult> GetTaskByCampaignId(Guid campaignId, CancellationToken cancellationToken)
+        {
+            var result = await sender.Send(new GetTaskByCampaignIdQuery(campaignId), cancellationToken);
+            return Ok(result);
         }
 
     }

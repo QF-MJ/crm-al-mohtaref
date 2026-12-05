@@ -1,6 +1,5 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Lookups;
 using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
-using CRM.AlMohtaref.Application.Features.Lookups.GetActiveTasks;
 using CRM.AlMohtaref.Application.Features.Lookups.GetUsers;
 using CRM.AlMohtaref.Domain.Entities.Tasks;
 using MediatR;
@@ -28,13 +27,5 @@ namespace CRM.AlMohtaref.Api.Controllers
             var result = await sender.Send(new GetUsersQuery(managerId), ct);
             return Ok(result);
         }
-
-        [HttpGet("tasks/active")]
-        public async Task<ActionResult<IEnumerable<LookupItemDto>>> GetActiveTasks([FromQuery] TaskType type, CancellationToken ct)
-        {
-            var result = await sender.Send(new GetActiveTasksQuery(type), ct);
-            return Ok(result);
-        }
-
     }
 }

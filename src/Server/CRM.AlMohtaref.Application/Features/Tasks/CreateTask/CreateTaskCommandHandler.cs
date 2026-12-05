@@ -1,5 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Tasks;
 using MediatR;
 using TaskEntity = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
@@ -7,7 +8,7 @@ using TaskEntity = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
 namespace CRM.AlMohtaref.Application.Features.Tasks.CreateTask;
 
 public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignRepository campaignRepository, IIssueRepository issueRepository,
-    IContactRepository contactRepository, IUserRepository userRepository, ICurrentUserService currentUser,
+    IContactRepository contactRepository, IUserRepository userRepository, ICampaignLeadRepository campaignLeadRepository, ICurrentUserService currentUser,
     IUnitOfWork unitOfWork) 
     : IOwnershipChecker<Guid>, IRequestHandler<CreateTaskCommand, Guid>
 {
@@ -78,6 +79,18 @@ public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignR
                 throw new BadRequestException("بعض جهات الاتصال أو الطلاب غير موجودين أو غير مرتبطين ببعضهم");
             }
 
+            var newLeadStatus = MapTaskTypeToLeadStatus(command.Type);
+            if (newLeadStatus.HasValue && command.ParentTaskId.HasValue)
+            {
+                var studentIds = contactStudentsMap.Values
+                    .SelectMany(ids => ids)
+                    .Distinct()
+                    .ToList();
+
+                await campaignLeadRepository.UpdateLeadsStatusAsync(command.ParentTaskId.Value, studentIds, newLeadStatus.Value, ct);
+            }
+
+
             foreach (var item in command.SubTasks)
             {
                 var subTask = TaskEntity.Create(
@@ -137,4 +150,13 @@ public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignR
         }
     }
 
+
+    private static LeadStatus? MapTaskTypeToLeadStatus(TaskType taskType) => taskType switch
+    {
+        TaskType.Contact => LeadStatus.Contacting,      
+        TaskType.FollowUp => LeadStatus.FollowingUp,     
+        TaskType.Confirmation => LeadStatus.Confirming,  
+        TaskType.Placement => LeadStatus.Assigning,      
+        _ => null
+    };
 }

@@ -18,5 +18,7 @@ public interface ITaskRepository :
 
     Task<bool> IsCampaignTaskAsync(Guid taskId, CancellationToken ct = default);
 
+    Task<TaskSummaryDto?> GetByCampaignIdAsync(Guid campaignId, CancellationToken ct = default);
+
     void Add(TaskEntity task);
 }

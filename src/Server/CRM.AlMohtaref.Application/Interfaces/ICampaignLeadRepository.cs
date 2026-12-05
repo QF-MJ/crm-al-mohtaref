@@ -7,4 +7,5 @@ public interface ICampaignLeadRepository :
     IExistsRepository<CampaignLead, Guid>,
     IUpdateStatusRepository<CampaignLead, Guid, LeadStatus>
 {
+    Task UpdateLeadsStatusAsync(Guid campaignTaskId, IEnumerable<Guid> studentIds, LeadStatus status, CancellationToken ct = default);
 }

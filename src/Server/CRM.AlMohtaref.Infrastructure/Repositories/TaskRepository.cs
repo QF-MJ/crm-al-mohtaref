@@ -40,7 +40,6 @@ public class TaskRepository(AppDbContext db)
             .AnyAsync(t => t.Id == taskId && t.TaskType == TaskType.Campaign, ct);
     }
 
-
     public async Task<TaskEntity?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         return await db.Tasks
@@ -335,4 +334,13 @@ public class TaskRepository(AppDbContext db)
     }
 
 
+
+    public async Task<TaskSummaryDto?> GetByCampaignIdAsync(Guid campaignId, CancellationToken ct = default)
+    {
+        return await db.Tasks
+            .AsNoTracking()
+            .Where(t => t.Campaign != null && t.Campaign.Id == campaignId)
+            .Select(t => new TaskSummaryDto(t.Id, t.Title))
+            .FirstOrDefaultAsync(ct);
+    }
 }

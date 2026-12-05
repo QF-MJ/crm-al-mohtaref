@@ -40,6 +40,6 @@ public class CreateTaskRequest
         ParentTaskId,
         CampaignId,
         IssueId,
-        SubTasks?.Select(s => new CreateSubTaskItem(s.ContactId, s.StudentIds)).ToList()
+        SubTasks?.Select(s => new CreateSubTaskItemCommand(s.ContactId, s.StudentIds)).ToList()
     );
 }

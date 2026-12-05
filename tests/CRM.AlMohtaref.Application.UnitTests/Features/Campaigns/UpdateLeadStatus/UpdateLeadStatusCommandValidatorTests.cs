@@ -70,7 +70,7 @@ public class UpdateLeadStatusCommandValidatorTests
     [Theory]
     [InlineData(0)]    
     [InlineData(-1)]
-    [InlineData(11)]   
+    [InlineData(19)]   
     [InlineData(999)]
     public void Status_OutOfRange_Fails_WithMessage(int raw)
     {
