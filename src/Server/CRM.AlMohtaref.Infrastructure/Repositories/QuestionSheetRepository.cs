@@ -10,6 +10,7 @@ public class QuestionSheetRepository(AppDbContext context) : IQuestionSheetRepos
     public Task<QuestionSheet?> GetBySheetAndQuestionAsync(Guid sheetId, Guid questionId, CancellationToken cancellationToken = default)
     {
         return context.QuestionCampaigns
+            .Include(x => x.Question)
             .Include(x => x.OptionSet)
             .FirstOrDefaultAsync(x => x.SheetId == sheetId && x.QuestionId == questionId, cancellationToken);
     }

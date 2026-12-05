@@ -9,5 +9,6 @@ public enum LookupType
     Tracks,
     Tags,
     Campaigns,
-    Platforms
+    Platforms,
+    Fields
 }

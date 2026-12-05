@@ -29,6 +29,7 @@
 	<ItemGroup>
 	  <Folder Include="Features\Campaigns\UpdateCampaignStatus\" />
 	  <Folder Include="Features\Campaigns\UpdateCampaign\" />
+	  <Folder Include="Features\Questions\UpdateQuestion\" />
 	</ItemGroup>
 
 </Project>

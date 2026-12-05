@@ -23,7 +23,8 @@ public class UpdateQuestionCommandValidator : AbstractValidator<UpdateQuestionCo
         When(x => x.Type == QuestionType.Text, () =>
         {
             RuleFor(x => x.FieldId)
-                .NotEmpty().WithMessage("معرف الحقل مطلوب للسؤال النصي");
+                .Must(id => id.HasValue && id.Value != Guid.Empty)
+                .WithMessage("معرف الحقل مطلوب للسؤال النصي");
 
             RuleFor(x => x.Options)
                 .Empty().WithMessage("السؤال النصي لا يجب أن يحتوي على خيارات");
@@ -37,6 +38,7 @@ public class UpdateQuestionCommandValidator : AbstractValidator<UpdateQuestionCo
             RuleFor(x => x.Options)
                 .Cascade(CascadeMode.Stop)
                 .NotEmpty().WithMessage("يجب إضافة خيارات لهذا النوع من الأسئلة")
+                .Must(options => options!.All(o => o is not null)).WithMessage("لا يمكن أن يحتوي الخيار على قيمة فارغة")
                 .Must(HaveUniqueTexts).WithMessage("يوجد خيار مكرر في الطلب");
 
             RuleForEach(x => x.Options)
@@ -55,7 +57,7 @@ public class UpdateQuestionCommandValidator : AbstractValidator<UpdateQuestionCo
     {
         return options is null
             || options
-                .Select(o => (o.OptionText ?? string.Empty).Trim())
+                .Select(o => (o?.OptionText ?? string.Empty).Trim())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Count() == options.Count;
     }

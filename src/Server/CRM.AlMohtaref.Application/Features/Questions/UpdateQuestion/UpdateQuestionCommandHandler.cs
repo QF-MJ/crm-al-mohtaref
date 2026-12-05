@@ -18,19 +18,23 @@ public class UpdateQuestionCommandHandler(IQuestionSheetRepository questionCampa
 
         if (link == null)
         {
-            throw new NotFoundException($"السؤال {request.QuestionId} غير مرتبط بالحملة {request.SheetId}");
+            throw new NotFoundException($"السؤال {request.QuestionId} غير مرتبط بالشيت {request.SheetId}");
         }
 
         // Resolve the matching question configuration
         var configurationId = await configurationRepository
-            .FindIdAsync(request.Type, request.Target, request.FieldId, cancellationToken)
-            ?? throw new NotFoundException($"لا توجد إعدادات مطابقة للسؤال {request.QuestionId}");
+            .FindIdAsync(request.Type, request.Target, request.FieldId, cancellationToken);
+
+        if(configurationId == null)
+        {
+            throw new NotFoundException($"لا توجد إعدادات مطابقة للسؤال {request.QuestionId}");
+        }
 
         // Prevent modifying configuration if the question is shared with other sheets
-        if (link.IsConfigurationChanged(configurationId)
+        if (link.IsConfigurationChanged(configurationId.Value)
             && await questionCampaignRepository.IsUsedByOtherSheetsAsync(request.SheetId, request.QuestionId, cancellationToken))
         {
-            throw new ConflictException($"لا يمكن تغيير إعدادات سؤال مرتبط بحملات أخرى: {request.QuestionId}");
+            throw new ConflictException($"لا يمكن تغيير إعدادات سؤال مرتبط ب sheets أخرى: {request.QuestionId}");
         }
 
         var oldOptionSet = link.OptionSet;
@@ -43,7 +47,7 @@ public class UpdateQuestionCommandHandler(IQuestionSheetRepository questionCampa
             newOptionSetId = await ResolveOptionSetIdAsync(request.Options, link, cancellationToken);
         }
 
-        link.Update(configurationId, newOptionSetId);
+        link.Update(configurationId.Value, newOptionSetId);
 
         // Clean up the previous option set if it was replaced and is no longer referenced elsewhere
         if (oldOptionSet != null && oldOptionSet.Id != newOptionSetId)
