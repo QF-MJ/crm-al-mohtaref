@@ -1,6 +1,7 @@
 import type { AppRoute } from '@/types/router'
 import { UnavailableRoute } from '@/components/common/UnavailableRoute'
 import { ContactsPage } from './pages/ContactsPage'
+import { ImportCustomersPage } from './importer/pages/ImportCustomersPage'
 
 export const clientsRoutes: AppRoute[] = [
   {
@@ -8,20 +9,15 @@ export const clientsRoutes: AppRoute[] = [
     element: <ContactsPage />,
     handle: { capability: 'contacts.view' },
   },
+  {
+    path: 'clients/import',
+    element: <ImportCustomersPage />,
+    handle: { capability: 'contacts.import' },
+  },
 ]
 
 // صفحات لم تُطلق في الباك بعد: تُسجّل في وضع التطوير فقط (انظر app/router/index.tsx)
 export const clientsPreviewRoutes: AppRoute[] = [
-  {
-    path: 'clients/import',
-    element: (
-      <UnavailableRoute
-        titleKey="contacts.importTitle"
-        descriptionKey="contacts.importUnavailable"
-      />
-    ),
-    handle: { capability: 'modules.preview' },
-  },
   {
     path: 'clients/:clientId',
     element: (

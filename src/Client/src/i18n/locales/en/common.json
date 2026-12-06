@@ -262,7 +262,124 @@
     "importUnavailable": "Importing contacts isn't available yet.",
     "profileTitle": "Contact details",
     "profileUnavailable": "Contact details aren't available yet.",
-    "leadStatusField": "Lead status"
+    "leadStatusField": "Lead status",
+    "importAction": "Import customers",
+    "import": {
+      "breadcrumb": "Clients / Import customers",
+      "title": "Import customer data",
+      "subtitle": "Upload a customer file or connect a Google Sheets file, map the columns, and review the result before importing.",
+      "backToClients": "Back to clients",
+      "cancel": "Cancel",
+      "back": "Back",
+      "nextMapping": "Next: map columns",
+      "nextReview": "Next: review",
+      "stepsLabel": "Customer import steps",
+      "steps": {
+        "source": "Choose file",
+        "mapping": "Map columns",
+        "review": "Review",
+        "done": "Imported"
+      },
+      "sourceTitle": "Customer data source",
+      "mappingTitle": "Map columns",
+      "reviewTitle": "Review import result",
+      "resultTitle": "Imported",
+      "tabs": {
+        "file": "Upload file",
+        "sheet": "Google Sheets link"
+      },
+      "file": {
+        "dropTitle": "Drag the file here or choose it from your device",
+        "formats": "Supported formats: Excel (xlsx) and CSV",
+        "hint": "Maximum file size is 10 MB.",
+        "choose": "Choose file",
+        "reading": "Analyzing file…",
+        "meta": "{{rows}} rows · {{columns}} columns",
+        "remove": "Remove",
+        "template": "Download the file template",
+        "templateHint": "The template contains the required columns in the correct order.",
+        "invalidType": "Only xlsx and csv files are supported.",
+        "tooLarge": "The file exceeds 10 MB."
+      },
+      "sheet": {
+        "label": "Google Sheets file link",
+        "placeholder": "https://docs.google.com/spreadsheets/d/…",
+        "connect": "Connect",
+        "connecting": "Connecting…",
+        "connected": "File connected",
+        "title": "File name",
+        "rowsLabel": "Rows",
+        "columnsLabel": "Columns",
+        "hint": "Share the file with the system account, or make it accessible to anyone with the link.",
+        "invalid": "Enter a valid Google Sheets link."
+      },
+      "campaign": {
+        "label": "Link customers to a campaign (optional)",
+        "none": "No campaign",
+        "hint": "Leave empty to import customers without a campaign.",
+        "campaignLookupsError": "Couldn't load campaigns. You can continue without a campaign."
+      },
+      "mapping": {
+        "description": "We matched the columns automatically. Review and correct them before continuing.",
+        "requiredNote": "Phone number and interested subject are required; you can't continue without them.",
+        "column": "File column",
+        "sample": "File sample",
+        "field": "System field",
+        "status": "Status",
+        "ignore": "Ignore this column",
+        "matched": "Matched",
+        "ignored": "Ignored",
+        "required": "Required",
+        "duplicate": "This column is mapped to two fields. Choose a different column for each field.",
+        "duplicateStatus": "Duplicate",
+        "missingRequired": "Map the two required fields before continuing.",
+        "fields": {
+          "fullName": "Full name",
+          "phone": "Phone number",
+          "interest": "Interested subject",
+          "students": "Children names",
+          "notes": "Notes"
+        }
+      },
+      "review": {
+        "description": "Review the check result before importing. Nothing is added until you press Import.",
+        "total": "Total rows",
+        "ready": "Ready to import",
+        "duplicates": "Duplicate",
+        "errors": "Has error",
+        "duplicatesTitle": "Duplicate customers ({{count}})",
+        "duplicatesHint": "The phone number already exists in the system. These rows will be skipped.",
+        "row": "Row",
+        "name": "Name",
+        "reason": "Reason",
+        "showMore": "Show {{count}} more rows",
+        "showLess": "Hide extra rows",
+        "errorsTitle": "Rows with errors ({{count}})",
+        "errorsHint": "These rows won't be imported. Fix them in the file and upload it again.",
+        "issue": "Issue",
+        "downloadErrors": "Download invalid rows",
+        "import": "Import {{count}} customers",
+        "importing": "Importing {{count}} customers…",
+        "noReady": "There are no valid rows to import. Fix the file and try again."
+      },
+      "result": {
+        "title": "{{count}} customers imported",
+        "campaign": "Linked campaign",
+        "noCampaign": "No campaign",
+        "duplicates": "Skipped duplicates",
+        "errors": "Rows not imported",
+        "downloadErrors": "Download file",
+        "filter": "Filter and distribute customers",
+        "view": "View customers",
+        "another": "Import another file",
+        "successToast": "{{count}} customers imported successfully"
+      },
+      "errors": {
+        "inspect": "Couldn't read the data source. Check the file or link and try again.",
+        "review": "Couldn't validate the rows. Try again.",
+        "import": "Couldn't complete the import. Try again."
+      }
+    }
   },
   "campaigns": {
     "breadcrumb": "Workspace / Campaigns",

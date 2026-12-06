@@ -62,3 +62,6 @@ nunit-*.xml
 secrets/
 *credentials*.json
 *credentials*
+
+# Playwright CLI artifacts
+.playwright-cli/
