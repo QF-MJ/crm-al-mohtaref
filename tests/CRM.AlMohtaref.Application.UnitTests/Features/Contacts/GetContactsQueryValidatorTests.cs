@@ -3,7 +3,7 @@ using Xunit;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Contacts;
 
-public class GetContactsQueryValidatorExtraTests
+public class GetContactsQueryValidatorTests
 {
     private readonly GetContactsQueryValidator _validator = new();
 

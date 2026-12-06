@@ -11,6 +11,9 @@ public sealed class GetContactQueryValidator : AbstractValidator<GetContactQuery
             .WithMessage("معرف الطالب مطلوب");
 
         RuleFor(x => x.Sections)
+            .Cascade(CascadeMode.Stop)
+            .NotNull()
+            .WithMessage("يجب تحديد قسم واحد على الأقل")
             .NotEmpty()
             .WithMessage("يجب تحديد قسم واحد على الأقل")
             .Must(sections => sections.Distinct().Count() == sections.Count)
