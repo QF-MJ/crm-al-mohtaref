@@ -6,6 +6,7 @@ import logo from '@/assets/brand/logo.png'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { BrandPanel } from '@/features/auth/components/BrandPanel'
+import { Mascot } from '@/features/auth/components/Mascot'
 import '@/styles/login.css'
 
 // LoginPage يمرّر حالة الدخول (idle / success / error) لتتفاعل الشخصيات معها
@@ -68,13 +69,32 @@ export function AuthLayout() {
         </header>
 
         <div className="login-form-wrap login-reveal" style={{ '--reveal-i': 1 } as CSSProperties}>
-          <Outlet context={{ setMascotStatus }} />
+          {/* الشخصيتان مخفيتان خلف البطاقة وتخرجان من الجانبين عند مرور المؤشر */}
+          <div className="login-stage" data-status={mascotStatus}>
+            <Mascot
+              kind="boy"
+              src="/login/character-left.png"
+              width={366}
+              height={477}
+              line={mascotStatus === 'success' ? ta('mascotBoySuccess') : ta('mascotBoyLine')}
+            />
+            <Mascot
+              kind="girl"
+              src="/login/character-right.png"
+              width={789}
+              height={1020}
+              line={mascotStatus === 'error' ? ta('mascotGirlError') : ta('mascotGirlLine')}
+            />
+            <div className="login-card">
+              <Outlet context={{ setMascotStatus }} />
+            </div>
+          </div>
         </div>
 
         <footer className="login-copyright">{ta('copyright')}</footer>
       </section>
 
-      <BrandPanel status={mascotStatus} />
+      <BrandPanel />
     </main>
   )
 }

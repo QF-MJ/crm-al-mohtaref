@@ -1,21 +1,187 @@
-// مشهد ثلاثي الأبعاد خفيف (إيزومتري) بألوان الهوية، مرسوم SVG بالكامل بلا صور خارجية.
-// الأجسام تطفو بحركات CSS مستقلة (login.css: .art3d__obj) وتتوقف عند تقليل الحركة.
-export function BrandArt() {
+import logo from '@/assets/brand/logo.png'
+
+// مشهد ثلاثي الأبعاد بسيط بأسلوب Fluent: بطاقة زجاجية، كرة لامعة، حلقة، وبطاقات أدوار صغيرة.
+// كله SVG. الألوان من متغيرات CSS (--art-*) فيتبدّل مع الوضع الليلي، والنصوص من i18n عبر labels.
+export interface BrandArtLabels {
+  manager: string
+  sales: string
+  marketing: string
+  employee: string
+}
+
+interface ChipProps {
+  x: number
+  y: number
+  text: string
+  color: string
+}
+
+// بطاقة دور صغيرة: نقطة ملوّنة + نص. العرض تقديري حسب طول النص (آمن للعربي واللاتيني).
+function Chip({ x, y, text, color }: ChipProps) {
+  const size = 12.5
+  const w = text.length * size * 0.62 + 40
+  const h = 26
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect x={-w / 2} y={-h / 2 + 3} width={w} height={h} rx={h / 2} fill="#0b3f45" opacity={0.12} />
+      <rect
+        x={-w / 2}
+        y={-h / 2}
+        width={w}
+        height={h}
+        rx={h / 2}
+        className="art3d__chip"
+      />
+      <circle cx={w / 2 - 14} cy={0} r={4} fill={color} />
+      <text
+        className="art3d__label"
+        x={-4}
+        y={0.5}
+        fontSize={size}
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        {text}
+      </text>
+    </g>
+  )
+}
+
+export function BrandArt({ labels }: { labels: BrandArtLabels }) {
   return (
     <svg
       className="art3d"
-      viewBox="0 0 800 800"
+      viewBox="0 0 640 520"
       preserveAspectRatio="xMidYMid meet"
       focusable="false"
       aria-hidden="true"
     >
       <defs>
-        <filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="14" />
-        </filter>
-        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#c3d8d5"/><stop offset="1" stopColor="#b4cac8"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#abbebb"/><stop offset="1" stopColor="#99aca9"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d9efec"/><stop offset="1" stopColor="#d7eeeb"/></linearGradient><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#bad7d2"/><stop offset="1" stopColor="#acc9c5"/></linearGradient><linearGradient id="g5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#a4bdb8"/><stop offset="1" stopColor="#92aba6"/></linearGradient><linearGradient id="g6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d0efe9"/><stop offset="1" stopColor="#cdeee8"/></linearGradient><linearGradient id="g7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3ea59b"/><stop offset="1" stopColor="#2e968c"/></linearGradient><linearGradient id="g8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#389188"/><stop offset="1" stopColor="#267f76"/></linearGradient><linearGradient id="g9" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#54bcb1"/><stop offset="1" stopColor="#49b8ac"/></linearGradient><linearGradient id="g10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#de9a5c"/><stop offset="1" stopColor="#d18b4c"/></linearGradient><linearGradient id="g11" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#c38752"/><stop offset="1" stopColor="#b17540"/></linearGradient><linearGradient id="g12" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f6b073"/><stop offset="1" stopColor="#f5ab6a"/></linearGradient><linearGradient id="g13" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3b6169"/><stop offset="1" stopColor="#2a5159"/></linearGradient><linearGradient id="g14" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#35565d"/><stop offset="1" stopColor="#23444b"/></linearGradient><linearGradient id="g15" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#51777f"/><stop offset="1" stopColor="#466e77"/></linearGradient><radialGradient id="g16" cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#ffeacf"/><stop offset=".55" stopColor="#ffd8a8"/><stop offset="1" stopColor="#b29776"/></radialGradient><linearGradient id="g17" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3ea59b"/><stop offset="1" stopColor="#2e968c"/></linearGradient><linearGradient id="g18" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#389188"/><stop offset="1" stopColor="#267f76"/></linearGradient><linearGradient id="g19" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#54bcb1"/><stop offset="1" stopColor="#49b8ac"/></linearGradient><linearGradient id="g20" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f7be8b"/><stop offset="1" stopColor="#c38247"/></linearGradient><linearGradient id="g21" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#61cdc1"/><stop offset=".55" stopColor="#4bc6b9"/><stop offset="1" stopColor="#368f85"/></linearGradient><linearGradient id="g22" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6fd1c7"/><stop offset="1" stopColor="#54c9bc"/></linearGradient><linearGradient id="g23" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#b6dad5"/><stop offset="1" stopColor="#a7ccc8"/></linearGradient><linearGradient id="g24" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#a0bfbb"/><stop offset="1" stopColor="#8eada9"/></linearGradient><linearGradient id="g25" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#c9f1eb"/><stop offset="1" stopColor="#c6f0ea"/></linearGradient><radialGradient id="g26" cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#f9cca4"/><stop offset=".55" stopColor="#f4a259"/><stop offset="1" stopColor="#ab713e"/></radialGradient><linearGradient id="g27" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3b6169"/><stop offset="1" stopColor="#2a5159"/></linearGradient><linearGradient id="g28" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#35565d"/><stop offset="1" stopColor="#23444b"/></linearGradient><linearGradient id="g29" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#51777f"/><stop offset="1" stopColor="#466e77"/></linearGradient>
+        <linearGradient id="art-card" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--art-card-1)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--art-card-2)' }} />
+        </linearGradient>
+        <linearGradient id="art-sheen" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="art-sphere" cx="0.32" cy="0.28" r="0.85">
+          <stop offset="0" stopColor="#b8f6ee" />
+          <stop offset="0.45" stopColor="#35b0a3" />
+          <stop offset="1" stopColor="#14625f" />
+        </radialGradient>
+        <radialGradient id="art-orb" cx="0.32" cy="0.28" r="0.85">
+          <stop offset="0" stopColor="#ffe9cf" />
+          <stop offset="0.5" stopColor="#f4a259" />
+          <stop offset="1" stopColor="#c9762b" />
+        </radialGradient>
+        <linearGradient id="art-ring" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffe0b8" />
+          <stop offset="0.5" stopColor="#f4a259" />
+          <stop offset="1" stopColor="#c9762b" />
+        </linearGradient>
+        <linearGradient id="art-bar-accent" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#4bc6b9" />
+          <stop offset="1" stopColor="#1f8b80" />
+        </linearGradient>
+        {/* بدون فلاتر blur: الظلال والتوهّج تدرّجات شعاعية، فيبقى التحريك سلساً */}
+        <radialGradient id="art-glow-grad" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" style={{ stopColor: 'var(--art-glow-c)', stopOpacity: 'var(--art-glow-o)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--art-glow-c)', stopOpacity: 0 }} />
+        </radialGradient>
+        <radialGradient id="art-shadow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#0b3f45" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#0b3f45" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="art-spec" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
       </defs>
-      <polygon points="109.0,340.0 400.0,508.0 400.0,528.8 109.0,360.8" fill="url(#g1)" stroke="#bed5d2" strokeWidth="14" strokeLinejoin="round"/><polygon points="691.0,340.0 400.0,508.0 400.0,528.8 691.0,360.8" fill="url(#g2)" stroke="#a5b9b6" strokeWidth="14" strokeLinejoin="round"/><polygon points="400.0,172.0 691.0,340.0 400.0,508.0 109.0,340.0" fill="url(#g3)" stroke="#d8eeeb" strokeWidth="14" strokeLinejoin="round"/><polygon points="400.0,216.8 483.1,264.8 420.8,300.8 337.6,252.8" fill="#0b3f45" opacity="0.2" filter="url(#sh)"/><polygon points="358.4,280.8 462.4,340.8 358.4,400.8 254.5,340.8" fill="#0b3f45" opacity="0.22" filter="url(#sh)"/><polygon points="545.5,316.8 621.7,360.8 545.5,404.8 469.3,360.8" fill="#0b3f45" opacity="0.12" filter="url(#sh)"/><polygon points="420.8,396.8 490.1,436.8 420.8,476.8 351.5,436.8" fill="#0b3f45" opacity="0.24" filter="url(#sh)"/><ellipse cx="236.8" cy="336.0" rx="46" ry="18" fill="#0b3f45" opacity=".22" filter="url(#sh)"/><ellipse cx="290.2" cy="398.0" rx="30" ry="12" fill="#0b3f45" opacity=".25" filter="url(#sh)"/><g className="art3d__obj art3d__obj--1"><polygon points="337.6,225.6 420.8,273.6 420.8,288.0 337.6,240.0" fill="url(#g4)" stroke="#b5d4cf" strokeWidth="10" strokeLinejoin="round"/><polygon points="483.1,237.6 420.8,273.6 420.8,288.0 483.1,252.0" fill="url(#g5)" stroke="#9db8b3" strokeWidth="10" strokeLinejoin="round"/><polygon points="400.0,189.6 483.1,237.6 420.8,273.6 337.6,225.6" fill="url(#g6)" stroke="#ceeee8" strokeWidth="10" strokeLinejoin="round"/><polygon points="368.1,185.6 380.6,192.8 380.6,224.8 368.1,217.6" fill="url(#g7)" stroke="#309e93" strokeWidth="6" strokeLinejoin="round"/><polygon points="393.1,185.6 380.6,192.8 380.6,224.8 393.1,217.6" fill="url(#g8)" stroke="#29897f" strokeWidth="6" strokeLinejoin="round"/><polygon points="380.6,178.4 393.1,185.6 380.6,192.8 368.1,185.6" fill="url(#g9)" stroke="#4db9ae" strokeWidth="6" strokeLinejoin="round"/><polygon points="387.5,177.6 400.0,184.8 400.0,236.0 387.5,228.8" fill="url(#g10)" stroke="#dc9250" strokeWidth="6" strokeLinejoin="round"/><polygon points="412.5,177.6 400.0,184.8 400.0,236.0 412.5,228.8" fill="url(#g11)" stroke="#be7e45" strokeWidth="6" strokeLinejoin="round"/><polygon points="400.0,170.4 412.5,177.6 400.0,184.8 387.5,177.6" fill="url(#g12)" stroke="#f5ad6d" strokeWidth="6" strokeLinejoin="round"/><polygon points="406.9,166.4 419.4,173.6 419.4,247.2 406.9,240.0" fill="url(#g13)" stroke="#2c555e" strokeWidth="6" strokeLinejoin="round"/><polygon points="431.9,166.4 419.4,173.6 419.4,247.2 431.9,240.0" fill="url(#g14)" stroke="#264951" strokeWidth="6" strokeLinejoin="round"/><polygon points="419.4,159.2 431.9,166.4 419.4,173.6 406.9,166.4" fill="url(#g15)" stroke="#4a717a" strokeWidth="6" strokeLinejoin="round"/></g><g className="art3d__obj art3d__obj--2"><ellipse cx="523.3" cy="259.2" rx="18.4" ry="18.4" fill="url(#g16)" /></g><g className="art3d__obj art3d__obj--3"><polygon points="254.5,296.0 358.4,356.0 358.4,388.0 254.5,328.0" fill="url(#g17)" stroke="#309e93" strokeWidth="12" strokeLinejoin="round"/><polygon points="462.4,296.0 358.4,356.0 358.4,388.0 462.4,328.0" fill="url(#g18)" stroke="#29897f" strokeWidth="12" strokeLinejoin="round"/><polygon points="358.4,236.0 462.4,296.0 358.4,356.0 254.5,296.0" fill="url(#g19)" stroke="#4db9ae" strokeWidth="12" strokeLinejoin="round"/><ellipse cx="358.4" cy="251.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="332.5" cy="266.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="306.5" cy="281.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="280.5" cy="296.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="384.4" cy="266.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="358.4" cy="281.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="332.5" cy="296.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="306.5" cy="311.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="410.4" cy="281.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="384.4" cy="296.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="358.4" cy="311.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="332.5" cy="326.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="436.4" cy="296.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="410.4" cy="311.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="384.4" cy="326.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/><ellipse cx="358.4" cy="341.0" rx="4.2" ry="2.5" fill="#e9fbf8" opacity=".95"/></g><g className="art3d__obj art3d__obj--4"><ellipse cx="545.5" cy="272.0" rx="57.6" ry="33.4" fill="none" stroke="url(#g20)" strokeWidth="10.4"/></g><g className="art3d__obj art3d__obj--5"><path d="M181.3,265.6 L181.3,328.0 A45.4,26.4 0 0 0 272.2,328.0 L272.2,265.6 Z" fill="url(#g21)"/><ellipse cx="226.8" cy="265.6" rx="45.4" ry="26.4" fill="url(#g22)" /><ellipse cx="226.8" cy="265.6" rx="28.2" ry="16.3" fill="#44b2a6" opacity=".35"/></g><g className="art3d__obj art3d__obj--6"><polygon points="469.3,336.8 545.5,380.8 545.5,392.0 469.3,348.0" fill="url(#g23)" stroke="#b0d7d2" strokeWidth="10" strokeLinejoin="round"/><polygon points="621.7,336.8 545.5,380.8 545.5,392.0 621.7,348.0" fill="url(#g24)" stroke="#99bab6" strokeWidth="10" strokeLinejoin="round"/><polygon points="545.5,292.8 621.7,336.8 545.5,380.8 469.3,336.8" fill="url(#g25)" stroke="#c7f0ea" strokeWidth="10" strokeLinejoin="round"/></g><g className="art3d__obj art3d__obj--7"><ellipse cx="282.2" cy="368.0" rx="27.6" ry="27.6" fill="url(#g26)" /></g><g className="art3d__obj art3d__obj--8"><polygon points="351.5,368.0 420.8,408.0 420.8,464.0 351.5,424.0" fill="url(#g27)" stroke="#2c555e" strokeWidth="12" strokeLinejoin="round"/><polygon points="490.1,368.0 420.8,408.0 420.8,464.0 490.1,424.0" fill="url(#g28)" stroke="#264951" strokeWidth="12" strokeLinejoin="round"/><polygon points="420.8,328.0 490.1,368.0 420.8,408.0 351.5,368.0" fill="url(#g29)" stroke="#4a717a" strokeWidth="12" strokeLinejoin="round"/><polyline points="401.6,367.2 414.4,376.0 441.6,356.8" fill="none" stroke="#e9fbf8" strokeWidth="7.2" strokeLinecap="round" strokeLinejoin="round"/></g>
+
+      {/* توهّج خلفي ناعم */}
+      <circle cx="320" cy="270" r="250" fill="url(#art-glow-grad)" />
+
+      {/* خطوط ربط رفيعة من البطاقة إلى الأدوار */}
+      <g className="art3d__links" fill="none" strokeWidth="1.6" strokeDasharray="2 7" strokeLinecap="round">
+        <path d="M320 112 V168" />
+        <path d="M455 340 Q500 360 505 392" />
+        <path d="M186 262 Q150 262 128 262" />
+        <path d="M320 378 V434" />
+      </g>
+
+      {/* البطاقة الزجاجية */}
+      <g className="art3d__obj art3d__obj--1">
+        <ellipse cx="324" cy="404" rx="190" ry="26" fill="url(#art-shadow)" />
+        <g transform="rotate(-3 320 270)">
+          <g className="art3d__tilt">
+          <rect
+            x="150"
+            y="165"
+            width="340"
+            height="214"
+            rx="28"
+            fill="url(#art-card)"
+            className="art3d__card"
+          />
+          <rect x="150" y="165" width="340" height="104" rx="28" fill="url(#art-sheen)" className="art3d__sheen" />
+          {/* شريط علوي: نقاط + شعار المنصة */}
+          <image href={logo} x="178" y="182" width="96" height="24.6" />
+          {/* أسطر هيكلية */}
+          <rect x="178" y="232" width="130" height="10" rx="5" className="art3d__skel" />
+          <rect x="178" y="252" width="88" height="10" rx="5" className="art3d__skel" opacity="0.6" />
+          {/* أعمدة */}
+          <rect x="332" y="300" width="22" height="50" rx="8" className="art3d__bar" />
+          <rect x="364" y="280" width="22" height="70" rx="8" className="art3d__bar" />
+          <rect x="396" y="258" width="22" height="92" rx="8" fill="url(#art-bar-accent)" />
+          <rect x="428" y="290" width="22" height="60" rx="8" className="art3d__bar" />
+          <rect x="176" y="300" width="110" height="50" rx="14" className="art3d__skel" opacity="0.55" />
+          </g>
+        </g>
+      </g>
+
+      {/* كرة لامعة */}
+      <g className="art3d__obj art3d__obj--2">
+        <ellipse cx="490" cy="262" rx="70" ry="16" fill="url(#art-shadow)" />
+        <circle cx="478" cy="178" r="56" fill="url(#art-sphere)" />
+        <ellipse cx="456" cy="152" rx="26" ry="16" fill="url(#art-spec)" transform="rotate(-35 456 152)" />
+      </g>
+
+      {/* كرة برتقالية صغيرة */}
+      <g className="art3d__obj art3d__obj--3">
+        <circle cx="172" cy="138" r="22" fill="url(#art-orb)" />
+        <ellipse cx="165" cy="130" rx="7" ry="4" fill="#fff" opacity="0.6" transform="rotate(-35 165 130)" />
+      </g>
+
+      {/* حلقة */}
+      <g className="art3d__obj art3d__obj--4">
+        <ellipse cx="206" cy="402" rx="58" ry="23" fill="none" stroke="url(#art-ring)" strokeWidth="15" />
+        <ellipse
+          cx="206"
+          cy="397"
+          rx="50"
+          ry="18"
+          fill="none"
+          stroke="#ffffff"
+          strokeOpacity="0.45"
+          strokeWidth="2.5"
+          strokeDasharray="60 200"
+        />
+      </g>
+
+      {/* الأدوار */}
+      <g className="art3d__obj art3d__obj--5">
+        <Chip x={320} y={92} text={labels.manager} color="#315e68" />
+      </g>
+      <g className="art3d__obj art3d__obj--6">
+        <Chip x={512} y={408} text={labels.sales} color="#35b0a3" />
+      </g>
+      <g className="art3d__obj art3d__obj--7">
+        <Chip x={92} y={262} text={labels.marketing} color="#f4a259" />
+      </g>
+      <g className="art3d__obj art3d__obj--8">
+        <Chip x={320} y={452} text={labels.employee} color="#7cc6e8" />
+      </g>
     </svg>
   )
 }

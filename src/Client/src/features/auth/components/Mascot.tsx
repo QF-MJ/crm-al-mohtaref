@@ -1,41 +1,23 @@
-import { useState } from 'react'
-
 interface MascotProps {
-  src: string
   kind: 'boy' | 'girl'
-  /** الجملة الظاهرة فوق الشخصية. تتبدّل عند النجاح أو الخطأ */
-  line: string
-  /** جملة بديلة تظهر عند مرور المؤشر */
-  hoverLine: string
+  src: string
   width: number
   height: number
+  /** العبارة الترحيبية التي تظهر عند خروج الشخصية */
+  line: string
 }
 
-// شخصية متحركة بعبارة ترحيبية فوقها. الحركات كلها CSS (login.css) وتحترم prefers-reduced-motion.
-export function Mascot({ src, kind, line, hoverLine, width, height }: MascotProps) {
-  const [hovered, setHovered] = useState(false)
-  const text = hovered ? hoverLine : line
-
+// شخصية «تتلصّص» من خلف بطاقة الدخول. حالتها (مخفية/ظاهرة) يتحكم بها CSS من .login-stage.
+// الصورة خلف البطاقة، والفقاعة فوقها، لذلك هما عنصران منفصلان (translate يصنع stacking context).
+export function Mascot({ kind, src, width, height, line }: MascotProps) {
   return (
-    <div
-      className={`mascot mascot--${kind}`}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      {/* key يعيد تشغيل حركة ظهور الفقاعة عند تغيّر النص */}
-      <p className="mascot__bubble" key={text}>
-        {text}
+    <>
+      <div className={`peek peek--${kind}`} aria-hidden="true">
+        <img src={src} alt="" width={width} height={height} decoding="async" draggable={false} />
+      </div>
+      <p className={`peek-bubble peek-bubble--${kind}`} aria-hidden="true">
+        {line}
       </p>
-      <img
-        src={src}
-        alt=""
-        className="mascot__img"
-        width={width}
-        height={height}
-        decoding="async"
-        draggable={false}
-      />
-      <span className="mascot__ground" aria-hidden="true" />
-    </div>
+    </>
   )
 }

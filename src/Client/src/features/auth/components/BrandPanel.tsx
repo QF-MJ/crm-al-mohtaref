@@ -1,76 +1,80 @@
-import { useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BrandArt } from './BrandArt'
-import { Mascot } from './Mascot'
 
-export type BrandPanelStatus = 'idle' | 'success' | 'error'
-
-interface BrandPanelProps {
-  status: BrandPanelStatus
-}
-
-// اللوحة الجانبية: مشهد ثلاثي الأبعاد خفيف بألوان الهوية + الشخصيتان بعبارات ترحيبية.
-// الصبي يرحّب ويقفز عند النجاح، والفتاة تنبّه وتهتز عند الخطأ.
-export function BrandPanel({ status }: BrandPanelProps) {
+// اللوحة الجانبية: عنوان المنصة + مشهد ثلاثي الأبعاد بسيط. الشخصيات انتقلت إلى بطاقة الدخول.
+export function BrandPanel() {
   const { t } = useTranslation('auth')
-  const ref = useRef<HTMLElement>(null)
-  const frame = useRef(0)
+  const panelRef = useRef<HTMLElement>(null)
+  const artRef = useRef<HTMLDivElement>(null)
+  const target = useRef({ x: 0, y: 0 })
+  const current = useRef({ x: 0, y: 0 })
+  const raf = useRef(0)
 
-  // تأثير عمق خفيف: الشخصيات والخلفية تميل مع حركة المؤشر (CSS يتجاهله عند تقليل الحركة)
+  // عمق خفيف مع حركة المؤشر: نقترب من الهدف تدريجياً (lerp) فتكون الحركة انسيابية بلا قفزات،
+  // والتحريك عبر transform على طبقة GPU مستقلة. الحلقة تتوقف حين نصل للهدف.
+  const tick = () => {
+    const art = artRef.current
+    if (!art) return
+    const c = current.current
+    const g = target.current
+    c.x += (g.x - c.x) * 0.075
+    c.y += (g.y - c.y) * 0.075
+    art.style.transform = `translate3d(${(c.x * -14).toFixed(2)}px, ${(c.y * -9).toFixed(2)}px, 0)`
+    if (Math.abs(g.x - c.x) > 0.002 || Math.abs(g.y - c.y) > 0.002) {
+      raf.current = requestAnimationFrame(tick)
+    } else {
+      raf.current = 0
+    }
+  }
+
+  const kick = () => {
+    if (!raf.current) raf.current = requestAnimationFrame(tick)
+  }
+
+  useEffect(() => () => cancelAnimationFrame(raf.current), [])
+
   const handleMove = (event: PointerEvent<HTMLElement>) => {
-    const el = ref.current
+    const el = panelRef.current
     if (!el || event.pointerType === 'touch') return
-    const { clientX, clientY } = event
-    cancelAnimationFrame(frame.current)
-    frame.current = requestAnimationFrame(() => {
-      const rect = el.getBoundingClientRect()
-      el.style.setProperty('--mx', String(((clientX - rect.left) / rect.width - 0.5) * 2))
-      el.style.setProperty('--my', String(((clientY - rect.top) / rect.height - 0.5) * 2))
-    })
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const rect = el.getBoundingClientRect()
+    target.current = {
+      x: ((event.clientX - rect.left) / rect.width - 0.5) * 2,
+      y: ((event.clientY - rect.top) / rect.height - 0.5) * 2,
+    }
+    kick()
   }
 
   const handleLeave = () => {
-    cancelAnimationFrame(frame.current)
-    ref.current?.style.setProperty('--mx', '0')
-    ref.current?.style.setProperty('--my', '0')
+    target.current = { x: 0, y: 0 }
+    kick()
   }
 
   return (
     <aside
-      ref={ref}
+      ref={panelRef}
       className="brand-panel"
-      data-status={status}
       aria-label={t('heroAriaLabel')}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
     >
-      <div className="brand-art" aria-hidden="true">
-        <BrandArt />
-      </div>
-
       <div className="brand-panel__text">
+        <span className="brand-panel__pill">{t('employeePortal')}</span>
         <h2 className="brand-panel__title">
           {t('heroTitleLine1')} <span className="brand-panel__accent">{t('heroTitleAccent')}</span>
         </h2>
         <p className="brand-panel__desc">{t('heroDescription')}</p>
       </div>
 
-      <div className="brand-panel__stage" aria-hidden="true">
-        <Mascot
-          kind="boy"
-          src="/login/character-left.png"
-          width={366}
-          height={477}
-          line={status === 'success' ? t('mascotBoySuccess') : t('mascotBoyLine')}
-          hoverLine={t('mascotBoyLineAlt')}
-        />
-        <Mascot
-          kind="girl"
-          src="/login/character-right.png"
-          width={789}
-          height={1020}
-          line={status === 'error' ? t('mascotGirlError') : t('mascotGirlLine')}
-          hoverLine={t('mascotGirlLineAlt')}
+      <div ref={artRef} className="brand-art" aria-hidden="true">
+        <BrandArt
+          labels={{
+            manager: t('orgManager'),
+            sales: t('orgSales'),
+            marketing: t('orgMarketing'),
+            employee: t('orgEmployee'),
+          }}
         />
       </div>
     </aside>
