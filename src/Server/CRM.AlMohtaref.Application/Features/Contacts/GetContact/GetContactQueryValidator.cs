@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 
 namespace CRM.AlMohtaref.Application.Features.Contacts;
 
@@ -6,8 +6,18 @@ public sealed class GetContactQueryValidator : AbstractValidator<GetContactQuery
 {
     public GetContactQueryValidator()
     {
-        RuleFor(x => x.Id)
+        RuleFor(x => x.StudentId)
             .NotEmpty()
-            .WithMessage("معرف جهة التواصل غير صالح");
+            .WithMessage("معرف الطالب مطلوب");
+
+        RuleFor(x => x.Sections)
+            .NotEmpty()
+            .WithMessage("يجب تحديد قسم واحد على الأقل")
+            .Must(sections => sections.Distinct().Count() == sections.Count)
+            .WithMessage("لا يمكن تكرار نفس القسم في الطلب");
+
+        RuleForEach(x => x.Sections)
+            .IsInEnum()
+            .WithMessage("القسم المحدد غير صالح");
     }
 }

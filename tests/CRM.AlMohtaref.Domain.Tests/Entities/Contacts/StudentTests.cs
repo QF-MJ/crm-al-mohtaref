@@ -1,3 +1,4 @@
+﻿using CRM.AlMohtaref.Domain.Entities.Academy;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
 using Xunit;
 

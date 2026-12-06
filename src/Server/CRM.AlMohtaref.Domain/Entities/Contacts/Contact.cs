@@ -1,4 +1,6 @@
-﻿namespace CRM.AlMohtaref.Domain.Entities.Contacts;
+﻿using CRM.AlMohtaref.Domain.Entities.Academy;
+
+namespace CRM.AlMohtaref.Domain.Entities.Contacts;
 
 public class Contact : Person
 {

@@ -1,4 +1,6 @@
-﻿namespace CRM.AlMohtaref.Domain.Entities.Campaigns;
+﻿using CRM.AlMohtaref.Domain.Entities.Campaigns;
+
+namespace CRM.AlMohtaref.Domain.Entities.Academy;
 
 public class Track
 {
@@ -8,10 +10,14 @@ public class Track
 
     public ICollection<Campaign> Campaigns { get; private set; }
 
+    public ICollection<Course> Courses { get; private set; }
+
+
     private Track()
     {
         Name = string.Empty;
         Campaigns = new List<Campaign>();
+        Courses = new List<Course>();
     }
 
     public Track(string name) : this()

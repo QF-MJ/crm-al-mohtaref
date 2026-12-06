@@ -1,6 +1,7 @@
 ﻿using Azure.Core;
 using CRM.AlMohtaref.Api.Contracts.Contacts;
 using CRM.AlMohtaref.Application.Features.Contacts;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
 using CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -21,10 +22,11 @@ namespace CRM.AlMohtaref.Api.Controllers
             return await sender.Send(request.ToQuery(), ct);
         }
 
-        [HttpGet("{id:Guid}")]
-        public async Task<ActionResult<ContactDetailDto>> GetContact(Guid id, CancellationToken ct)
+        [HttpGet("by-student/{studentId:guid}")]
+        public async Task<ActionResult<ContactDetailDto>> GetContact([FromRoute] Guid studentId, [FromQuery] GetContactRequest request, CancellationToken ct)
         {
-            return Ok(await sender.Send(new GetContactQuery(id), ct));
+            return Ok(await sender.Send(request.ToQuery(studentId), ct));
         }
+
     }
 }

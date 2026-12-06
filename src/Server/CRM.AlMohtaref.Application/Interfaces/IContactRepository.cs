@@ -1,12 +1,12 @@
 ﻿using CRM.AlMohtaref.Application.Features.Contacts;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
 using CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
 
-namespace CRM.AlMohtaref.Application.Interfaces
-{
-    public interface IContactRepository
-    {
-        Task<ContactsPageDto> SearchAsync(GetContactsQuery query, CancellationToken ct);
+namespace CRM.AlMohtaref.Application.Interfaces;
 
-        Task<ContactDetailDto?> GetDetailAsync(Guid id, CancellationToken ct);
-    }
+public interface IContactRepository
+{
+    Task<ContactsPageDto> SearchAsync(GetContactsQuery query, CancellationToken ct);
+
+    Task<ContactDetailDto?> GetDetailAsync(GetContactQuery query, CancellationToken ct);
 }

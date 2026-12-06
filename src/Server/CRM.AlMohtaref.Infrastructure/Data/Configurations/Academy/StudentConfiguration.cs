@@ -1,8 +1,8 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Contacts;
+﻿using CRM.AlMohtaref.Domain.Entities.Academy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace CRM.AlMohtaref.Infrastructure.Data.Configurations.Contacts;
+namespace CRM.AlMohtaref.Infrastructure.Data.Configurations.Academy;
 
 public sealed class StudentConfiguration : PersonConfiguration<Student>
 {
