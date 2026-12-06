@@ -9,4 +9,7 @@ public interface IContactRepository
     Task<ContactsPageDto> SearchAsync(GetContactsQuery query, CancellationToken ct);
 
     Task<ContactDetailDto?> GetDetailAsync(GetContactQuery query, CancellationToken ct);
+
+    Task<bool> ExistsAsync(Guid id, CancellationToken ct);
+
 }

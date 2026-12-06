@@ -2,5 +2,5 @@
 
 public record ContactStudentItemDto(
     Guid Id,
-    string FullName
+    string Name
 );

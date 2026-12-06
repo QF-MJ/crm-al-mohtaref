@@ -7,7 +7,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using CRM.AlMohtaref.Infrastructure.ExternalServices;
 
 namespace CRM.AlMohtaref.Infrastructure;
 
@@ -46,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IQuestionConfigurationRepository, QuestionConfigurationRepository>();
         services.AddScoped<IOptionRepository, OptionRepository>();
         services.AddScoped<IOptionSetRepository, OptionSetRepository>();
+        services.AddScoped<INoteRepository, NoteRepository>();
 
         return services;
     }

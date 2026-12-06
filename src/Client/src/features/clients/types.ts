@@ -33,6 +33,11 @@ export interface ContactFilters {
   phoneNumber?: string
 }
 
+/** جسم POST /api/contacts/{contactId}/notes */
+export interface CreateNoteInput {
+  text: string
+}
+
 /** أقسام الملف الموحد. العنوان يترجم في الواجهة من contacts.profile.sections.<key> */
 export type ProfileSectionKey =
   | 'opportunities'
@@ -64,7 +69,7 @@ export interface ContactProfileStudent {
   sections: ContactProfileSection[]
 }
 
-/** GET /api/contacts/{id} — جهة التواصل هي نقطة التجميع، وكل طالب يحمل أقسامه منفصلة */
+/** GET /api/contacts/{id} — الملف الموحد لجهة التواصل والطلاب المرتبطين بها */
 export interface ContactProfile {
   id: string
   name: string

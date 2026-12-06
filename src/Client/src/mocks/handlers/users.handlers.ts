@@ -2,9 +2,9 @@ import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
 import type {
   Contact,
+  ContactsPage,
   ContactProfile,
   ContactProfileSection,
-  ContactsPage,
 } from '@/features/clients'
 import type { LookupsResponse } from '@/features/lookups'
 import type {
@@ -411,5 +411,31 @@ export const contactsHandlers = [
       })),
     }
     return HttpResponse.json(body)
+  }),
+
+  // يعكس عقد الباك: POST /api/contacts/{contactId}/notes بجسم { text } ويرجع Guid
+  http.post(`${env.apiUrl}/contacts/:contactId/notes`, async ({ params, request }) => {
+    await delay(200)
+    const contactId = String(params.contactId ?? '')
+    const body = (await request.json().catch(() => null)) as { text?: unknown } | null
+    const text = typeof body?.text === 'string' ? body.text.trim() : ''
+
+    if (!contacts.some((contact) => contact.id === contactId)) {
+      return HttpResponse.json(
+        { status: 404, message: 'العميل غير موجود.' },
+        { status: 404 },
+      )
+    }
+    if (!text) {
+      return HttpResponse.json({ status: 400, message: 'نص الملاحظة مطلوب.' }, { status: 400 })
+    }
+    if (text.length > 2000) {
+      return HttpResponse.json(
+        { status: 400, message: 'نص الملاحظة يجب ألا يتجاوز 2000 حرف.' },
+        { status: 400 },
+      )
+    }
+
+    return HttpResponse.json(crypto.randomUUID())
   }),
 ]

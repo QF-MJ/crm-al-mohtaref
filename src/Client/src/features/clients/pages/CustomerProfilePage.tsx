@@ -1,10 +1,12 @@
 import type { KeyboardEvent } from 'react'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, ArrowRight, ChevronLeft, Info, LockKeyhole } from 'lucide-react'
-import { toApiError } from '@/api/errors'
+import { toast } from 'sonner'
+import { AlertTriangle, ArrowRight, ChevronLeft, Info, LockKeyhole, StickyNote } from 'lucide-react'
+import { describeApiError, toApiError } from '@/api/errors'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/common/ErrorState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { paths } from '@/app/router/paths'
@@ -15,6 +17,9 @@ import type {
   ProfileSectionState,
 } from '../types'
 import { useContactProfile } from '../api/contacts.profile.queries'
+import { useCreateNote } from '../api/contacts.queries'
+import { NoteForm } from '../components/NoteForm'
+import type { NoteFormValues } from '../schemas/note.schema'
 
 const SECTION_ORDER = [
   'opportunities',
@@ -33,12 +38,56 @@ const STATE_VARIANT: Record<ProfileSectionState, BadgeVariant> = {
 export function CustomerProfilePage() {
   const { t } = useTranslation()
   const { clientId } = useParams<{ clientId: string }>()
+  const [searchParams, setSearchParams] = useSearchParams()
   const profileQuery = useContactProfile(clientId)
+  const createNoteMutation = useCreateNote()
   const [selectedStudentId, setSelectedStudentId] = useState<string>()
+  // القادم من زر «إضافة ملاحظة» في الجدول يصل بـ ?note=1 فيفتح النموذج مباشرة
+  const [noteOpen, setNoteOpen] = useState(() => searchParams.get('note') === '1')
+  const [noteError, setNoteError] = useState('')
+
+  const closeNoteForm = () => {
+    setNoteOpen(false)
+    setNoteError('')
+    if (searchParams.has('note')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('note')
+      setSearchParams(next, { replace: true })
+    }
+  }
+
+  const submitNote = (values: NoteFormValues) => {
+    if (!clientId) return
+    setNoteError('')
+    createNoteMutation.mutate(
+      { contactId: clientId, input: values },
+      {
+        onSuccess: () => {
+          toast.success(t('contacts.noteCreateSuccess'))
+          closeNoteForm()
+        },
+        onError: (error) => {
+          setNoteError(describeApiError(error, t))
+          toast.error(t('contacts.noteCreateFailed'))
+        },
+      },
+    )
+  }
 
   const header = (
     <PageHeader
-      breadcrumb={t('contacts.profile.breadcrumb')}
+      breadcrumb={
+        <>
+          <Link
+            to={paths.clients}
+            className="hover:text-primary hover:underline"
+          >
+            {t('contacts.profile.breadcrumbClients')}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{t('contacts.profile.breadcrumbCurrent')}</span>
+        </>
+      }
       title={t('contacts.profile.title')}
       description={t('contacts.profile.subtitle')}
       actions={<Badge variant="info">{t('contacts.profile.readOnly')}</Badge>}
@@ -131,6 +180,42 @@ export function CustomerProfilePage() {
       {header}
 
       <IdentityCard profile={profile} />
+
+      <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-slate-900">
+              {t('contacts.profile.noteTitle')}
+            </h2>
+            <p className="mt-1 text-xs leading-6 text-slate-500">
+              {t('contacts.profile.noteHint')}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => (noteOpen ? closeNoteForm() : setNoteOpen(true))}
+            aria-expanded={noteOpen}
+            aria-controls={noteOpen ? 'customer-note-form' : undefined}
+            className="text-teal-800 hover:bg-teal-50"
+          >
+            <StickyNote aria-hidden="true" />
+            {noteOpen ? t('contacts.hideNote') : t('contacts.addNote')}
+          </Button>
+        </div>
+        {noteOpen && (
+          <div id="customer-note-form" className="mt-4">
+            <NoteForm
+              contactName={profile.name}
+              isPending={createNoteMutation.isPending}
+              errorMessage={noteError}
+              onSubmit={submitNote}
+              onCancel={closeNoteForm}
+            />
+          </div>
+        )}
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-[212px_minmax(0,1fr)]">
         <SectionNav sectionsByKey={sectionsByKey} />
@@ -276,10 +361,16 @@ function IdentityCard({ profile }: { profile: ContactProfile }) {
         </div>
       </div>
       <dl className="mt-4 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-        <DetailItem label={t('contacts.profile.phone')} value={profile.phoneNumber} ltr />
-        <DetailItem label={t('contacts.profile.email')} value={profile.email} ltr />
-        <DetailItem label={t('contacts.profile.city')} value={profile.city} />
-        <DetailItem label={t('contacts.profile.lastUpdated')} value={profile.updatedAt} ltr />
+        {profile.phoneNumber && (
+          <DetailItem label={t('contacts.profile.phone')} value={profile.phoneNumber} ltr />
+        )}
+        {profile.email && (
+          <DetailItem label={t('contacts.profile.email')} value={profile.email} ltr />
+        )}
+        {profile.city && <DetailItem label={t('contacts.profile.city')} value={profile.city} />}
+        {profile.updatedAt && (
+          <DetailItem label={t('contacts.profile.lastUpdated')} value={profile.updatedAt} ltr />
+        )}
       </dl>
     </section>
   )
@@ -353,7 +444,7 @@ function ProfileSectionCard({
       open
     >
       <summary className="flex cursor-pointer items-center gap-2 bg-slate-50 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
-        <ChevronLeft aria-hidden="true" className="size-4 text-slate-400" />
+        <ChevronLeft aria-hidden="true" className="size-4 text-slate-500" />
         <h3 className="m-0 text-sm font-semibold text-slate-900">
           {t(`contacts.profile.sections.${sectionKey}`)}
         </h3>
@@ -380,7 +471,7 @@ function ProfileSectionCard({
                 className="grid gap-1 py-2 text-xs sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-3"
               >
                 {row.date && (
-                  <span dir="ltr" className="whitespace-nowrap text-slate-400">
+                  <span dir="ltr" className="whitespace-nowrap text-slate-500">
                     {row.date}
                   </span>
                 )}

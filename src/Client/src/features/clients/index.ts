@@ -4,6 +4,7 @@ export type {
   ContactsPage,
   ContactStudent,
   ContactFilters,
+  CreateNoteInput,
   ContactProfile,
   ContactProfileStudent,
   ContactProfileSection,

@@ -85,14 +85,17 @@
   }
 }
 
-/* الحركة تُستخدم للردّ على فعل المستخدم فقط؛ نحترم تفضيل تقليلها */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+/* حركة خفيفة لعناصر التنقل الجانبي عند hover — اتجاهها يتبع لغة الواجهة */
+.nav-shift {
+  transition:
+    translate 200ms ease-out,
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+[dir='rtl'] .nav-shift:hover {
+  translate: -0.25rem 0;
+}
+[dir='ltr'] .nav-shift:hover {
+  translate: 0.25rem 0;
 }
