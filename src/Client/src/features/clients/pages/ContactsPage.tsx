@@ -99,8 +99,8 @@ export function ContactsPage() {
 
   const clearSelection = () => setSelected(new Set())
 
-  const openNoteFor = (contactId: string) => {
-    void navigate({ pathname: paths.client(contactId), search: '?note=1' })
+  const openNoteFor = (studentId: string) => {
+    void navigate({ pathname: paths.studentProfile(studentId), search: '?note=1' })
   }
 
   const trackOptions: SelectOption[] = [
@@ -474,7 +474,11 @@ export function ContactsPage() {
                       contact={contact}
                       selected={selected.has(contact.id)}
                       onToggle={() => toggleOne(contact.id)}
-                      onOpenNote={() => openNoteFor(contact.id)}
+                      onOpenNote={
+                        contact.students[0]
+                          ? () => openNoteFor(contact.students[0].id)
+                          : undefined
+                      }
                     />
                   ))}
                 </tbody>
@@ -511,10 +515,11 @@ function ContactRow({
   contact: Contact
   selected: boolean
   onToggle: () => void
-  onOpenNote: () => void
+  onOpenNote?: () => void
 }) {
   const { t } = useTranslation()
   const displayName = contact.name?.trim() || t('contacts.unnamedContact')
+  const firstStudent = contact.students[0]
   const rowClassName = `align-top transition-colors ${
     selected ? 'bg-teal-50/60' : 'hover:bg-teal-50/40'
   }`
@@ -531,13 +536,19 @@ function ContactRow({
         />
       </td>
       <td className="px-4 py-3">
-        <Link
-          to={paths.client(contact.id)}
-          dir="auto"
-          className="font-medium text-slate-800 hover:text-primary hover:underline"
-        >
-          {displayName}
-        </Link>
+        {firstStudent ? (
+          <Link
+            to={paths.studentProfile(firstStudent.id)}
+            dir="auto"
+            className="font-medium text-slate-800 hover:text-primary hover:underline"
+          >
+            {displayName}
+          </Link>
+        ) : (
+          <span dir="auto" className="font-medium text-slate-800">
+            {displayName}
+          </span>
+        )}
         <p className="mt-1 text-xs text-slate-400">{t('contacts.parentAccount')}</p>
       </td>
       <td className="px-4 py-2.5">
@@ -546,12 +557,15 @@ function ContactRow({
         ) : (
           <ul className="flex flex-wrap gap-1.5">
             {contact.students.map((student) => (
-              <li
-                key={student.id}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700"
-                dir="auto"
-              >
-                {student.name?.trim() || '—'}
+              <li key={student.id}>
+                <Link
+                  to={paths.studentProfile(student.id)}
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 transition-colors hover:border-primary/40 hover:bg-teal-50/60 hover:text-teal-900"
+                  dir="auto"
+                  title={t('contacts.profile.openProfile')}
+                >
+                  {student.name?.trim() || '—'}
+                </Link>
               </li>
             ))}
           </ul>
@@ -568,6 +582,8 @@ function ContactRow({
           variant="outline"
           size="sm"
           onClick={onOpenNote}
+          disabled={!onOpenNote}
+          title={onOpenNote ? undefined : t('contacts.profile.noteNeedsStudent')}
           className="text-teal-800 hover:bg-teal-50"
         >
           <StickyNote aria-hidden="true" />

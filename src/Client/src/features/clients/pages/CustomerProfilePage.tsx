@@ -1,9 +1,17 @@
-import type { KeyboardEvent } from 'react'
-import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useMemo, useState, type KeyboardEvent } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { toast } from 'sonner'
-import { AlertTriangle, ArrowRight, ChevronLeft, Info, LockKeyhole, StickyNote } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronLeft,
+  Info,
+  LockKeyhole,
+  StickyNote,
+} from 'lucide-react'
 import { describeApiError, toApiError } from '@/api/errors'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,19 +23,14 @@ import type {
   ContactProfileSection,
   ProfileSectionKey,
   ProfileSectionState,
+  UnifiedProfile,
 } from '../types'
 import { useContactProfile } from '../api/contacts.profile.queries'
 import { useCreateNote } from '../api/contacts.queries'
 import { NoteForm } from '../components/NoteForm'
 import type { NoteFormValues } from '../schemas/note.schema'
 
-const SECTION_ORDER = [
-  'opportunities',
-  'communications',
-  'subscriptions',
-  'guidance',
-  'support',
-] as const
+const SECTION_ORDER = ['campaigns', 'enrollments', 'notes', 'tags'] as const
 
 const STATE_VARIANT: Record<ProfileSectionState, BadgeVariant> = {
   loaded: 'success',
@@ -35,13 +38,121 @@ const STATE_VARIANT: Record<ProfileSectionState, BadgeVariant> = {
   unavailable: 'danger',
 }
 
+const amountFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+
+// يحوّل عقد الباك الجديد (contact + student لكل طالب) إلى نموذج العرض القديم
+// حتى تبقى نفس واجهة «سجل الأقسام» وتُغذّى ببيانات حقيقية.
+function buildProfileView(profile: UnifiedProfile, t: TFunction): ContactProfile {
+  const contact = profile.contact
+  const student = profile.student
+  const contactInfo = contact?.mainInfo
+  const studentInfo = student?.mainInfo
+
+  const siblings = contact?.students?.length
+    ? contact.students
+    : studentInfo
+      ? [{ id: studentInfo.id, name: studentInfo.fullName }]
+      : []
+
+  const sections = buildSections(profile, t)
+
+  return {
+    id: contactInfo?.id ?? '',
+    name: contactInfo?.fullName ?? '',
+    phoneNumber: contactInfo?.phoneNumber,
+    createdByUserName: contactInfo?.createdByUserName,
+    tags: contact?.tags ?? [],
+    students: siblings.map((item) => ({
+      id: item.id,
+      name: item.name,
+      sections: item.id === studentInfo?.id ? sections : [],
+    })),
+  }
+}
+
+function buildSections(profile: UnifiedProfile, t: TFunction): ContactProfileSection[] {
+  const contact = profile.contact
+  const student = profile.student
+
+  const leads = student?.campaignLeads
+  const enrollments = student?.enrollments
+  const notes = contact?.notes
+  const contactTags = contact?.tags
+  const studentTags = student?.tags
+
+  const leadRows = (leads ?? []).map((lead) => ({
+    title: lead.campaignTitle,
+    meta: lead.leadStatus,
+  }))
+
+  const enrollmentRows = (enrollments ?? []).map((enrollment) => {
+    const payments = enrollment.payments ?? []
+    const total =
+      enrollment.totalPayment ?? payments.reduce((sum, payment) => sum + payment.amount, 0)
+    return {
+      title: enrollment.courseName,
+      description: payments.length
+        ? payments
+            .map((payment) => `${amountFormatter.format(payment.amount)} ${t('contacts.profile.currency')}`)
+            .join(' · ')
+        : t('contacts.profile.noPayments'),
+      meta: `${amountFormatter.format(total)} ${t('contacts.profile.currency')}`,
+    }
+  })
+
+  const noteRows = (notes ?? []).map((note) => ({
+    title: note.text,
+    description: note.createdByUserName
+      ? t('contacts.profile.addedBy', { name: note.createdByUserName })
+      : undefined,
+  }))
+
+  const tagRows = [
+    ...(contactTags ?? []).map((tag) => ({
+      title: tag.name,
+      meta: t('contacts.profile.contactTag'),
+    })),
+    ...(studentTags ?? []).map((tag) => ({
+      title: tag.name,
+      meta: t('contacts.profile.studentTag'),
+    })),
+  ]
+
+  return [
+    toSection('campaigns', leads, leadRows),
+    toSection('enrollments', enrollments, enrollmentRows),
+    toSection('notes', notes, noteRows),
+    toSection(
+      'tags',
+      contactTags === undefined && studentTags === undefined ? undefined : tagRows,
+      tagRows,
+    ),
+  ]
+}
+
+function toSection(
+  key: ProfileSectionKey,
+  source: unknown[] | undefined,
+  rows: ContactProfileSection['rows'],
+): ContactProfileSection {
+  return {
+    key,
+    state: source === undefined ? 'unavailable' : rows.length > 0 ? 'loaded' : 'empty',
+    rows,
+  }
+}
+
 export function CustomerProfilePage() {
   const { t } = useTranslation()
-  const { clientId } = useParams<{ clientId: string }>()
+  const navigate = useNavigate()
+  const { studentId } = useParams<{ studentId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
-  const profileQuery = useContactProfile(clientId)
+  const profileQuery = useContactProfile(studentId)
+  const profile = useMemo(
+    () => (profileQuery.data ? buildProfileView(profileQuery.data, t) : undefined),
+    [profileQuery.data, t],
+  )
   const createNoteMutation = useCreateNote()
-  const [selectedStudentId, setSelectedStudentId] = useState<string>()
   // القادم من زر «إضافة ملاحظة» في الجدول يصل بـ ?note=1 فيفتح النموذج مباشرة
   const [noteOpen, setNoteOpen] = useState(() => searchParams.get('note') === '1')
   const [noteError, setNoteError] = useState('')
@@ -57,10 +168,10 @@ export function CustomerProfilePage() {
   }
 
   const submitNote = (values: NoteFormValues) => {
-    if (!clientId) return
+    if (!profile?.id) return
     setNoteError('')
     createNoteMutation.mutate(
-      { contactId: clientId, input: values },
+      { contactId: profile.id, input: values },
       {
         onSuccess: () => {
           toast.success(t('contacts.noteCreateSuccess'))
@@ -78,10 +189,7 @@ export function CustomerProfilePage() {
     <PageHeader
       breadcrumb={
         <>
-          <Link
-            to={paths.clients}
-            className="hover:text-primary hover:underline"
-          >
+          <Link to={paths.clients} className="hover:text-primary hover:underline">
             {t('contacts.profile.breadcrumbClients')}
           </Link>
           <span aria-hidden="true">/</span>
@@ -94,7 +202,7 @@ export function CustomerProfilePage() {
     />
   )
 
-  if (!clientId) {
+  if (!studentId) {
     return (
       <section className="space-y-5">
         {header}
@@ -117,7 +225,7 @@ export function CustomerProfilePage() {
     )
   }
 
-  if (profileQuery.isError || !profileQuery.data) {
+  if (profileQuery.isError || !profile) {
     const status = toApiError(profileQuery.error).status
     return (
       <section className="space-y-5">
@@ -154,9 +262,8 @@ export function CustomerProfilePage() {
     )
   }
 
-  const profile = profileQuery.data
   const students = profile.students
-  const activeStudent = students.find((student) => student.id === selectedStudentId) ?? students[0]
+  const activeStudent = students.find((student) => student.id === studentId) ?? students[0]
   const sectionsByKey = new Map(
     activeStudent?.sections.map((section) => [section.key, section]) ?? [],
   )
@@ -170,9 +277,7 @@ export function CustomerProfilePage() {
     if (event.key === 'End') nextIndex = students.length - 1
     if (nextIndex === undefined) return
     event.preventDefault()
-    const nextStudent = students[nextIndex]
-    setSelectedStudentId(nextStudent.id)
-    document.getElementById(`contact-student-tab-${nextStudent.id}`)?.focus()
+    navigate(paths.studentProfile(students[nextIndex].id))
   }
 
   return (
@@ -250,6 +355,9 @@ export function CustomerProfilePage() {
                 <div className="space-y-1.5" role="tablist" aria-label={t('contacts.profile.students')}>
                   {students.map((student, index) => {
                     const selected = activeStudent?.id === student.id
+                    const loadedSections = student.sections.filter(
+                      (section) => section.state === 'loaded',
+                    ).length
                     return (
                       <button
                         key={student.id}
@@ -259,7 +367,7 @@ export function CustomerProfilePage() {
                         aria-selected={selected}
                         aria-controls="contact-profile-panels"
                         tabIndex={selected ? 0 : -1}
-                        onClick={() => setSelectedStudentId(student.id)}
+                        onClick={() => navigate(paths.studentProfile(student.id))}
                         onKeyDown={(event) => handleTabKeyDown(event, index)}
                         className={`relative flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-start transition-colors ${
                           selected
@@ -287,9 +395,16 @@ export function CustomerProfilePage() {
                             </span>
                           )}
                         </span>
-                        <Badge variant={selected ? 'info' : 'neutral'}>
-                          {t('contacts.profile.recordCount', { count: student.sections.length })}
-                        </Badge>
+                        {selected ? (
+                          <Badge variant="info">
+                            {t('contacts.profile.recordCount', { count: loadedSections })}
+                          </Badge>
+                        ) : (
+                          <ArrowUpRight
+                            aria-hidden="true"
+                            className="size-4 shrink-0 text-slate-400"
+                          />
+                        )}
                       </button>
                     )
                   })}
@@ -356,20 +471,23 @@ function IdentityCard({ profile }: { profile: ContactProfile }) {
             {t('contacts.profile.contactHint')}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Badge variant="info">{t('contacts.profile.studentsCount', { count: profile.students.length })}</Badge>
+            <Badge variant="info">
+              {t('contacts.profile.studentsCount', { count: profile.students.length })}
+            </Badge>
+            {profile.tags.map((tag) => (
+              <Badge key={tag.id} variant="neutral">
+                {tag.name}
+              </Badge>
+            ))}
           </div>
         </div>
       </div>
-      <dl className="mt-4 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="mt-4 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
         {profile.phoneNumber && (
           <DetailItem label={t('contacts.profile.phone')} value={profile.phoneNumber} ltr />
         )}
-        {profile.email && (
-          <DetailItem label={t('contacts.profile.email')} value={profile.email} ltr />
-        )}
-        {profile.city && <DetailItem label={t('contacts.profile.city')} value={profile.city} />}
-        {profile.updatedAt && (
-          <DetailItem label={t('contacts.profile.lastUpdated')} value={profile.updatedAt} ltr />
+        {profile.createdByUserName && (
+          <DetailItem label={t('contacts.profile.createdBy')} value={profile.createdByUserName} />
         )}
       </dl>
     </section>

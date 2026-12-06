@@ -3,8 +3,8 @@ import { env } from '@/lib/env'
 import type {
   Contact,
   ContactsPage,
-  ContactProfile,
-  ContactProfileSection,
+  ContactNote,
+  UnifiedProfile,
 } from '@/features/clients'
 import type { LookupsResponse } from '@/features/lookups'
 import type {
@@ -325,51 +325,107 @@ export const usersHandlers = [
   }),
 ]
 
-// أقسام الملف الموحد: كل طالب يحمل نسخة مستقلة من الأقسام، وحالة قسم لا تمنع باقي الأقسام.
-function createProfileSections(studentIndex: number): ContactProfileSection[] {
-  const campaignTitle = studentIndex === 0 ? 'حملة العودة للمدرسة' : 'حملة الصيف'
-  return [
+// الملف الموحد: نقطة الدخول أصبحت بالطالب، والرد { contact, student } بأقسام اختيارية.
+// الموك يبني نفس شكل عقد الباك ولا يفرض صلاحيات الأقسام.
+const contactNotes = new Map<string, ContactNote[]>()
+
+function seededContactNotes(contactId: string, contactName: string): ContactNote[] {
+  const existing = contactNotes.get(contactId)
+  if (existing) return existing
+  const notes: ContactNote[] = [
     {
-      key: 'opportunities',
-      state: 'loaded',
-      rows: [
-        {
-          date: studentIndex === 0 ? '2026-11-18' : '2026-09-04',
-          title: campaignTitle,
-          description: 'فرصة تسجيل',
-          meta: studentIndex === 0 ? 'قيد المتابعة' : 'محوّلة',
-        },
-      ],
+      id: guid(8100 + (Number(contactId.slice(-3)) || 0)),
+      text: `تم التواصل مع ${contactName} وتأكيد بيانات الطالب.`,
+      createdByUserName: 'سارة محمد العلي',
     },
-    {
-      key: 'communications',
-      state: 'loaded',
-      rows: [
-        {
-          date: studentIndex === 0 ? '2026-11-22' : '2026-10-12',
-          title: studentIndex === 0 ? 'مكالمة هاتفية' : 'رسالة واتساب',
-          description: studentIndex === 0 ? 'تم تأكيد موعد الزيارة' : 'إرسال جدول الحصص',
-          meta: 'مكتمل',
-        },
-      ],
-    },
-    {
-      key: 'subscriptions',
-      state: studentIndex === 1 ? 'unavailable' : 'loaded',
-      rows:
-        studentIndex === 1
-          ? []
-          : [
-              {
-                title: 'باقة الرياضيات — فصل 2026/2027',
-                description: 'الاشتراك الحالي',
-                meta: 'نشط',
-              },
-            ],
-    },
-    { key: 'guidance', state: 'empty', rows: [] },
-    { key: 'support', state: 'empty', rows: [] },
   ]
+  contactNotes.set(contactId, notes)
+  return notes
+}
+
+function buildUnifiedProfile(studentId: string, requested: Set<string>): UnifiedProfile | null {
+  const contact = contacts.find((item) =>
+    item.students.some((student) => student.id === studentId),
+  )
+  const student = contact?.students.find((item) => item.id === studentId)
+  if (!contact || !student) return null
+
+  const wants = (section: string) => requested.size === 0 || requested.has(section)
+  const studentIndex = contact.students.indexOf(student)
+
+  return {
+    contact: {
+      mainInfo: wants('ContactMainInfo')
+        ? {
+            id: contact.id,
+            fullName: contact.name,
+            phoneNumber: '+966 55 123 4567',
+            createdByUserName: 'مدير النظام',
+          }
+        : undefined,
+      notes: wants('ContactNotes')
+        ? seededContactNotes(contact.id, contact.name)
+        : undefined,
+      tags: wants('ContactTags')
+        ? [tags[0], tags[2]].map((tag) => ({ id: tag.id, name: tag.name }))
+        : undefined,
+      students: wants('ContactStudents')
+        ? contact.students.map((item) => ({ id: item.id, name: item.name }))
+        : undefined,
+    },
+    student: {
+      mainInfo: {
+        id: student.id,
+        fullName: student.name,
+        createdByUserName: 'سارة محمد العلي',
+      },
+      tags: wants('StudentTags')
+        ? [tags[1], tags[3]].map((tag) => ({ id: tag.id, name: tag.name }))
+        : undefined,
+      campaignLeads: wants('StudentCampaignLeads')
+        ? [
+            {
+              id: guid(9100 + studentIndex),
+              campaignTitle: 'حملة العودة للمدرسة',
+              leadStatus: studentIndex === 0 ? 'قيد المتابعة' : 'تم التثبيت',
+            },
+            {
+              id: guid(9200 + studentIndex),
+              campaignTitle: 'حملة الصيف',
+              leadStatus: 'جديد',
+            },
+          ]
+        : undefined,
+      enrollments:
+        wants('StudentEnrollments') || wants('StudentPayments')
+          ? [
+              {
+                id: guid(9300 + studentIndex),
+                courseId: guid(9400 + studentIndex),
+                courseName: 'البرمجة للأطفال — المستوى الأول',
+                createdByUserName: 'مدير النظام',
+                totalPayment: 1200,
+                payments: wants('StudentPayments')
+                  ? [
+                      {
+                        id: guid(9500 + studentIndex),
+                        amount: 450,
+                        createdByUserName: 'مدير النظام',
+                        receiptUrl: 'https://example.com/receipt.pdf',
+                      },
+                      {
+                        id: guid(9600 + studentIndex),
+                        amount: 300,
+                        createdByUserName: 'سارة محمد العلي',
+                        receiptUrl: '',
+                      },
+                    ]
+                  : undefined,
+              },
+            ]
+          : undefined,
+    },
+  }
 }
 
 export const contactsHandlers = [
@@ -391,24 +447,13 @@ export const contactsHandlers = [
     return HttpResponse.json(body)
   }),
 
-  http.get(`${env.apiUrl}/contacts/:id`, async ({ params }) => {
+  http.get(`${env.apiUrl}/contacts/by-student/:studentId`, async ({ params, request }) => {
     await delay(200)
-    const contact = contacts.find((item) => item.id === params.id)
-    if (!contact) {
-      return HttpResponse.json({ status: 404, message: 'Contact not found' }, { status: 404 })
-    }
-
-    const body: ContactProfile = {
-      ...contact,
-      phoneNumber: '+966 55 123 4567',
-      email: `contact${contact.id.slice(-2)}@example.com`,
-      city: 'الرياض',
-      updatedAt: '2026-11-24',
-      students: contact.students.map((student, index) => ({
-        ...student,
-        grade: index === 0 ? 'صف أول متوسط' : 'صف ثالث ابتدائي',
-        sections: createProfileSections(index),
-      })),
+    const studentId = String(params.studentId ?? '')
+    const requested = new Set(new URL(request.url).searchParams.getAll('sections'))
+    const body = buildUnifiedProfile(studentId, requested)
+    if (!body) {
+      return HttpResponse.json({ status: 404, message: 'Student not found' }, { status: 404 })
     }
     return HttpResponse.json(body)
   }),
@@ -420,7 +465,8 @@ export const contactsHandlers = [
     const body = (await request.json().catch(() => null)) as { text?: unknown } | null
     const text = typeof body?.text === 'string' ? body.text.trim() : ''
 
-    if (!contacts.some((contact) => contact.id === contactId)) {
+    const contact = contacts.find((item) => item.id === contactId)
+    if (!contact) {
       return HttpResponse.json(
         { status: 404, message: 'العميل غير موجود.' },
         { status: 404 },
@@ -436,6 +482,13 @@ export const contactsHandlers = [
       )
     }
 
-    return HttpResponse.json(crypto.randomUUID())
+    const note: ContactNote = {
+      id: crypto.randomUUID(),
+      text,
+      createdByUserName: 'مدير النظام',
+    }
+    seededContactNotes(contactId, contact.name).unshift(note)
+
+    return HttpResponse.json(note.id)
   }),
 ]

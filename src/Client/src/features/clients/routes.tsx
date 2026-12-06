@@ -10,7 +10,8 @@ export const clientsRoutes: AppRoute[] = [
     handle: { capability: 'contacts.view' },
   },
   {
-    path: 'clients/:clientId',
+    // الملف الموحد يُفتح بمعرّف الطالب لأن GET /api/contacts/by-student/{studentId}
+    path: 'clients/students/:studentId',
     element: <CustomerProfilePage />,
     handle: { capability: 'contacts.view' },
   },
