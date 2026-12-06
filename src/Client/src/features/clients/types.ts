@@ -39,6 +39,18 @@ export interface CreateNoteInput {
 }
 
 /**
+ * جسم PUT /api/contacts/{contactId}
+ * ملاحظة: عقد الباك لتعديل جهة التواصل لم يُطلق بعد؛ الحقول هنا هي الحد
+ * الأدنى المتوقع (اسم جهة التواصل + الهاتف + الوسوم) ومجمّعة في api واحدة
+ * حتى يسهل تبديلها عند وصول العقد النهائي.
+ */
+export interface UpdateContactInput {
+  fullName: string
+  phoneNumber: string
+  tagIds: string[]
+}
+
+/**
  * أقسام الملف الموحد المطابقة حرفياً لتعداد UnifiedProfileSection في الباك.
  * تُرسل كـ ?sections=ContactMainInfo&sections=ContactNotes... إلى
  * GET /api/contacts/by-student/{studentId}

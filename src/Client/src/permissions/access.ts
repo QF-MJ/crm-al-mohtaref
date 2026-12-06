@@ -40,6 +40,8 @@ export type Capability =
   // GET /api/contacts: مدير الإدارة أو مدير المبيعات فقط
   | 'contacts.view'
   | 'contacts.filter'
+  // تعديل بيانات جهة التواصل (لم يُطلق في الباك بعد): نفس نطاق عرض العملاء
+  | 'contacts.edit'
   // المهام: كل مدير قسم (والإدارة ضمنهم)
   | 'tasks.view'
   // الحملات الإعلانية: مدير الإدارة فقط حالياً
@@ -94,6 +96,7 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
         return isAdmin
       case 'contacts.view':
       case 'contacts.filter':
+      case 'contacts.edit':
         return isAdmin || isSalesManager
       case 'tasks.view':
         // كل مدير قسم يرى المهام، وليس الأدمن فقط

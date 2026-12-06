@@ -178,6 +178,17 @@ function createContacts(): Contact[] {
 
 const contacts = createContacts()
 
+// تعديل بيانات العميل يحفظ الهاتف والوسوم في الذاكرة حتى تنعكس على الملف الموحد.
+const contactPhones = new Map<string, string>()
+const contactTagIds = new Map<string, string[]>()
+const DEFAULT_CONTACT_PHONE = '+966 55 123 4567'
+
+const contactPhone = (contactId: string) =>
+  contactPhones.get(contactId) ?? DEFAULT_CONTACT_PHONE
+
+const contactTagIdsFor = (contactId: string) =>
+  contactTagIds.get(contactId) ?? [tags[0].id, tags[2].id]
+
 const listItem = (user: MockUser): UserListItem => {
   const { id, accountName, fullName, email, isActive } = user
   return { id, accountName, fullName, email, isActive }
@@ -359,7 +370,7 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
         ? {
             id: contact.id,
             fullName: contact.name,
-            phoneNumber: '+966 55 123 4567',
+            phoneNumber: contactPhone(contact.id),
             createdByUserName: 'مدير النظام',
           }
         : undefined,
@@ -367,7 +378,10 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
         ? seededContactNotes(contact.id, contact.name)
         : undefined,
       tags: wants('ContactTags')
-        ? [tags[0], tags[2]].map((tag) => ({ id: tag.id, name: tag.name }))
+        ? contactTagIdsFor(contact.id).flatMap((tagId) => {
+            const tag = tags.find((item) => item.id === tagId)
+            return tag ? [{ id: tag.id, name: tag.name }] : []
+          })
         : undefined,
       students: wants('ContactStudents')
         ? contact.students.map((item) => ({ id: item.id, name: item.name }))
@@ -456,6 +470,47 @@ export const contactsHandlers = [
       return HttpResponse.json({ status: 404, message: 'Student not found' }, { status: 404 })
     }
     return HttpResponse.json(body)
+  }),
+
+  // يعكس عقد التعديل المتوقع: PUT /api/contacts/{contactId} بجسم { fullName, phoneNumber, tagIds }
+  http.put(`${env.apiUrl}/contacts/:contactId`, async ({ params, request }) => {
+    await delay(250)
+    const contactId = String(params.contactId ?? '')
+    const contact = contacts.find((item) => item.id === contactId)
+    if (!contact) {
+      return HttpResponse.json(
+        { status: 404, message: 'العميل غير موجود.' },
+        { status: 404 },
+      )
+    }
+
+    const body = (await request.json().catch(() => null)) as {
+      fullName?: unknown
+      phoneNumber?: unknown
+      tagIds?: unknown
+    } | null
+
+    const fullName = typeof body?.fullName === 'string' ? body.fullName.trim() : ''
+    const phoneNumber = typeof body?.phoneNumber === 'string' ? body.phoneNumber.trim() : ''
+
+    if (!fullName || !phoneNumber) {
+      return HttpResponse.json(
+        { status: 400, message: 'الاسم ورقم الهاتف مطلوبان.' },
+        { status: 400 },
+      )
+    }
+
+    contact.name = fullName
+    contactPhones.set(contactId, phoneNumber)
+
+    if (Array.isArray(body?.tagIds)) {
+      const validTagIds = body.tagIds
+        .map((tagId) => String(tagId))
+        .filter((tagId) => tags.some((tag) => tag.id === tagId))
+      contactTagIds.set(contactId, validTagIds)
+    }
+
+    return new HttpResponse(null, { status: 204 })
   }),
 
   // يعكس عقد الباك: POST /api/contacts/{contactId}/notes بجسم { text } ويرجع Guid

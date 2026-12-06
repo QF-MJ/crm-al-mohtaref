@@ -5,6 +5,7 @@ export type {
   ContactStudent,
   ContactFilters,
   CreateNoteInput,
+  UpdateContactInput,
   ContactMainInfo,
   ContactNote,
   ContactProfile,

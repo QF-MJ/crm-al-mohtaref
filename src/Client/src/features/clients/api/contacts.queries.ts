@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createNote, getContacts } from './contacts.api'
-import type { ContactFilters, CreateNoteInput } from '../types'
+import { createNote, getContacts, updateContact } from './contacts.api'
+import type { ContactFilters, CreateNoteInput, UpdateContactInput } from '../types'
 
 const contactsKey = ['contacts'] as const
 
@@ -21,6 +21,20 @@ export function useCreateNote() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ contactId, input }: CreateNoteVariables) => createNote(contactId, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: contactsKey }),
+  })
+}
+
+export interface UpdateContactVariables {
+  contactId: string
+  input: UpdateContactInput
+}
+
+export function useUpdateContact() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ contactId, input }: UpdateContactVariables) =>
+      updateContact(contactId, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: contactsKey }),
   })
 }

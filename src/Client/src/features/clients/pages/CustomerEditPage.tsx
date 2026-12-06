@@ -1,0 +1,202 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { AlertTriangle, ArrowRight } from 'lucide-react'
+import { describeApiError, toApiError } from '@/api/errors'
+import { ErrorState } from '@/components/common/ErrorState'
+import { PageHeader } from '@/components/common/PageHeader'
+import { paths } from '@/app/router/paths'
+import { useAccess } from '@/permissions/useAccess'
+import { useContactLookups } from '@/features/lookups'
+import type { ContactEditFormValues } from '../schemas/contact.schema'
+import { useContactProfile } from '../api/contacts.profile.queries'
+import { useUpdateContact } from '../api/contacts.queries'
+import { ContactEditForm } from '../components/ContactEditForm'
+
+export function CustomerEditPage() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { studentId } = useParams<{ studentId: string }>()
+  const access = useAccess()
+  const canEdit = access.can('contacts.edit')
+
+  const profileQuery = useContactProfile(studentId)
+  const lookupsQuery = useContactLookups()
+  const updateMutation = useUpdateContact()
+  const [errorMessage, setErrorMessage] = useState('')
+
+  const contact = profileQuery.data?.contact
+  const contactId = contact?.mainInfo?.id
+
+  const defaultValues = useMemo<ContactEditFormValues | undefined>(() => {
+    if (!contact?.mainInfo) return undefined
+    return {
+      fullName: contact.mainInfo.fullName,
+      phoneNumber: contact.mainInfo.phoneNumber ?? '',
+      tagIds: (contact.tags ?? []).map((tag) => tag.id),
+    }
+  }, [contact])
+
+  const header = (
+    <PageHeader
+      breadcrumb={
+        <>
+          <Link to={paths.clients} className="hover:text-primary hover:underline">
+            {t('contacts.edit.breadcrumbClients')}
+          </Link>
+          <span aria-hidden="true">/</span>
+          {studentId ? (
+            <Link
+              to={paths.studentProfile(studentId)}
+              className="hover:text-primary hover:underline"
+            >
+              {t('contacts.edit.breadcrumbProfile')}
+            </Link>
+          ) : (
+            <span>{t('contacts.edit.breadcrumbProfile')}</span>
+          )}
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{t('contacts.edit.breadcrumbCurrent')}</span>
+        </>
+      }
+      title={t('contacts.edit.title')}
+      description={t('contacts.edit.subtitle')}
+    />
+  )
+
+  if (!studentId) {
+    return (
+      <section className="space-y-5">
+        {header}
+        <ErrorState error={{ status: 404, message: t('contacts.edit.notFound') }} />
+        <BackLink />
+      </section>
+    )
+  }
+
+  if (profileQuery.isLoading) {
+    return (
+      <section className="space-y-5">
+        {header}
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-6" aria-busy="true">
+          {Array.from({ length: 6 }, (_unused, index) => (
+            <div key={index} className="h-10 animate-pulse rounded-lg bg-slate-100" />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  if (profileQuery.isError) {
+    const status = toApiError(profileQuery.error).status
+    if (status === 404 || status === 403) {
+      return (
+        <section className="space-y-5">
+          {header}
+          <div className="rounded-lg border border-slate-200 bg-white p-6">
+            <div className="flex flex-col items-center gap-3 text-center">
+              <span className="grid size-12 place-items-center rounded-lg bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200">
+                <AlertTriangle aria-hidden="true" className="size-6" />
+              </span>
+              <p className="text-sm font-semibold text-slate-800">
+                {status === 404 ? t('contacts.edit.notFound') : t('contacts.edit.accessDenied')}
+              </p>
+              <p className="max-w-md text-sm leading-6 text-slate-500">
+                {status === 404
+                  ? t('contacts.edit.notFoundHint')
+                  : t('contacts.edit.accessDeniedHint')}
+              </p>
+            </div>
+          </div>
+          <BackLink />
+        </section>
+      )
+    }
+
+    return (
+      <section className="space-y-5">
+        {header}
+        <div className="rounded-lg border border-slate-200 bg-white">
+          <ErrorState
+            error={profileQuery.error}
+            onRetry={() => void profileQuery.refetch()}
+            isRetrying={profileQuery.isFetching}
+          />
+        </div>
+        <BackLink />
+      </section>
+    )
+  }
+
+  if (!canEdit || !contactId || !defaultValues) {
+    return (
+      <section className="space-y-5">
+        {header}
+        <div className="rounded-lg border border-slate-200 bg-white p-6">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <span className="grid size-12 place-items-center rounded-lg bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200">
+              <AlertTriangle aria-hidden="true" className="size-6" />
+            </span>
+            <p className="text-sm font-semibold text-slate-800">
+              {canEdit ? t('contacts.edit.notFound') : t('contacts.edit.accessDenied')}
+            </p>
+            <p className="max-w-md text-sm leading-6 text-slate-500">
+              {canEdit ? t('contacts.edit.notFoundHint') : t('contacts.edit.accessDeniedHint')}
+            </p>
+          </div>
+        </div>
+        <BackLink />
+      </section>
+    )
+  }
+
+  const submit = (values: ContactEditFormValues) => {
+    setErrorMessage('')
+    updateMutation.mutate(
+      { contactId, input: values },
+      {
+        onSuccess: () => {
+          toast.success(t('contacts.edit.updateSuccess'))
+          navigate(paths.studentProfile(studentId))
+        },
+        onError: (error) => {
+          setErrorMessage(describeApiError(error, t))
+          toast.error(t('contacts.edit.updateFailed'))
+        },
+      },
+    )
+  }
+
+  return (
+    <section className="space-y-5">
+      {header}
+      <ContactEditForm
+        defaultValues={defaultValues}
+        tags={lookupsQuery.data?.tags ?? []}
+        tagsLoading={lookupsQuery.isLoading}
+        tagsUnavailable={lookupsQuery.isError}
+        students={contact?.students ?? []}
+        createdByUserName={contact?.mainInfo?.createdByUserName}
+        isPending={updateMutation.isPending}
+        errorMessage={errorMessage || undefined}
+        onSubmit={submit}
+        onCancel={() => navigate(paths.studentProfile(studentId))}
+      />
+      <BackLink />
+    </section>
+  )
+}
+
+function BackLink() {
+  const { t } = useTranslation()
+  return (
+    <Link
+      to={paths.clients}
+      className="inline-flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline"
+    >
+      <ArrowRight aria-hidden="true" className="size-4" />
+      {t('contacts.edit.backToList')}
+    </Link>
+  )
+}
