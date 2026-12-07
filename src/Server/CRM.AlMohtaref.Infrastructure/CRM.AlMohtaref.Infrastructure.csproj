@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Data\Seed\Question\" />
     <Folder Include="Migrations\" />
   </ItemGroup>
 	

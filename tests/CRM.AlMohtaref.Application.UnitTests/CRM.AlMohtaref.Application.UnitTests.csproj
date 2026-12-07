@@ -30,6 +30,7 @@
 	  <Folder Include="Features\Campaigns\UpdateCampaignStatus\" />
 	  <Folder Include="Features\Campaigns\UpdateCampaign\" />
 	  <Folder Include="Features\Questions\UpdateQuestion\" />
+	  <Folder Include="Features\Sheets\GetSheet\" />
 	</ItemGroup>
 
 </Project>

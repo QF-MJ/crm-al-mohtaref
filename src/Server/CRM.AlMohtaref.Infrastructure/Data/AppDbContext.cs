@@ -48,6 +48,9 @@ public class AppDbContext : DbContext, IUnitOfWork
 
     public DbSet<CampaignLead> CampaignLeads { get; set; }
 
+    public DbSet<Sheet> Sheets { get; set; }
+
+
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
     }
