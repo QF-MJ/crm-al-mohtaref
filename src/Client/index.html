@@ -2,12 +2,14 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/logo-mark.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CRM المحترف</title>
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F5F0" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F1312" />
+    <title>تسجيل الدخول | المحترف</title>
     <script>
-      // نطبّق الوضع المحفوظ قبل الرسم لتفادي وميض الوضع الفاتح.
-      // المفتاح نفسه المستخدم في stores/theme.store.ts (zustand persist).
+      // نطبّق الوضع واللغة المحفوظين قبل الرسم لتفادي الوميض.
       ;(function () {
         try {
           var raw = localStorage.getItem('crm-theme')
@@ -21,8 +23,13 @@
           }
           document.documentElement.classList.toggle('dark', theme === 'dark')
           document.documentElement.style.colorScheme = theme
+
+          var lang = localStorage.getItem('crm-language')
+          if (lang !== 'ar' && lang !== 'en') lang = 'ar'
+          document.documentElement.lang = lang
+          document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
         } catch (error) {
-          /* تجاهل: نكمل بالوضع الفاتح */
+          /* تجاهل: نكمل بالقيم الافتراضية */
         }
       })()
     </script>
