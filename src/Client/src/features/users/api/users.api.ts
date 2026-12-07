@@ -1,5 +1,6 @@
 import { api } from '@/api/client'
 import type {
+  ResetUserPasswordInput,
   UserCreateInput,
   UserDetail,
   UserFilters,
@@ -17,7 +18,7 @@ export const getUsers = (filters: UserFilters, signal?: AbortSignal) =>
         accountName: filters.accountName,
         email: filters.email,
         isActive: filters.isActive,
-        roleId: filters.roleId,
+        role: filters.role,
         departmentId: filters.departmentId,
       },
       signal,
@@ -35,3 +36,7 @@ export const addUser = (body: UserCreateInput) =>
 
 export const updateUser = (id: UserId, body: UserUpdateInput) =>
   api.put<void>(`/users/${encodeURIComponent(id)}`, body).then(() => undefined)
+
+// الباك يستقبل userId في الجسم (ResetPasswordRequest) ويرجّع 204
+export const resetUserPassword = (id: UserId, body: ResetUserPasswordInput) =>
+  api.post<void>('/auth/reset-password', { userId: id, ...body }).then(() => undefined)

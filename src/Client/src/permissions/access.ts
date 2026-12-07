@@ -37,6 +37,8 @@ export type Capability =
   // POST /api/users و PUT /api/users/{id}: مدير الإدارة فقط
   | 'users.create'
   | 'users.update'
+  // POST /api/auth/reset-password: مدير الإدارة فقط (ResetPasswordCommand)
+  | 'users.resetPassword'
   // GET /api/contacts: مدير الإدارة أو مدير المبيعات فقط
   | 'contacts.view'
   | 'contacts.filter'
@@ -91,12 +93,12 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
       case 'modules.preview':
         return true
       case 'users.view':
-        // قرار المنتج: قائمة الموظفين والصلاحيات للأدمن فقط (مدير + الإدارة).
-        // الباك يسمح تقنياً لأي "مدير" بجلب موظفي قسمه فقط؛
-        // لإرجاع صلاحية مدير القسم لاحقاً: استبدل isAdmin بـ isManager هنا.
-        return isAdmin
+        // كل مدير قسم يرى موظفي قسمه، ومدير الإدارة (الأدمن) يرى الجميع.
+        // النطاق يُفرض في الواجهة عبر departmentId وفي الباك عبر فحص الملكية.
+        return isManager
       case 'users.create':
       case 'users.update':
+      case 'users.resetPassword':
         return isAdmin
       case 'contacts.view':
       case 'contacts.filter':

@@ -1,6 +1,17 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getCampaign, getCampaigns, updateCampaign, updateCampaignStatus } from './campaigns.api'
-import type { CampaignFilters, CampaignStatus, UpdateCampaignRequest } from '../types'
+import {
+  createCampaign,
+  getCampaign,
+  getCampaigns,
+  updateCampaign,
+  updateCampaignStatus,
+} from './campaigns.api'
+import type {
+  CampaignFilters,
+  CampaignStatus,
+  CreateCampaignRequest,
+  UpdateCampaignRequest,
+} from '../types'
 
 export const campaignKeys = {
   all: ['campaigns'] as const,
@@ -39,6 +50,14 @@ export function useUpdateCampaign(campaignId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: UpdateCampaignRequest) => updateCampaign(campaignId, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
+  })
+}
+
+export function useCreateCampaign() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: CreateCampaignRequest) => createCampaign(body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
   })
 }

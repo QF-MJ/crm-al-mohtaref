@@ -13,6 +13,7 @@ export const VALIDATION = {
   passwordLower: 'validation.passwordLower',
   passwordDigit: 'validation.passwordDigit',
   passwordSpecial: 'validation.passwordSpecial',
+  passwordMismatch: 'validation.passwordMismatch',
   permissionRequired: 'validation.permissionRequired',
   duplicatePermission: 'validation.duplicatePermission',
 } as const
@@ -28,8 +29,8 @@ const fullNameSchema = z.string().trim().min(3, VALIDATION.minLength).max(100, V
 
 const emailSchema = z.string().trim().min(1, VALIDATION.required).email(VALIDATION.email)
 
-// نفس قواعد CreateUserCommandValidator في الباك
-const passwordSchema = z
+// نفس قواعد CreateUserCommandValidator في الباك — تُعاد في إعادة تعيين كلمة المرور أيضاً
+export const passwordSchema = z
   .string()
   .min(8, VALIDATION.passwordMin)
   .max(100, VALIDATION.passwordMax)
@@ -39,7 +40,7 @@ const passwordSchema = z
   .regex(/[^a-zA-Z0-9]/, VALIDATION.passwordSpecial)
 
 const permissionSchema = z.object({
-  roleId: z.string().min(1, VALIDATION.required),
+  role: z.string().min(1, VALIDATION.required),
   departmentId: z.string().min(1, VALIDATION.required),
 })
 
@@ -67,11 +68,11 @@ function buildUserSchema(createMode: boolean) {
       // الباك يرفض الأزواج المكرّرة (فهرس فريد)، فنمنعها قبل الإرسال
       const seen = new Set<string>()
       values.permissions.forEach((permission, index) => {
-        const key = `${permission.roleId}:${permission.departmentId}`
+        const key = `${permission.role}:${permission.departmentId}`
         if (seen.has(key)) {
           ctx.addIssue({
             code: 'custom',
-            path: ['permissions', index, 'roleId'],
+            path: ['permissions', index, 'role'],
             message: VALIDATION.duplicatePermission,
           })
         }

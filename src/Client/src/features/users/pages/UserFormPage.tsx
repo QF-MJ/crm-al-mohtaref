@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, KeyRound, Lock } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/ErrorState'
 import { paths } from '@/app/router/paths'
+import { useAccess } from '@/permissions/useAccess'
 import { describeApiError } from '@/api/errors'
 import { useUpdateUser, useUser, useUserLookups } from '../api/users.queries'
 import { UserForm } from '../components/UserForm'
@@ -38,7 +39,7 @@ function mapPermissions(user: UserDetail, lookups: UserLookups): MappedPermissio
       continue
     }
 
-    permissions.push({ roleId: String(role.id), departmentId: String(department.id) })
+    permissions.push({ role: String(role.id), departmentId: String(department.id) })
   }
 
   return { permissions, unmatched }
@@ -47,6 +48,7 @@ function mapPermissions(user: UserDetail, lookups: UserLookups): MappedPermissio
 export function UserFormPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const access = useAccess()
   const { userId } = useParams<{ userId: string }>()
   const userQuery = useUser(userId)
   const lookupsQuery = useUserLookups()
@@ -168,6 +170,35 @@ export function UserFormPage() {
         title={t('users.editTitle')}
         description={t('users.editSubtitle')}
       />
+
+      {access.can('users.resetPassword') && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-teal-200 bg-teal-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <span
+              aria-hidden="true"
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-teal-700 ring-1 ring-inset ring-teal-200"
+            >
+              <Lock className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-slate-900">
+                {t('users.resetPassword.editCardTitle')}
+              </p>
+              <p className="mt-0.5 text-xs leading-6 text-slate-600">
+                {t('users.resetPassword.editCardBody')}
+              </p>
+            </div>
+          </div>
+          <Link
+            to={paths.userPassword(userId)}
+            className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
+          >
+            <KeyRound aria-hidden="true" className="size-4" />
+            {t('users.resetPassword.securityAction')}
+          </Link>
+        </div>
+      )}
+
       <UserForm
         defaultValues={defaultValues}
         departments={lookupsQuery.data.departments}

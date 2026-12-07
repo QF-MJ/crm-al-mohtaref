@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -31,6 +31,7 @@
 	  <Folder Include="Features\Campaigns\UpdateCampaign\" />
 	  <Folder Include="Features\Questions\UpdateQuestion\" />
 	  <Folder Include="Features\Sheets\GetSheet\" />
+	  <Folder Include="Features\Users\" />
 	</ItemGroup>
 
 </Project>

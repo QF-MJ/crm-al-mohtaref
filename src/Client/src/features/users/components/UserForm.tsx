@@ -51,7 +51,7 @@ export function UserForm({
   const permissionsRootMessage = (errors.permissions as unknown as { message?: string } | undefined)
     ?.message
   const permissionRows = (Array.isArray(errors.permissions) ? errors.permissions : []) as Array<
-    { roleId?: { message?: string } } | undefined
+    { role?: { message?: string } } | undefined
   >
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export function UserForm({
 
   const addPermission = () =>
     append({
-      roleId: roles[0] ? String(roles[0].id) : '',
+      role: roles[0] ? String(roles[0].id) : '',
       departmentId: departments[0] ? String(departments[0].id) : '',
     })
 
@@ -179,13 +179,13 @@ export function UserForm({
                 key={field.id}
                 className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:grid-cols-[1fr_1fr_auto]"
               >
-                <Field label={t('users.role')} htmlFor={`permissions.${index}.roleId`}>
+                <Field label={t('users.role')} htmlFor={`permissions.${index}.role`}>
                   <Controller
-                    name={`permissions.${index}.roleId`}
+                    name={`permissions.${index}.role`}
                     control={control}
                     render={({ field: roleField }) => (
                       <Select
-                        id={`permissions.${index}.roleId`}
+                        id={`permissions.${index}.role`}
                         ref={roleField.ref}
                         onBlur={roleField.onBlur}
                         value={roleField.value}
@@ -238,8 +238,8 @@ export function UserForm({
 
         {permissionsRootMessage && <FieldError message={permissionsRootMessage} />}
         {permissionRows.map((permissionError, index) =>
-          permissionError?.roleId?.message ? (
-            <FieldError key={index} message={permissionError.roleId.message} />
+          permissionError?.role?.message ? (
+            <FieldError key={index} message={permissionError.role.message} />
           ) : null,
         )}
       </section>

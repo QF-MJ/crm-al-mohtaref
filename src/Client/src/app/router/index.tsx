@@ -7,7 +7,7 @@ import { authRoutes, LoginPage } from '@/features/auth'
 import { usersRoutes } from '@/features/users'
 import { clientsPreviewRoutes, clientsRoutes } from '@/features/clients'
 import { communicationsRoutes } from '@/features/communications'
-import { campaignsPreviewRoutes, campaignsRoutes } from '@/features/campaigns'
+import { campaignsRoutes } from '@/features/campaigns'
 import { tasksRoutes } from '@/features/tasks'
 import { academicRoutes } from '@/features/academic'
 import { issuesRoutes } from '@/features/issues'
@@ -18,11 +18,9 @@ import { ForbiddenPage } from './pages/ForbiddenPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { paths } from './paths'
 
-// وحدات لم تُطلق في الباك بعد (مشاكل، توجيه، إشعارات، تواصل، استيراد، كلمة مرور):
 // تُسجّل في وضع التطوير فقط ولا تدخل نسخة الإنتاج، حتى لا تظهر للعميل.
 const previewRoutes: AppRoute[] = [
   ...clientsPreviewRoutes,
-  ...campaignsPreviewRoutes,
   ...academicRoutes,
   ...issuesRoutes,
   ...communicationsRoutes,
