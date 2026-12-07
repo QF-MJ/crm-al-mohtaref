@@ -321,21 +321,12 @@ const SALES_DEPARTMENT = 'المبيعات'
 const EMPLOYEE = 'موظف'
 
 /** TaskRepository.IsLeadAssignedToUserAsync: أنواع المهام التي تمنح الموظف ملكية الـ lead */
-const LEAD_OWNER_TASK_TYPES = new Set<Type>([
-  'Contact',
-  'FollowUp',
-  'Confirmation',
-  'Placement',
-])
+const LEAD_OWNER_TASK_TYPES = new Set<Type>(['Contact', 'FollowUp', 'Confirmation', 'Placement'])
 
 /** UpdateLeadStatusCommandHandler.IsOwnerAsync */
 function canChangeLeadStatus(me: MockAccount, contactId: string) {
   if (isAdminManager(me)) return true
-  if (
-    me.permissions.some(
-      (p) => p.departmentName === SALES_DEPARTMENT && p.roleName === MANAGER,
-    )
-  ) {
+  if (me.permissions.some((p) => p.departmentName === SALES_DEPARTMENT && p.roleName === MANAGER)) {
     return true
   }
 
@@ -444,6 +435,7 @@ export const tasksHandlers = [
     const to = parseDate(get('EndTime'))
     const assigneeId = get('AssignedToUserId')
     const creatorId = get('CreatedByUserId')
+    const departmentId = get('DepartmentId')
     const type = get('Type') as Type | null
     const title = get('Title')?.trim()
     const grouped = get('GroupBySubTask') === 'true'
@@ -457,10 +449,12 @@ export const tasksHandlers = [
 
     const assignee = assigneeId ? findAccount(assigneeId) : undefined
     if (assigneeId && !assignee) return error(404, `المستخدم بالمعرف ${assigneeId} غير موجود `)
+    // DepartmentId: مدير القسم يرى مهام قسمه (تقريب في الـ mock: أي مدير)
     const allowed =
       isAdminManager(me) ||
       sameId(creatorId, me.userId) ||
-      (assignee !== undefined && canView(me, assignee))
+      (assignee !== undefined && canView(me, assignee)) ||
+      (Boolean(departmentId) && me.permissions.some((p) => p.roleName === MANAGER))
     if (!allowed) return error(403, 'لا تملك صلاحيات عرض هذه المهام')
 
     const matching = tasks
@@ -510,6 +504,20 @@ export const tasksHandlers = [
       assignedToUserFullName: findAccount(task.assignedToId)?.fullName,
     }))
     return HttpResponse.json({ page, tasks: items } satisfies TasksPage)
+  }),
+
+  // GET /tasks/by-campaign/{campaignId}: مهمة الحملة (الـ mock لا يربط الحملات بالمهام، فيرجع أول مهمة حملة)
+  http.get(`${env.apiUrl}/tasks/by-campaign/:campaignId`, async ({ request }) => {
+    await delay(150)
+    const me = mockSessionAccount(request)
+    if (!me) return error(401, 'Unauthorized')
+    const salesManager = me.permissions.some(
+      (p) => p.departmentName === SALES_DEPARTMENT && p.roleName === MANAGER,
+    )
+    if (!isAdminManager(me) && !salesManager) return error(403, 'لا تملك الصلاحيات الكافية')
+    const task = tasks.find((item) => item.type === 'Campaign')
+    if (!task) return error(404, 'لا توجد مهمة مرتبطة بالحملة')
+    return HttpResponse.json({ id: task.id, title: task.title })
   }),
 
   http.get(`${env.apiUrl}/tasks/:taskId`, async ({ request, params }) => {

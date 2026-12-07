@@ -8,7 +8,8 @@ import { Select } from '@/components/ui/select'
 import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/ErrorState'
 import { paths } from '@/app/router/paths'
-import { describeApiError } from '@/api/errors'
+import { ForbiddenPage } from '@/app/router/pages/ForbiddenPage'
+import { describeApiError, toApiError } from '@/api/errors'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useManagedUsers } from '@/features/lookups'
@@ -18,9 +19,9 @@ import { TaskStatusBadge } from '../components/TaskLabels'
 import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
 import { TaskContactsList } from '../components/TaskContactsList'
 import { DeleteTaskButton } from '../components/DeleteTaskDialog'
-import { canChangeLeadStatus, canEditTask } from '../lib/taskAccess'
+import { canChangeLeadStatus, canEditTask, canOpenUser } from '../lib/taskAccess'
 import { formatDateTime } from '../lib/dates'
-import type { TaskDetail, TaskStatusValue } from '../types'
+import type { TaskDetail, TaskStatusValue, TaskUser } from '../types'
 
 export function TaskDetailPage() {
   const { t, i18n } = useTranslation()
@@ -47,6 +48,11 @@ export function TaskDetailPage() {
     )
   }
 
+  // المهمة موجودة لكن لا يحق للمستخدم عرضها: نفس صفحة "غير مصرح" بدل رسالة خطأ عامة
+  if (taskQuery.isError && toApiError(taskQuery.error).status === 403) {
+    return <ForbiddenPage />
+  }
+
   if (!taskId || taskQuery.isError || !taskQuery.data) {
     return (
       <section className="space-y-5">
@@ -67,6 +73,14 @@ export function TaskDetailPage() {
   const canDelete = access.can('tasks.delete')
   const canChangeLead = canChangeLeadStatus(task, access, userId)
   const locale = i18n.language
+  const userLink = (user: TaskUser | undefined) => (
+    <UserName
+      user={user}
+      linkable={canOpenUser(user?.id, access, userId, managedUsersQuery.data)}
+    />
+  )
+  const hasSideCards = Boolean(task.contacts || task.subTasks)
+  const statusCard = <StatusCard task={task} canEdit={canEdit} />
 
   return (
     <section className="space-y-5">
@@ -97,9 +111,7 @@ export function TaskDetailPage() {
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SummaryItem label={t('tasks.assignee')}>
-            <span dir="auto">{task.assignedToUser?.name || '—'}</span>
-          </SummaryItem>
+          <SummaryItem label={t('tasks.assignee')}>{userLink(task.assignedToUser)}</SummaryItem>
           <SummaryItem label={t('tasks.startTime')}>
             {formatDateTime(task.startTime, locale)}
           </SummaryItem>
@@ -112,87 +124,90 @@ export function TaskDetailPage() {
         </dl>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card icon={Info} title={t('tasks.detailsCard')} description={t('tasks.detailsCardHint')}>
-          <div className="space-y-4">
-            <div>
-              <p className="text-xs text-slate-500">{t('tasks.description')}</p>
-              <p
-                className="mt-1 whitespace-pre-line rounded-xl bg-slate-50 p-3 text-sm leading-7 text-slate-700"
-                dir="auto"
-              >
-                {task.description?.trim() || t('tasks.noDescription')}
-              </p>
-            </div>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <SummaryItem label={t('tasks.typeLabel')}>{typeLabel(task.typeName)}</SummaryItem>
-              <SummaryItem label={t('tasks.createdBy')}>
-                <span dir="auto">{task.createdByUser?.name || '—'}</span>
-              </SummaryItem>
-              {task.parentTask && (
-                <SummaryItem label={t('tasks.parentTask')}>
-                  <Link
-                    to={paths.task(task.parentTask.id)}
-                    className="text-primary hover:underline"
-                    dir="auto"
-                  >
-                    {task.parentTask.title}
-                  </Link>
-                  <span className="ms-2 text-xs text-slate-500">
-                    ({typeLabel(task.parentTask.typeName)})
-                  </span>
+      {/* عمودان مستقلان بالارتفاع (items-start): طول قائمة المهام الفرعية لا يمدّ بطاقة التفاصيل */}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="space-y-5">
+          <Card icon={Info} title={t('tasks.detailsCard')} description={t('tasks.detailsCardHint')}>
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs text-slate-500">{t('tasks.description')}</p>
+                <p
+                  className="mt-1 whitespace-pre-line rounded-xl bg-slate-50 p-3 text-sm leading-7 text-slate-700"
+                  dir="auto"
+                >
+                  {task.description?.trim() || t('tasks.noDescription')}
+                </p>
+              </div>
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <SummaryItem label={t('tasks.typeLabel')}>{typeLabel(task.typeName)}</SummaryItem>
+                <SummaryItem label={t('tasks.createdBy')}>
+                  {userLink(task.createdByUser)}
                 </SummaryItem>
+                {task.parentTask && (
+                  <SummaryItem label={t('tasks.parentTask')}>
+                    <Link
+                      to={paths.task(task.parentTask.id)}
+                      className="text-primary hover:underline"
+                      dir="auto"
+                    >
+                      {task.parentTask.title}
+                    </Link>
+                    <span className="ms-2 text-xs text-slate-500">
+                      ({typeLabel(task.parentTask.typeName)})
+                    </span>
+                  </SummaryItem>
+                )}
+              </dl>
+            </div>
+          </Card>
+          {hasSideCards && statusCard}
+        </div>
+
+        <div className="space-y-5">
+          {task.contacts && (
+            <Card
+              icon={Users}
+              title={t('tasks.contactsCard')}
+              description={t('tasks.contactsCardHint')}
+            >
+              <TaskContactsList contacts={task.contacts} canChangeLeadStatus={canChangeLead} />
+            </Card>
+          )}
+
+          {task.subTasks && (
+            <Card
+              icon={ListTree}
+              title={t('tasks.subTasksCard')}
+              description={t('tasks.subTaskCount', { count: task.subTasks.length })}
+            >
+              {task.subTasks.length === 0 ? (
+                <p className="text-sm text-slate-500">{t('tasks.noSubTasks')}</p>
+              ) : (
+                <ul className="max-h-[36rem] space-y-3 overflow-y-auto pe-1">
+                  {task.subTasks.map((subTask, index) => (
+                    <li key={subTask.id} className="rounded-xl border border-slate-200 p-3">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <Link
+                          to={paths.task(subTask.id)}
+                          className="text-sm font-medium text-primary hover:underline"
+                        >
+                          {t('tasks.subTaskNumber', { number: index + 1 })}
+                        </Link>
+                        <TaskStatusBadge statusName={subTask.statusName} />
+                      </div>
+                      <TaskContactsList
+                        contacts={subTask.contacts}
+                        canChangeLeadStatus={canChangeLead}
+                      />
+                    </li>
+                  ))}
+                </ul>
               )}
-            </dl>
-          </div>
-        </Card>
+            </Card>
+          )}
 
-        {task.contacts && (
-          <Card
-            icon={Users}
-            title={t('tasks.contactsCard')}
-            description={t('tasks.contactsCardHint')}
-          >
-            <TaskContactsList
-              contacts={task.contacts}
-              canChangeLeadStatus={canChangeLead}
-            />
-          </Card>
-        )}
-
-        {task.subTasks && (
-          <Card
-            icon={ListTree}
-            title={t('tasks.subTasksCard')}
-            description={t('tasks.subTaskCount', { count: task.subTasks.length })}
-          >
-            {task.subTasks.length === 0 ? (
-              <p className="text-sm text-slate-500">{t('tasks.noSubTasks')}</p>
-            ) : (
-              <ul className="space-y-3">
-                {task.subTasks.map((subTask, index) => (
-                  <li key={subTask.id} className="rounded-xl border border-slate-200 p-3">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <Link
-                        to={paths.task(subTask.id)}
-                        className="text-sm font-medium text-primary hover:underline"
-                      >
-                        {t('tasks.subTaskNumber', { number: index + 1 })}
-                      </Link>
-                      <TaskStatusBadge statusName={subTask.statusName} />
-                    </div>
-                    <TaskContactsList
-                      contacts={subTask.contacts}
-                      canChangeLeadStatus={canChangeLead}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        )}
-
-        <StatusCard task={task} canEdit={canEdit} />
+          {!hasSideCards && statusCard}
+        </div>
       </div>
 
       <BackLink />
@@ -287,6 +302,17 @@ function Card({
       {description && <p className="mt-1 text-xs leading-6 text-slate-500">{description}</p>}
       <div className="mt-4">{children}</div>
     </section>
+  )
+}
+
+/** اسم الموظف: رابط لصفحته لمن يحق له عرضها، ونص عادي لغيره (بلا مؤشر انتقال) */
+function UserName({ user, linkable }: { user: TaskUser | undefined; linkable: boolean }) {
+  if (!user?.name) return <span>—</span>
+  if (!linkable) return <span dir="auto">{user.name}</span>
+  return (
+    <Link to={paths.user(user.id)} className="text-primary hover:underline" dir="auto">
+      {user.name}
+    </Link>
   )
 }
 

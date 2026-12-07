@@ -30,6 +30,21 @@ export function canEditTask(
 }
 
 /**
+ * هل يظهر اسم الموظف كرابط لصفحته؟ نفس قواعد GET /api/users/{id} و users.view:
+ * مدير الإدارة يرى الجميع، ومدير القسم يرى نفسه وموظفي أقسامه، والموظف لا يرى صفحات الموظفين.
+ */
+export function canOpenUser(
+  targetUserId: string | undefined,
+  access: Access,
+  currentUserId: string | undefined,
+  managedUsers: LookupItem[] | undefined,
+): boolean {
+  if (!targetUserId || !access.can('users.view')) return false
+  if (access.isAdmin || sameId(targetUserId, currentUserId)) return true
+  return Boolean(managedUsers?.some((user) => sameId(String(user.id), targetUserId)))
+}
+
+/**
  * أنواع المهام التي يعتمد عليها الباك في IsLeadAssignedToUserAsync
  * لمنح موظف المبيعات حق تعديل حالة الـ lead.
  */

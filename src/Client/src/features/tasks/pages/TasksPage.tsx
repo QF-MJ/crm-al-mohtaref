@@ -11,133 +11,197 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { LoadMoreSentinel } from '@/components/common/LoadMoreSentinel'
 import { paths } from '@/app/router/paths'
+import { usePersistedSearchParams, toSearchParams } from '@/hooks/usePersistedSearchParams'
 import { useAccess } from '@/permissions/useAccess'
+import type { Access } from '@/permissions/access'
 import { useAuthStore } from '@/stores/auth.store'
-import { useManagedUsers } from '@/features/lookups'
+import { useLookups, useManagedUsers, type LookupItem } from '@/features/lookups'
 import { cn } from '@/lib/utils'
 import { useInfiniteTasks } from '../api/tasks.queries'
-import { FILTERABLE_TASK_TYPES } from '../taskEnums'
-import { TaskStatusBadge } from '../components/TaskLabels'
-import { TaskStatusSelect } from '../components/TaskStatusSelect'
 import { TaskBoard } from '../components/TaskBoard'
-import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
-import { dayEnd, dayStart, formatDateTime } from '../lib/dates'
+import { viewableTaskTypes } from '../lib/taskTypes'
+import { dayEnd, dayStart } from '../lib/dates'
 import { mergeGroups, mergeTasks } from '../lib/mergePages'
-import type { TaskFilters, TaskListItem, TaskTypeValue } from '../types'
+import type { TaskFilters, TaskTypeValue } from '../types'
 
-type ViewMode = 'list' | 'grouped' | 'board'
+type ViewMode = 'board' | 'grouped'
 
-/**
- * نطاق المهام المعروضة (حسب صلاحية GetTasksQueryHandler.IsOwnerAsync):
- * all = كل المهام (مدير الإدارة فقط)، created = المهام التي أنشأتُها،
- * mine = المسندة إليّ، أو معرّف موظف = المسندة إليه.
- */
-type Scope = 'all' | 'created' | 'mine' | (string & {})
-
+/** المنفذ: '' = الكل (ضمن القسم المختار)، mine = أنا، أو معرّف موظف من موظفي أقسامي */
 interface DraftFilters {
   title: string
   type: string
   from: string
   to: string
-  scope: Scope
+  assignee: string
+  /** فلتر مستقل عن المنفذ: المهام التي أنشأتُها */
+  createdByMe: boolean
+  departmentId: string
 }
 
-function defaultScope(isAdmin: boolean, isManager: boolean): Scope {
-  if (isAdmin) return 'all'
-  return isManager ? 'created' : 'mine'
+/** نفس منطق صفحة الموظفين: مدير الإدارة يرى كل الأقسام، ومدير القسم يرى أقسامه فقط */
+function departmentsFor(access: Access, departments: LookupItem[] | undefined | null) {
+  const all = departments ?? []
+  return access.isAdmin
+    ? all
+    : all.filter((department) => access.managerDepartments.includes(department.name.trim()))
 }
 
-function toFilters(draft: DraftFilters, userId: string): TaskFilters {
-  const scope = draft.scope
+const sameId = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+
+function draftFromParams(params: URLSearchParams, access: Access): DraftFilters {
+  const allowedTypes: string[] = viewableTaskTypes(access)
+  const type = params.get('type') ?? ''
   return {
-    pageNumber: 1,
-    title: draft.title.trim() || undefined,
-    type: (draft.type || undefined) as TaskTypeValue | undefined,
-    // الفترة اختيارية: الحقل الفارغ لا يُرسل
-    startTime: draft.from ? dayStart(draft.from) : undefined,
-    endTime: draft.to ? dayEnd(draft.to) : undefined,
-    createdByUserId: scope === 'created' ? userId : undefined,
-    assignedToUserId:
-      scope === 'mine' ? userId : scope === 'all' || scope === 'created' ? undefined : scope,
-    groupBySubTask: false,
+    title: params.get('title') ?? '',
+    type: allowedTypes.includes(type) ? type : '',
+    from: params.get('from') ?? '',
+    to: params.get('to') ?? '',
+    assignee: access.isManager ? (params.get('assignee') ?? '') : 'mine',
+    createdByMe: access.isManager && params.get('created') === '1',
+    departmentId: access.isManager ? (params.get('department') ?? '') : '',
   }
 }
 
 export function TasksPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const access = useAccess()
   const userId = useAuthStore((state) => state.user?.id) ?? ''
-  const typeLabel = useTaskTypeLabel()
+  // مفتاح لكل مستخدم: من يسجّل الدخول بعد غيره في نفس التبويب لا يرث فلاتره
+  const [params, setParams] = usePersistedSearchParams(`tasks:${userId}`)
 
-  const emptyDraft = useMemo<DraftFilters>(
-    () => ({
-      title: '',
-      type: '',
-      from: '',
-      to: '',
-      scope: defaultScope(access.isAdmin, access.isManager),
-    }),
-    [access.isAdmin, access.isManager],
-  )
-  const [draft, setDraft] = useState<DraftFilters>(emptyDraft)
-  const [filters, setFilters] = useState<TaskFilters>(() => toFilters(emptyDraft, userId))
-  const [view, setView] = useState<ViewMode>('board')
-  // طلب واحد فقط لكل عرض: اللوحة والقائمة من القائمة المسطحة، والعرض المجمّع من groupBySubTask.
-  // اللوحة والقائمة تتشاركان نفس المفتاح، فالتنقل بينهما لا يعيد الطلب (الكاش)
-  const viewFilters = useMemo(() => {
-    const { pageNumber: _page, ...rest } = filters
-    return { ...rest, groupBySubTask: view === 'grouped' }
-  }, [filters, view])
+  const view: ViewMode = params.get('view') === 'grouped' ? 'grouped' : 'board'
+  const applied = useMemo(() => draftFromParams(params, access), [params, access])
 
-  // المدير يتابع مهام موظفي أقسامه؛ الموظف يرى مهامه فقط فلا نطلب القائمة أصلاً
+  // المسودة تتبع الرابط: عند الرجوع للصفحة أو مسح الفلاتر تُعبّأ الحقول من الرابط من جديد
+  const paramsKey = params.toString()
+  const [draft, setDraft] = useState<DraftFilters>(applied)
+  const [syncedKey, setSyncedKey] = useState(paramsKey)
+  if (syncedKey !== paramsKey) {
+    setSyncedKey(paramsKey)
+    setDraft(applied)
+  }
+
+  // الموظف يرى مهامه فقط، فلا نطلب قائمة الموظفين ولا الأقسام أصلاً
   const managedUsersQuery = useManagedUsers(userId, access.isManager)
-  const scopeOptions: SelectOption[] = useMemo(() => {
+  // الافتراضي في useLookups = الأقسام فقط
+  const lookupsQuery = useLookups(undefined, access.isManager)
+  const departmentOptions = useMemo(
+    () => departmentsFor(access, lookupsQuery.data?.departments),
+    [access, lookupsQuery.data?.departments],
+  )
+  // مدير القسم يجب أن يرسل قسماً (أو منفذاً/منشئاً) وإلا يرفض الباك الطلب بـ 403
+  const defaultDepartmentId =
+    !access.isAdmin && departmentOptions[0] ? String(departmentOptions[0].id) : ''
+
+  // قيم الرابط قد تأتي من رابط مشارك: نتجاهل قسماً أو موظفاً لا يحق للمستخدم الفلترة به
+  // (وإلا يرفض الباك الطلب بـ 403) ونرجع للقيمة الافتراضية
+  const resolveDepartment = (id: string) =>
+    access.isAdmin || departmentOptions.some((department) => String(department.id) === id)
+      ? id
+      : defaultDepartmentId
+  const resolveAssignee = (value: string) =>
+    value === '' ||
+    value === 'mine' ||
+    managedUsersQuery.data?.some((user) => sameId(String(user.id), value))
+      ? value
+      : ''
+  const appliedDepartmentId = access.isManager ? resolveDepartment(applied.departmentId) : ''
+  const appliedAssignee = access.isManager ? resolveAssignee(applied.assignee) : 'mine'
+
+  const filters = useMemo<Omit<TaskFilters, 'pageNumber'>>(
+    () => ({
+      title: applied.title.trim() || undefined,
+      type: (applied.type || undefined) as TaskTypeValue | undefined,
+      // الفترة اختيارية: الحقل الفارغ لا يُرسل
+      startTime: applied.from ? dayStart(applied.from) : undefined,
+      endTime: applied.to ? dayEnd(applied.to) : undefined,
+      assignedToUserId: appliedAssignee === 'mine' ? userId : appliedAssignee || undefined,
+      createdByUserId: applied.createdByMe ? userId : undefined,
+      departmentId: appliedDepartmentId || undefined,
+      // طلب واحد فقط لكل عرض: اللوحة من القائمة المسطحة، والعرض المجمّع من groupBySubTask
+      groupBySubTask: view === 'grouped',
+    }),
+    [applied, appliedAssignee, appliedDepartmentId, userId, view],
+  )
+
+  // ننتظر القوائم اللازمة للتحقق من الفلاتر حتى لا نرسل طلباً سيُرفض أو يُعاد:
+  // مدير القسم يحتاج قسمه، والموظف المختار من الرابط يجب أن يكون من موظفي أقسامي
+  const pickedUser = applied.assignee !== '' && applied.assignee !== 'mine'
+  const waitingForLookups =
+    access.isManager &&
+    ((!access.isAdmin && lookupsQuery.isLoading) || (pickedUser && managedUsersQuery.isLoading))
+  const tasksQuery = useInfiniteTasks(filters, Boolean(userId) && !waitingForLookups)
+
+  const assigneeOptions: SelectOption[] = useMemo(() => {
     const others = (managedUsersQuery.data ?? []).filter(
       (user) => user.id.toLowerCase() !== userId.toLowerCase(),
     )
     return [
-      ...(access.isAdmin ? [{ value: 'all', label: t('tasks.scopeAll') }] : []),
-      { value: 'created', label: t('tasks.scopeCreated') },
+      { value: '', label: t('tasks.assigneeAny') },
       { value: 'mine', label: t('tasks.myTasks') },
       ...others.map((user) => ({ value: String(user.id), label: user.name })),
     ]
-  }, [managedUsersQuery.data, userId, access.isAdmin, t])
+  }, [managedUsersQuery.data, userId, t])
 
-  const tasksQuery = useInfiniteTasks(viewFilters, Boolean(userId))
+  const departmentFilterOptions: SelectOption[] = [
+    ...(access.isAdmin ? [{ value: '', label: t('tasks.allDepartments') }] : []),
+    ...departmentOptions.map((department) => ({
+      value: String(department.id),
+      label: department.name,
+    })),
+  ]
+
+  // الأنواع حسب أقسام المستخدم (نفس قاعدة الباك في GetTasksQueryHandler)
+  const typeOptions: SelectOption[] = [
+    { value: '', label: t('tasks.allTypes') },
+    ...viewableTaskTypes(access).map((type) => ({
+      value: type,
+      label: t(`tasks.type.${type}`),
+    })),
+  ]
 
   const rangeInvalid = Boolean(draft.from && draft.to && draft.from > draft.to)
+
+  const save = (next: DraftFilters, nextView: ViewMode) =>
+    setParams(
+      toSearchParams({
+        title: next.title.trim(),
+        type: next.type,
+        from: next.from,
+        to: next.to,
+        assignee: access.isManager ? next.assignee : undefined,
+        created: next.createdByMe,
+        department: next.departmentId,
+        view: nextView === 'grouped' ? 'grouped' : undefined,
+      }),
+    )
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (rangeInvalid) return
-    setFilters(toFilters(draft, userId))
+    save(draft, view)
   }
 
-  const clearFilters = () => {
-    setDraft(emptyDraft)
-    setFilters(toFilters(emptyDraft, userId))
-  }
+  // التصفير الوحيد للفلاتر والتبويب
+  const clearFilters = () => setParams(new URLSearchParams())
 
-  const changeView = (next: ViewMode) => setView(next)
+  const changeView = (next: ViewMode) => save(applied, next)
 
-  const typeOptions: SelectOption[] = [
-    { value: '', label: t('tasks.allTypes') },
-    ...FILTERABLE_TASK_TYPES.map((type) => ({
-      value: type.value,
-      label: t(`tasks.type.${type.value}`),
-    })),
-  ]
-
-  const hasFilters = Boolean(filters.title || filters.type || filters.startTime || filters.endTime)
+  const hasFilters = Boolean(
+    filters.title || filters.type || filters.startTime || filters.endTime || applied.createdByMe,
+  )
   // الدمج يُحسب فقط عند وصول صفحة جديدة، وليس مع كل render
   const pages = tasksQuery.data?.pages
   const tasks = useMemo(() => (view === 'grouped' ? [] : mergeTasks(pages)), [pages, view])
   const groups = useMemo(() => (view === 'grouped' ? mergeGroups(pages) : []), [pages, view])
   const isEmpty = view === 'grouped' ? groups.length === 0 : tasks.length === 0
   // الباك يتحقق من الملكية لكل مهمة؛ الموظف غير المدير يُرفض دائماً (UpdateTaskCommand)
-  const canChangeStatus = access.isManager
-  // عمود المنفذ يظهر عندما لا تكون كل المهام مسندة إليّ
+  const canChangeStatus = access.can('tasks.update')
+  // اسم المنفذ يظهر عندما لا تكون كل المهام مسندة إليّ
   const viewingOther = filters.assignedToUserId !== userId
+
+  const update = <K extends keyof DraftFilters>(key: K, value: DraftFilters[K]) =>
+    setDraft((current) => ({ ...current, [key]: value }))
 
   return (
     <section className="space-y-5">
@@ -146,7 +210,7 @@ export function TasksPage() {
         title={t('tasks.title')}
         description={access.isManager ? t('tasks.subtitleManager') : t('tasks.subtitle')}
         actions={
-          access.isManager ? (
+          access.can('tasks.create') ? (
             <Link
               to={paths.taskNew}
               className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
@@ -169,24 +233,32 @@ export function TasksPage() {
               value={draft.title}
               maxLength={200}
               placeholder={t('tasks.titlePlaceholder')}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, title: event.target.value }))
-              }
+              onChange={(event) => update('title', event.target.value)}
             />
           </FilterField>
           <FilterField label={t('tasks.typeLabel')}>
             <Select
               value={draft.type}
-              onValueChange={(type) => setDraft((current) => ({ ...current, type }))}
+              onValueChange={(type) => update('type', type)}
               options={typeOptions}
             />
           </FilterField>
           {access.isManager && (
+            <FilterField label={t('tasks.department')}>
+              <Select
+                value={resolveDepartment(draft.departmentId)}
+                onValueChange={(departmentId) => update('departmentId', departmentId)}
+                options={departmentFilterOptions}
+                disabled={lookupsQuery.isLoading || departmentFilterOptions.length <= 1}
+              />
+            </FilterField>
+          )}
+          {access.isManager && (
             <FilterField label={t('tasks.assignee')}>
               <Select
-                value={draft.scope}
-                onValueChange={(scope) => setDraft((current) => ({ ...current, scope }))}
-                options={scopeOptions}
+                value={resolveAssignee(draft.assignee)}
+                onValueChange={(assignee) => update('assignee', assignee)}
+                options={assigneeOptions}
                 disabled={managedUsersQuery.isLoading}
               />
             </FilterField>
@@ -196,9 +268,7 @@ export function TasksPage() {
               type="date"
               value={draft.from}
               max={draft.to || undefined}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, from: event.target.value }))
-              }
+              onChange={(event) => update('from', event.target.value)}
             />
           </FilterField>
           <FilterField label={t('tasks.to')}>
@@ -206,10 +276,22 @@ export function TasksPage() {
               type="date"
               value={draft.to}
               min={draft.from || undefined}
-              onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))}
+              onChange={(event) => update('to', event.target.value)}
             />
           </FilterField>
         </div>
+
+        {access.isManager && (
+          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={draft.createdByMe}
+              onChange={(event) => update('createdByMe', event.target.checked)}
+              className="size-4 cursor-pointer rounded border-slate-300 accent-teal-700"
+            />
+            {t('tasks.createdByMeOnly')}
+          </label>
+        )}
 
         <p className="mt-3 text-xs leading-6 text-slate-500">{t('tasks.rangeHint')}</p>
         {rangeInvalid && (
@@ -217,7 +299,7 @@ export function TasksPage() {
             {t('tasks.rangeInvalid')}
           </p>
         )}
-        {managedUsersQuery.isError && (
+        {(managedUsersQuery.isError || lookupsQuery.isError) && (
           <p role="alert" className="mt-1 text-sm text-destructive">
             {t('tasks.assigneesError')}
           </p>
@@ -248,16 +330,13 @@ export function TasksPage() {
             <ViewToggle active={view === 'board'} onClick={() => changeView('board')}>
               {t('tasks.viewBoard')}
             </ViewToggle>
-            <ViewToggle active={view === 'list'} onClick={() => changeView('list')}>
-              {t('tasks.viewList')}
-            </ViewToggle>
             <ViewToggle active={view === 'grouped'} onClick={() => changeView('grouped')}>
               {t('tasks.viewGrouped')}
             </ViewToggle>
           </div>
         </header>
 
-        {tasksQuery.isLoading ? (
+        {tasksQuery.isLoading || waitingForLookups ? (
           <TableSkeleton rows={6} columns={5} />
         ) : tasksQuery.isError ? (
           <ErrorState
@@ -273,56 +352,12 @@ export function TasksPage() {
           />
         ) : (
           <>
-            {view === 'board' || view === 'grouped' ? (
-              <TaskBoard
-                tasks={tasks}
-                groups={groups}
-                canChangeStatus={canChangeStatus}
-                showAssignee={viewingOther}
-              />
-            ) : (
-              <div className="overflow-x-auto lg:overflow-visible">
-                <table className="w-full min-w-[760px] text-start text-sm">
-                  <thead className="bg-slate-50 text-xs font-medium text-slate-500">
-                    <tr>
-                      <th scope="col" className="px-4 py-3 text-start">
-                        {t('tasks.taskTitle')}
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-start">
-                        {t('tasks.typeLabel')}
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-start">
-                        {t('tasks.statusLabel')}
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-start">
-                        {t('tasks.endTime')}
-                      </th>
-                      {viewingOther && (
-                        <th scope="col" className="px-4 py-3 text-start">
-                          {t('tasks.assignee')}
-                        </th>
-                      )}
-                      <th scope="col" className="px-4 py-3 text-start">
-                        {t('tasks.actions')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {tasks.map((task) => (
-                      <TaskRow
-                        key={task.id}
-                        task={task}
-                        typeLabel={typeLabel(task.typeName)}
-                        endTime={formatDateTime(task.endTime, i18n.language)}
-                        showAssignee={viewingOther}
-                        canChangeStatus={canChangeStatus}
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
+            <TaskBoard
+              tasks={tasks}
+              groups={groups}
+              canChangeStatus={canChangeStatus}
+              showAssignee={viewingOther}
+            />
             <LoadMoreSentinel
               hasNextPage={Boolean(tasksQuery.hasNextPage)}
               isFetchingNextPage={tasksQuery.isFetchingNextPage}
@@ -332,58 +367,6 @@ export function TasksPage() {
         )}
       </section>
     </section>
-  )
-}
-
-function TaskRow({
-  task,
-  typeLabel,
-  endTime,
-  showAssignee,
-  canChangeStatus,
-}: {
-  task: TaskListItem
-  typeLabel: string
-  endTime: string
-  showAssignee: boolean
-  canChangeStatus: boolean
-}) {
-  const { t } = useTranslation()
-  return (
-    <tr className="transition-colors hover:bg-teal-50/50">
-      <td className="max-w-[320px] px-4 py-3 font-medium text-slate-800">
-        <Link
-          to={paths.task(task.id)}
-          className="block truncate hover:text-primary hover:underline"
-          dir="auto"
-          title={task.title}
-        >
-          {task.title?.trim() || t('tasks.untitled')}
-        </Link>
-      </td>
-      <td className="px-4 py-3 text-slate-600">{typeLabel}</td>
-      <td className="px-4 py-3">
-        {canChangeStatus ? (
-          <TaskStatusSelect taskId={task.id} taskTitle={task.title} statusName={task.statusName} />
-        ) : (
-          <TaskStatusBadge statusName={task.statusName} />
-        )}
-      </td>
-      <td className="px-4 py-3 text-slate-600">{endTime}</td>
-      {showAssignee && (
-        <td className="px-4 py-3 text-slate-600" dir="auto">
-          {task.assignedToUserFullName || '—'}
-        </td>
-      )}
-      <td className="px-4 py-3">
-        <Link
-          to={paths.task(task.id)}
-          className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          {t('actions.view')}
-        </Link>
-      </td>
-    </tr>
   )
 }
 

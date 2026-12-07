@@ -4,8 +4,9 @@ import { TaskDetailPage } from './pages/TaskDetailPage'
 import { TaskEditPage } from './pages/TaskEditPage'
 import { TasksPage } from './pages/TasksPage'
 
-// صلاحية التعديل تُحسم لكل مهمة على حدة (المنشئ/مدير الإدارة/مدير قسم المنفذ)،
-// لذلك صفحة التعديل تفحصها بنفسها، والباك يرفض بـ 403 في كل الأحوال.
+// الحارس يمنع تحميل الصفحة وإرسال أي طلب لمن لا يملك القدرة أصلاً (مثلاً موظف يفتح /tasks/new).
+// صلاحية عرض/تعديل مهمة بعينها تُحسم لكل مهمة (المنشئ/المنفذ/مدير قسمه/مدير الإدارة)،
+// ولا يمكن معرفتها قبل جلب المهمة، فتعرض الصفحة "غير مصرح" إذا رد الباك بـ 403.
 export const tasksRoutes: AppRoute[] = [
   {
     path: 'tasks',
@@ -16,7 +17,7 @@ export const tasksRoutes: AppRoute[] = [
     // مسار ثابت يُقدَّم على tasks/:taskId. الأنواع المسموحة تُحسب داخل الصفحة حسب القسم
     path: 'tasks/new',
     element: <TaskCreatePage />,
-    handle: { capability: 'tasks.view' },
+    handle: { capability: 'tasks.create' },
   },
   {
     path: 'tasks/:taskId',
@@ -26,6 +27,6 @@ export const tasksRoutes: AppRoute[] = [
   {
     path: 'tasks/:taskId/edit',
     element: <TaskEditPage />,
-    handle: { capability: 'tasks.view' },
+    handle: { capability: 'tasks.update' },
   },
 ]

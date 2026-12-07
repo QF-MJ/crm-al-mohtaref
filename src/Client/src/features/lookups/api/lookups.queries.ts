@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { LookupType } from '../types'
-import { getActiveTasks, getLookups, getManagedUsers } from './lookups.api'
+import { getLookups, getManagedUsers } from './lookups.api'
 
 const departmentLookupTypes: LookupType[] = ['Departments']
 const emptyLookupTypes: LookupType[] = []
@@ -63,16 +63,5 @@ export function useManagedUsers(managerId: string | undefined, enabled = true) {
     },
     staleTime: 5 * 60_000,
     enabled: enabled && Boolean(managerId),
-  })
-}
-
-// المهام النشطة من نوع معيّن (مثلاً مهام الحملات لتكون مهمة أم)
-export function useActiveTasks(type: string, enabled = true) {
-  return useQuery({
-    queryKey: ['lookups', 'active-tasks', type],
-    queryFn: ({ signal }) => getActiveTasks(type, signal),
-    staleTime: 60_000,
-    retry: false,
-    enabled,
   })
 }

@@ -42,6 +42,10 @@ export type Capability =
   | 'contacts.filter'
   // GET /api/tasks: كل مستخدم يرى مهامه (TM-01)، والمدير يرى أيضاً مهام موظفي أقسامه
   | 'tasks.view'
+  // POST /api/tasks و PUT /api/tasks/{id}: مدير في أي قسم (AuthorizePermisions على الأمرين).
+  // الملكية لكل مهمة (المنشئ/مدير الإدارة/مدير قسم المنفذ) يفرضها الباك وتفحصها الصفحة.
+  | 'tasks.create'
+  | 'tasks.update'
   // DELETE /api/tasks/{id}: مدير الإدارة فقط (DeleteTaskCommand)
   | 'tasks.delete'
   // PATCH /api/campaigns/leads/{id}/status: مدير الإدارة أو مدير/موظف المبيعات.
@@ -103,6 +107,9 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
       case 'tasks.view':
         // كل مستخدم مسجّل يرى مهامه؛ الباك يفرض النطاق (نفسه أو موظفي أقسامه إن كان مديراً)
         return true
+      case 'tasks.create':
+      case 'tasks.update':
+        return isManager
       case 'tasks.delete':
         return isAdmin
       case 'leads.updateStatus':

@@ -212,11 +212,10 @@
     "importUnavailable": "Importing contacts isn't available yet.",
     "profileTitle": "Contact details",
     "profileUnavailable": "Contact details aren't available yet.",
-    "leadStatusField": "Lead status"
+    "leadStatusField": "Lead status",
+    "createTaskNeedsCampaign": "To create a task, choose a campaign in the \"Campaign\" filter and search."
   },
   "tasks": {
-    "scopeAll": "All tasks",
-    "scopeCreated": "Tasks I created",
     "create": "Add task",
     "createBreadcrumb": "Tasks / Add task",
     "createTitle": "Add task",
@@ -233,9 +232,8 @@
     "issue": "Issue",
     "chooseIssue": "Choose an issue",
     "parentCampaignTask": "Campaign task",
-    "parentHint": "The new task will be added under this campaign task.",
-    "parentForbidden": "You can't see the campaign tasks. Ask the administration manager to create this task.",
-    "chooseParent": "Choose the campaign task",
+    "parentHint": "The new tasks will be added under this campaign task.",
+    "parentForbidden": "Only the sales manager or the administration manager can create customer tasks.",
     "selectedCustomers": "Selected customers",
     "selectedCustomersCount": "Selected customers ({{count}})",
     "selectedCustomersHint": "Each customer gets their own sub-task with all their students. You can remove a customer before saving.",
@@ -263,10 +261,7 @@
     "rangeInvalid": "The start date must be before the end date.",
     "clearFilters": "Clear filters",
     "viewMode": "View mode",
-    "viewList": "Tasks",
     "viewGrouped": "Sub-tasks by task",
-    "listTitle": "Task list",
-    "listDescription": "All tasks except sub-tasks, sorted by end time.",
     "groupedTitle": "Sub-tasks",
     "groupedDescription": "Sub-tasks grouped under their parent task, with their contacts.",
     "endTime": "End time",
@@ -382,7 +377,15 @@
     "deleteSuccess": "Task deleted.",
     "deleteFailed": "Could not delete the task.",
     "deleteBlockedSubTask": "Sub-tasks cannot be deleted.",
-    "deleteBlockedHasSubTasks": "A task that has sub-tasks cannot be deleted."
+    "deleteBlockedHasSubTasks": "A task that has sub-tasks cannot be deleted.",
+    "createNeedsCampaign": "To create a task for customers, choose a campaign in the \"Campaign\" filter on the customers page, then select the customers.",
+    "backToCustomers": "Back to customers",
+    "campaignTaskMissing": "This campaign doesn't have a task yet. Ask the marketing team to create the campaign task first.",
+    "campaignTaskLoading": "Loading the campaign task…",
+    "assigneeAny": "Everyone",
+    "department": "Department",
+    "allDepartments": "All departments",
+    "createdByMeOnly": "Only tasks I created"
   },
   "validation": {
     "required": "This field is required",

@@ -7,7 +7,8 @@ import type { SelectOption } from '@/components/ui/select'
 import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/ErrorState'
 import { paths } from '@/app/router/paths'
-import { describeApiError } from '@/api/errors'
+import { ForbiddenPage } from '@/app/router/pages/ForbiddenPage'
+import { describeApiError, toApiError } from '@/api/errors'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useManagedUsers } from '@/features/lookups'
@@ -77,6 +78,10 @@ export function TaskEditPage() {
         </div>
       </section>
     )
+  }
+
+  if (taskQuery.isError && toApiError(taskQuery.error).status === 403) {
+    return <ForbiddenPage />
   }
 
   if (!taskId || taskQuery.isError || !task || !defaultValues) {

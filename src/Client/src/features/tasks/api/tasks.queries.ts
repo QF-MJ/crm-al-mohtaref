@@ -5,7 +5,15 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query'
-import { createTask, deleteTask, getTask, getTasks, updateLeadStatus, updateTask } from './tasks.api'
+import {
+  createTask,
+  deleteTask,
+  getCampaignTask,
+  getTask,
+  getTasks,
+  updateLeadStatus,
+  updateTask,
+} from './tasks.api'
 import type { LeadStatusValue } from '../leadStatuses'
 import { statusFromName, TASK_STATUSES } from '../taskEnums'
 import type {
@@ -52,6 +60,21 @@ export function useTask(id: TaskId | undefined) {
       return getTask(id, signal)
     },
     enabled: Boolean(id),
+  })
+}
+
+/** مهمة الحملة (المهمة الأم) للحملة المختارة في صفحة العملاء */
+export function useCampaignTask(campaignId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: [...tasksKey, 'by-campaign', campaignId],
+    queryFn: ({ signal }) => {
+      if (!campaignId) throw new Error('A campaign ID is required')
+      return getCampaignTask(campaignId, signal)
+    },
+    // 404 (لا مهمة للحملة) و 403 نتائج نهائية، فلا داعي لإعادة المحاولة
+    retry: false,
+    staleTime: 60_000,
+    enabled: enabled && Boolean(campaignId),
   })
 }
 
@@ -154,6 +177,8 @@ function patchStatus(page: TasksPage, id: TaskId, statusName: string): TasksPage
             parentId,
             {
               ...group,
+              // حالة المهمة الأم تتغير من ترويسة مجموعتها في العرض المجمّع
+              statusName: parentId === id ? statusName : group.statusName,
               subTasks: group.subTasks.map((subTask) =>
                 subTask.id === id ? { ...subTask, statusName } : subTask,
               ),

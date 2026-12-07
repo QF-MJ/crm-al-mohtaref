@@ -6,6 +6,7 @@ import type {
   TaskFilters,
   TaskId,
   TasksPage,
+  TaskSummary,
   TaskUpdateInput,
 } from '../types'
 
@@ -21,6 +22,7 @@ export const getTasks = (filters: TaskFilters, signal?: AbortSignal) =>
         EndTime: filters.endTime,
         AssignedToUserId: filters.assignedToUserId,
         CreatedByUserId: filters.createdByUserId,
+        DepartmentId: filters.departmentId,
         GroupBySubTask: filters.groupBySubTask,
       },
       signal,
@@ -30,6 +32,13 @@ export const getTasks = (filters: TaskFilters, signal?: AbortSignal) =>
 export const getTask = (id: TaskId, signal?: AbortSignal) =>
   api
     .get<TaskDetail>(`/tasks/${encodeURIComponent(id)}`, { signal })
+    .then((response) => response.data)
+
+// GET /api/tasks/by-campaign/{campaignId} → { id, title } مهمة الحملة (المهمة الأم لمهام العملاء).
+// مدير الإدارة أو مدير المبيعات فقط، و 404 إذا لم تُنشأ مهمة لهذه الحملة بعد.
+export const getCampaignTask = (campaignId: string, signal?: AbortSignal) =>
+  api
+    .get<TaskSummary>(`/tasks/by-campaign/${encodeURIComponent(campaignId)}`, { signal })
     .then((response) => response.data)
 
 // POST /api/tasks → 201 + معرّف المهمة. مدير قسم فقط، والنوع حسب القسم (CreateTaskCommandHandler)

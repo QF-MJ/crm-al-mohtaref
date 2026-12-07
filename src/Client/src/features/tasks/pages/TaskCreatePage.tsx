@@ -14,8 +14,8 @@ import { paths } from '@/app/router/paths'
 import { describeApiError, toApiError } from '@/api/errors'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
-import { useActiveTasks, useLookups, useManagedUsers } from '@/features/lookups'
-import { useCreateTask } from '../api/tasks.queries'
+import { useLookups, useManagedUsers } from '@/features/lookups'
+import { useCampaignTask, useCreateTask } from '../api/tasks.queries'
 import { TASK_STATUSES } from '../taskEnums'
 import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from '../schemas/task.schema'
 import { creatableTaskTypes, OPERATIONAL_TYPES, type CreatableTaskType } from '../lib/taskTypes'
@@ -31,6 +31,8 @@ export interface SelectedCustomer {
 
 export interface TaskCreateState {
   customers?: SelectedCustomer[]
+  /** الحملة المختارة في فلتر صفحة العملاء: حالة العميل مرتبطة بها، ومنها نجلب مهمة الحملة الأم */
+  campaign?: { id: string; name: string }
 }
 
 const STATUS_VALUES = ['Pending', 'InProgress', 'Completed', 'Cancelled', 'OnHold'] as const
@@ -52,7 +54,11 @@ const dateTimeField = z
 // نفس قواعد CreateTaskCommandValidator في الباك
 const createSchema = z
   .object({
-    title: z.string().trim().min(1, 'validation.required').max(TASK_TITLE_MAX, 'validation.maxLength'),
+    title: z
+      .string()
+      .trim()
+      .min(1, 'validation.required')
+      .max(TASK_TITLE_MAX, 'validation.maxLength'),
     description: z.string().trim().max(TASK_DESCRIPTION_MAX, 'validation.maxLength'),
     type: z.enum(TYPE_VALUES, { message: 'validation.required' }),
     status: z.enum(STATUS_VALUES, { message: 'validation.required' }),
@@ -61,7 +67,6 @@ const createSchema = z
     assignedToUserId: z.string().min(1, 'validation.required'),
     campaignId: z.string(),
     issueId: z.string(),
-    parentTaskId: z.string(),
   })
   .refine(
     (values) => {
@@ -80,11 +85,6 @@ const createSchema = z
     path: ['issueId'],
     message: 'validation.required',
   })
-  .refine(
-    (values) =>
-      !OPERATIONAL_TYPES.includes(values.type as CreatableTaskType) || values.parentTaskId,
-    { path: ['parentTaskId'], message: 'validation.required' },
-  )
 
 type CreateValues = z.infer<typeof createSchema>
 
@@ -98,17 +98,20 @@ export function TaskCreatePage() {
   const [errorMessage, setErrorMessage] = useState('')
 
   // العملاء القادمون من صفحة العملاء؛ الباك يشترط طالباً واحداً على الأقل لكل عميل
-  const passed = (location.state as TaskCreateState | null)?.customers ?? []
+  const createState = location.state as TaskCreateState | null
+  const passed = createState?.customers ?? []
+  const campaign = createState?.campaign
   const [customers, setCustomers] = useState<SelectedCustomer[]>(() =>
     passed.filter((customer) => customer.students.length > 0),
   )
   const skippedCount = passed.length - passed.filter((c) => c.students.length > 0).length
   const withCustomers = passed.length > 0
 
-  // مع العملاء: الأنواع التشغيلية فقط (تثبيت/تسكين/تواصل/متابعة) لأنها وحدها تقبل مهاماً فرعية
+  // مع العملاء: أنواع العملاء فقط (تواصل/متابعة/تثبيت/تسكين) لأنها وحدها تقبل مهاماً فرعية.
+  // بدون العملاء (فتح الصفحة مباشرة): تُخفى أنواع العملاء لأنها تحتاج حملة وجهات اتصال محددة
   const allowedTypes = useMemo(() => {
     const types = creatableTaskTypes(access)
-    return withCustomers ? types.filter((type) => OPERATIONAL_TYPES.includes(type)) : types
+    return types.filter((type) => OPERATIONAL_TYPES.includes(type) === withCustomers)
   }, [access, withCustomers])
 
   const defaultType: CreatableTaskType =
@@ -133,7 +136,6 @@ export function TaskCreatePage() {
       assignedToUserId: sessionUser?.id ?? '',
       campaignId: '',
       issueId: '',
-      parentTaskId: '',
     },
   })
   const type = useWatch({ control, name: 'type' })
@@ -141,31 +143,62 @@ export function TaskCreatePage() {
 
   const managedUsersQuery = useManagedUsers(sessionUser?.id, access.isManager)
   const lookupsQuery = useLookups(['Campaigns', 'Issues'], type === 'Campaign' || type === 'Issue')
-  const parentTasksQuery = useActiveTasks('Campaign', needsParent)
+  // المهمة الأم = مهمة الحملة المختارة في صفحة العملاء (طلب واحد، بلا قائمة اختيار)
+  const campaignTaskQuery = useCampaignTask(campaign?.id, needsParent)
+  const campaignTask = campaignTaskQuery.data
 
   const assigneeOptions = useMemo<SelectOption[]>(() => {
     const options = new Map<string, SelectOption>()
     const add = (id: string | undefined, name: string | undefined) => {
-      if (id && !options.has(id.toLowerCase())) options.set(id.toLowerCase(), { value: id, label: name || '—' })
+      if (id && !options.has(id.toLowerCase()))
+        options.set(id.toLowerCase(), { value: id, label: name || '—' })
     }
     add(sessionUser?.id, sessionUser?.fullName)
     for (const user of managedUsersQuery.data ?? []) add(String(user.id), user.name)
     return [...options.values()]
   }, [sessionUser, managedUsersQuery.data])
 
-  const toOptions = (items: { id: string | number; name: string }[] | null | undefined, placeholder: string) => [
+  const toOptions = (
+    items: { id: string | number; name: string }[] | null | undefined,
+    placeholder: string,
+  ) => [
     { value: '', label: placeholder, disabled: true },
     ...(items ?? []).map((item) => ({ value: String(item.id), label: item.name })),
   ]
 
-  const message = (key?: string, max?: number) => (key ? t(key, max ? { max } : undefined) : undefined)
+  const message = (key?: string, max?: number) =>
+    key ? t(key, max ? { max } : undefined) : undefined
 
-  if (allowedTypes.length === 0) {
+  const parentStatus = campaignTaskQuery.isError ? toApiError(campaignTaskQuery.error).status : 0
+  const parentError =
+    !needsParent || !campaignTaskQuery.isError
+      ? ''
+      : parentStatus === 404
+        ? t('tasks.campaignTaskMissing')
+        : parentStatus === 403
+          ? t('tasks.parentForbidden')
+          : describeApiError(campaignTaskQuery.error, t)
+
+  // بلا حملة لا نعرف حالة العملاء ولا المهمة الأم، فنعيد المستخدم لاختيارها أولاً
+  const blockedReason =
+    allowedTypes.length === 0
+      ? withCustomers
+        ? t('tasks.createCustomersForbidden')
+        : t('tasks.createForbidden')
+      : withCustomers && !campaign
+        ? t('tasks.createNeedsCampaign')
+        : ''
+
+  if (blockedReason) {
     return (
       <section className="space-y-5">
         <PageHeader breadcrumb={t('tasks.createBreadcrumb')} title={t('tasks.createTitle')} />
-        <Notice>{withCustomers ? t('tasks.createCustomersForbidden') : t('tasks.createForbidden')}</Notice>
-        <BackLink />
+        <Notice>{blockedReason}</Notice>
+        {withCustomers ? (
+          <BackLink to={paths.clients} label={t('tasks.backToCustomers')} />
+        ) : (
+          <BackLink />
+        )}
       </section>
     )
   }
@@ -174,6 +207,10 @@ export function TaskCreatePage() {
     setErrorMessage('')
     if (withCustomers && customers.length === 0) {
       setErrorMessage(t('tasks.createNoCustomers'))
+      return
+    }
+    if (needsParent && !campaignTask) {
+      setErrorMessage(parentError || t('tasks.campaignTaskLoading'))
       return
     }
     createMutation.mutate(
@@ -187,7 +224,7 @@ export function TaskCreatePage() {
         assignedToUserId: values.assignedToUserId,
         campaignId: values.type === 'Campaign' ? values.campaignId : undefined,
         issueId: values.type === 'Issue' ? values.issueId : undefined,
-        parentTaskId: needsParent ? values.parentTaskId : undefined,
+        parentTaskId: needsParent ? campaignTask?.id : undefined,
         subTasks:
           needsParent && customers.length > 0
             ? customers.map((customer) => ({
@@ -208,9 +245,6 @@ export function TaskCreatePage() {
       },
     )
   }
-
-  const parentForbidden =
-    needsParent && parentTasksQuery.isError && toApiError(parentTasksQuery.error).status === 403
 
   return (
     <section className="space-y-5">
@@ -236,7 +270,11 @@ export function TaskCreatePage() {
         )}
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label={t('tasks.taskTitle')} htmlFor="title" error={message(errors.title?.message, TASK_TITLE_MAX)}>
+          <Field
+            label={t('tasks.taskTitle')}
+            htmlFor="title"
+            error={message(errors.title?.message, TASK_TITLE_MAX)}
+          >
             <Input id="title" dir="auto" maxLength={TASK_TITLE_MAX} {...register('title')} />
           </Field>
 
@@ -250,14 +288,22 @@ export function TaskCreatePage() {
                   ref={field.ref}
                   value={field.value}
                   onValueChange={field.onChange}
-                  options={allowedTypes.map((value) => ({ value, label: t(`tasks.type.${value}`) }))}
+                  options={allowedTypes.map((value) => ({
+                    value,
+                    label: t(`tasks.type.${value}`),
+                  }))}
                 />
               )}
             />
           </Field>
 
           {type === 'Campaign' && (
-            <Field label={t('tasks.campaign')} htmlFor="campaignId" error={message(errors.campaignId?.message)} hint={t('tasks.campaignHint')}>
+            <Field
+              label={t('tasks.campaign')}
+              htmlFor="campaignId"
+              error={message(errors.campaignId?.message)}
+              hint={t('tasks.campaignHint')}
+            >
               <Controller
                 name="campaignId"
                 control={control}
@@ -276,7 +322,11 @@ export function TaskCreatePage() {
           )}
 
           {type === 'Issue' && (
-            <Field label={t('tasks.issue')} htmlFor="issueId" error={message(errors.issueId?.message)}>
+            <Field
+              label={t('tasks.issue')}
+              htmlFor="issueId"
+              error={message(errors.issueId?.message)}
+            >
               <Controller
                 name="issueId"
                 control={control}
@@ -294,35 +344,35 @@ export function TaskCreatePage() {
             </Field>
           )}
 
-          {needsParent && (
+          {needsParent && campaign && (
             <Field
               label={t('tasks.parentCampaignTask')}
-              htmlFor="parentTaskId"
-              error={
-                parentForbidden
-                  ? t('tasks.parentForbidden')
-                  : message(errors.parentTaskId?.message)
-              }
+              htmlFor="parentTask"
+              error={parentError || undefined}
               hint={t('tasks.parentHint')}
             >
-              <Controller
-                name="parentTaskId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    id="parentTaskId"
-                    ref={field.ref}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={parentTasksQuery.isLoading || parentForbidden}
-                    options={toOptions(parentTasksQuery.data, t('tasks.chooseParent'))}
-                  />
-                )}
-              />
+              <div
+                id="parentTask"
+                aria-busy={campaignTaskQuery.isLoading}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+              >
+                <p className="text-xs text-slate-500">
+                  {t('tasks.campaign')}: <span dir="auto">{campaign.name}</span>
+                </p>
+                <p className="mt-0.5 font-medium text-slate-800" dir="auto">
+                  {campaignTaskQuery.isLoading
+                    ? t('tasks.campaignTaskLoading')
+                    : (campaignTask?.title ?? '—')}
+                </p>
+              </div>
             </Field>
           )}
 
-          <Field label={t('tasks.statusLabel')} htmlFor="status" error={message(errors.status?.message)}>
+          <Field
+            label={t('tasks.statusLabel')}
+            htmlFor="status"
+            error={message(errors.status?.message)}
+          >
             <Controller
               name="status"
               control={control}
@@ -363,11 +413,19 @@ export function TaskCreatePage() {
             />
           </Field>
 
-          <Field label={t('tasks.startTime')} htmlFor="startTime" error={message(errors.startTime?.message)}>
+          <Field
+            label={t('tasks.startTime')}
+            htmlFor="startTime"
+            error={message(errors.startTime?.message)}
+          >
             <Input id="startTime" type="datetime-local" {...register('startTime')} />
           </Field>
 
-          <Field label={t('tasks.endTime')} htmlFor="endTime" error={message(errors.endTime?.message)}>
+          <Field
+            label={t('tasks.endTime')}
+            htmlFor="endTime"
+            error={message(errors.endTime?.message)}
+          >
             <Input id="endTime" type="datetime-local" {...register('endTime')} />
           </Field>
         </div>
@@ -396,7 +454,9 @@ export function TaskCreatePage() {
             </h2>
             <p className="text-xs text-slate-500">{t('tasks.selectedCustomersHint')}</p>
             {skippedCount > 0 && (
-              <p className="text-xs text-amber-700">{t('tasks.customersSkipped', { count: skippedCount })}</p>
+              <p className="text-xs text-amber-700">
+                {t('tasks.customersSkipped', { count: skippedCount })}
+              </p>
             )}
             <ul className="grid gap-2 sm:grid-cols-2">
               {customers.map((customer) => (
@@ -415,7 +475,9 @@ export function TaskCreatePage() {
                   <button
                     type="button"
                     aria-label={t('tasks.removeCustomer', { name: customer.name })}
-                    onClick={() => setCustomers((list) => list.filter((item) => item.id !== customer.id))}
+                    onClick={() =>
+                      setCustomers((list) => list.filter((item) => item.id !== customer.id))
+                    }
                     className="rounded-md p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
                   >
                     <X aria-hidden="true" className="size-4" />
@@ -427,10 +489,18 @@ export function TaskCreatePage() {
         )}
 
         <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-5">
-          <Button type="submit" disabled={createMutation.isPending}>
+          <Button
+            type="submit"
+            disabled={createMutation.isPending || (needsParent && !campaignTask)}
+          >
             {createMutation.isPending ? t('tasks.saving') : t('tasks.create')}
           </Button>
-          <Button type="button" variant="outline" onClick={() => navigate(-1)} disabled={createMutation.isPending}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate(-1)}
+            disabled={createMutation.isPending}
+          >
             {t('actions.cancel')}
           </Button>
         </div>
@@ -478,12 +548,15 @@ function Notice({ children }: { children: ReactNode }) {
   )
 }
 
-function BackLink() {
+function BackLink({ to = paths.tasks, label }: { to?: string; label?: string }) {
   const { t } = useTranslation()
   return (
-    <Link to={paths.tasks} className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
+    <Link
+      to={to}
+      className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+    >
       <ArrowRight aria-hidden="true" className="size-4" />
-      {t('tasks.backToList')}
+      {label ?? t('tasks.backToList')}
     </Link>
   )
 }

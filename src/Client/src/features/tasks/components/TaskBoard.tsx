@@ -11,6 +11,7 @@ import { useChangeTaskStatus } from '../api/tasks.queries'
 import { STATUS_BADGE, statusFromName } from '../taskEnums'
 import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
 import { TaskStatusBadge } from './TaskLabels'
+import { TaskStatusSelect } from './TaskStatusSelect'
 import { formatDateTime } from '../lib/dates'
 import type { GroupContact, TaskGroup, TaskId, TaskListItem, TaskStatusValue } from '../types'
 
@@ -156,7 +157,7 @@ export function TaskBoard({
         <div className="mt-3 space-y-4">
           {lanes.map((lane) => (
             <section key={lane.key} aria-label={lane.title}>
-              <LaneHeader lane={lane} />
+              <LaneHeader lane={lane} canChangeStatus={canChangeStatus} />
               <div className="grid grid-cols-5 gap-3">
                 {COLUMNS.map((status) => {
                   const cellKey = `${lane.key}:${status}`
@@ -202,7 +203,7 @@ export function TaskBoard({
   )
 }
 
-function LaneHeader({ lane }: { lane: Lane }) {
+function LaneHeader({ lane, canChangeStatus }: { lane: Lane; canChangeStatus: boolean }) {
   const { t } = useTranslation()
   return (
     <div className="mb-2 flex items-center gap-2 px-1">
@@ -218,7 +219,17 @@ function LaneHeader({ lane }: { lane: Lane }) {
         <h3 className="text-sm font-semibold text-slate-800">{lane.title}</h3>
       )}
       <Badge variant="neutral">{lane.cards.length}</Badge>
-      {lane.parentStatusName && <TaskStatusBadge statusName={lane.parentStatusName} />}
+      {lane.parentStatusName &&
+        (canChangeStatus && lane.parentId ? (
+          // حالة المهمة الأم تتغير من هنا مباشرة أثناء متابعة مهامها الفرعية
+          <TaskStatusSelect
+            taskId={lane.parentId}
+            taskTitle={lane.title}
+            statusName={lane.parentStatusName}
+          />
+        ) : (
+          <TaskStatusBadge statusName={lane.parentStatusName} />
+        ))}
       {lane.parentAssignee && (
         <span className="flex items-center gap-1 text-xs text-slate-500" dir="auto">
           <UserRound aria-hidden="true" className="size-3" />

@@ -80,6 +80,8 @@ export interface TaskFilters {
   assignedToUserId?: string
   /** Guid: المنشئ */
   createdByUserId?: string
+  /** Guid: قسم المنفذ (مدير القسم يرى كل مهام قسمه، ومدير الإدارة كل الأقسام) */
+  departmentId?: string
   groupBySubTask: boolean
 }
 
@@ -102,6 +104,12 @@ export interface TaskCreateInput {
   campaignId?: string
   issueId?: string
   subTasks?: CreateSubTaskInput[]
+}
+
+/** TaskSummaryDto: رد GET /tasks/by-campaign/{campaignId} */
+export interface TaskSummary {
+  id: TaskId
+  title: string
 }
 
 /** TaskUserDto */

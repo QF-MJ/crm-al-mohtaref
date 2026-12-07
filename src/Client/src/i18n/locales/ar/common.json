@@ -212,11 +212,10 @@
     "importUnavailable": "استيراد العملاء غير متاح حالياً.",
     "profileTitle": "تفاصيل جهة الاتصال",
     "profileUnavailable": "عرض تفاصيل العميل غير متاح حالياً.",
-    "leadStatusField": "حالة العميل المحتمل"
+    "leadStatusField": "حالة العميل المحتمل",
+    "createTaskNeedsCampaign": "لإنشاء مهمة، اختر حملة من فلتر \"الحملة\" واضغط بحث."
   },
   "tasks": {
-    "scopeAll": "كل المهام",
-    "scopeCreated": "المهام التي أنشأتُها",
     "create": "إضافة مهمة",
     "createBreadcrumb": "المهام / إضافة مهمة",
     "createTitle": "إضافة مهمة",
@@ -233,9 +232,8 @@
     "issue": "المشكلة",
     "chooseIssue": "اختر المشكلة",
     "parentCampaignTask": "مهمة الحملة",
-    "parentHint": "ستُضاف المهمة الجديدة تحت مهمة الحملة هذه.",
-    "parentForbidden": "لا يمكنك عرض مهام الحملات. اطلب من مدير الإدارة إنشاء هذه المهمة.",
-    "chooseParent": "اختر مهمة الحملة",
+    "parentHint": "ستُضاف المهام الجديدة تحت مهمة هذه الحملة.",
+    "parentForbidden": "إنشاء مهام العملاء متاح لمدير المبيعات أو مدير الإدارة فقط.",
     "selectedCustomers": "العملاء المحددون",
     "selectedCustomersCount": "العملاء المحددون ({{count}})",
     "selectedCustomersHint": "لكل عميل مهمة فرعية خاصة به مع جميع طلابه. يمكنك إزالة أي عميل قبل الحفظ.",
@@ -263,10 +261,7 @@
     "rangeInvalid": "تاريخ البداية يجب أن يسبق تاريخ النهاية.",
     "clearFilters": "مسح الفلاتر",
     "viewMode": "طريقة العرض",
-    "viewList": "المهام",
     "viewGrouped": "المهام الفرعية حسب المهمة",
-    "listTitle": "قائمة المهام",
-    "listDescription": "كل المهام عدا المهام الفرعية، مرتبة حسب موعد النهاية.",
     "groupedTitle": "المهام الفرعية",
     "groupedDescription": "المهام الفرعية مجمّعة تحت مهمتها الأم مع جهات التواصل.",
     "endTime": "نهاية المهمة",
@@ -385,7 +380,15 @@
     "deleteSuccess": "تم حذف المهمة.",
     "deleteFailed": "تعذر حذف المهمة.",
     "deleteBlockedSubTask": "لا يمكن حذف مهمة فرعية.",
-    "deleteBlockedHasSubTasks": "لا يمكن حذف مهمة لديها مهام فرعية."
+    "deleteBlockedHasSubTasks": "لا يمكن حذف مهمة لديها مهام فرعية.",
+    "createNeedsCampaign": "لإنشاء مهمة للعملاء، اختر حملة من فلتر \"الحملة\" في صفحة العملاء، ثم حدّد العملاء.",
+    "backToCustomers": "العودة إلى صفحة العملاء",
+    "campaignTaskMissing": "لا توجد مهمة لهذه الحملة بعد. اطلب من قسم التسويق إنشاء مهمة الحملة أولاً.",
+    "campaignTaskLoading": "جارٍ تحميل مهمة الحملة…",
+    "assigneeAny": "الجميع",
+    "department": "القسم",
+    "allDepartments": "كل الأقسام",
+    "createdByMeOnly": "المهام التي أنشأتُها فقط"
   },
   "validation": {
     "required": "هذا الحقل مطلوب",
