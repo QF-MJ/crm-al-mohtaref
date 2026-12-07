@@ -26,7 +26,10 @@ import type {
   ProfileSectionState,
   UnifiedProfile,
 } from '../types'
-import { useContactProfile } from '../api/contacts.profile.queries'
+import {
+  useContactProfile,
+  usePrefetchSiblingProfiles,
+} from '../api/contacts.profile.queries'
 import { useCreateNote } from '../api/contacts.queries'
 import { useAccess } from '@/permissions/useAccess'
 import { NoteForm } from '../components/NoteForm'
@@ -152,6 +155,12 @@ export function CustomerProfilePage() {
   const canEdit = access.can('contacts.edit')
   const [searchParams, setSearchParams] = useSearchParams()
   const profileQuery = useContactProfile(studentId)
+  // نحمّل الطلاب المرتبطين مسبقاً حتى لا يُطلق التبديل بينهم طلباً جديداً
+  const siblingIds = useMemo(
+    () => profileQuery.data?.contact?.students?.map((student) => student.id) ?? [],
+    [profileQuery.data],
+  )
+  usePrefetchSiblingProfiles(siblingIds)
   const profile = useMemo(
     () => (profileQuery.data ? buildProfileView(profileQuery.data, t) : undefined),
     [profileQuery.data, t],
