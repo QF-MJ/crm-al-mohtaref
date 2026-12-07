@@ -12,7 +12,6 @@ public record UpdateCampaignCommand(
     Guid Id,
     string Title,
     string Description,
-    CampaignStatus Status,
     Guid TrackId,
     string SpreadsheetId,
     decimal Budget,

@@ -53,12 +53,11 @@ public class UpdateCampaignCommandHandlerTests
     private UpdateCampaignCommand Command(
         string title = "عنوان جديد",
         string description = "وصف جديد",
-        CampaignStatus status = CampaignStatus.Approved,
         Guid? trackId = null,
         string url = "https://new.example.com",
         decimal budget = 250m,
         IEnumerable<Guid>? platformIds = null) =>
-        new(_campaignId, title, description, status, trackId ?? Guid.NewGuid(), url, budget,
+        new(_campaignId, title, description, trackId ?? Guid.NewGuid(), url, budget,
             platformIds?.ToList() ?? new List<Guid> { Guid.NewGuid() });
 
     private Guid AddExistingPlatform(Guid platformId)
@@ -137,7 +136,7 @@ public class UpdateCampaignCommandHandlerTests
         GivenTitleTaken();
 
         await Assert.ThrowsAsync<ConflictException>(() =>
-            _handler.Handle(Command(title: "عنوان مكرر", status: CampaignStatus.Cancelled), default));
+            _handler.Handle(Command(title: "عنوان مكرر"), default));
 
         Assert.Equal(OldTitle, _campaign.Title);
         Assert.Equal(CampaignStatus.New, _campaign.CampaignStatus);
@@ -241,12 +240,11 @@ public class UpdateCampaignCommandHandlerTests
         var trackId = Guid.NewGuid();
 
         await _handler.Handle(Command(
-            title: "عنوان جديد", description: "وصف جديد", status: CampaignStatus.InProgress,
+            title: "عنوان جديد", description: "وصف جديد",
             trackId: trackId, url: "https://new.example.com/x", budget: 777.5m), default);
 
         Assert.Equal("عنوان جديد", _campaign.Title);
         Assert.Equal("وصف جديد", _campaign.Description);
-        Assert.Equal(CampaignStatus.InProgress, _campaign.CampaignStatus);
         Assert.Equal(trackId, _campaign.TrackId);
         Assert.Equal("https://new.example.com/x", _campaign.SpreadsheetId);
         Assert.Equal(777.5m, _campaign.Budget);
@@ -258,21 +256,6 @@ public class UpdateCampaignCommandHandlerTests
         await _handler.Handle(Command(), default);
 
         _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Theory]
-    [InlineData(CampaignStatus.New)]
-    [InlineData(CampaignStatus.Approved)]
-    [InlineData(CampaignStatus.InProgress)]
-    [InlineData(CampaignStatus.Completed)]
-    [InlineData(CampaignStatus.NeedsModification)]
-    [InlineData(CampaignStatus.Cancelled)]
-    [InlineData(CampaignStatus.Rejected)]
-    public async Task ValidUpdate_AppliesRequestedStatus(CampaignStatus status)
-    {
-        await _handler.Handle(Command(status: status), default);
-
-        Assert.Equal(status, _campaign.CampaignStatus);
     }
 
     [Fact]
@@ -315,7 +298,7 @@ public class UpdateCampaignCommandHandlerTests
     public async Task NullPlatformIds_AreTreatedAsEmpty_AndRemoveExistingOnes()
     {
         AddExistingPlatform(Guid.NewGuid());
-        var command = new UpdateCampaignCommand(_campaignId, "t", "d", CampaignStatus.New,
+        var command = new UpdateCampaignCommand(_campaignId, "t", "d",
             Guid.NewGuid(), "https://example.com", 1m, null!);
 
         await _handler.Handle(command, default);

@@ -16,9 +16,6 @@ public class UpdateCampaignCommandValidator : AbstractValidator<UpdateCampaignCo
         RuleFor(x => x.Description)
             .MaximumLength(2000).WithMessage("يجب ألا يتجاوز الوصف 2000 حرف");
 
-        RuleFor(x => x.Status)
-            .IsInEnum().WithMessage("حالة الحملة غير صالحة");
-
         RuleFor(x => x.TrackId)
             .NotEmpty().WithMessage("المسار مطلوب");
 

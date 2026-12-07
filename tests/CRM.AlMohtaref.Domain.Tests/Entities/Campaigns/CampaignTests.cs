@@ -60,18 +60,16 @@ public class CampaignTests
         var campaign = new Campaign(Guid.NewGuid(), "عنوان قديم", Guid.NewGuid(), Guid.NewGuid(), CampaignStatus.New);
         var newTitle = "عنوان جديد";
         var newDescription = "وصف جديد";
-        var newStatusId = CampaignStatus.NeedsModification;
         var newTrackId = Guid.NewGuid();
         var newUrl = "https://new-url.com";
         var newBudget = 5000m;
 
         // Act
-        campaign.UpdateDetails(newTitle, newDescription, newStatusId, newTrackId, newUrl, newBudget);
+        campaign.UpdateDetails(newTitle, newDescription, newTrackId, newUrl, newBudget);
 
         // Assert
         Assert.Equal(newTitle, campaign.Title);
         Assert.Equal(newDescription, campaign.Description);
-        Assert.Equal(newStatusId, campaign.CampaignStatus);
         Assert.Equal(newTrackId, campaign.TrackId);
         Assert.Equal(newUrl, campaign.SpreadsheetId);
         Assert.Equal(newBudget, campaign.Budget);

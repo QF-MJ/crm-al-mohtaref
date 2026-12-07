@@ -18,7 +18,7 @@ public class UpdateCampaignCommandValidatorTests
         string spreadsheetId = "1qpyC0XzvTcKT6EISywvqESX3A0MwQoFDE8p-Bll4hps",
         decimal budget = 100m,
         List<Guid>? platformIds = null) =>
-        new(id ?? Guid.NewGuid(), title, description, status, trackId ?? Guid.NewGuid(), spreadsheetId, budget,
+        new(id ?? Guid.NewGuid(), title, description, trackId ?? Guid.NewGuid(), spreadsheetId, budget,
             platformIds ?? new List<Guid> { Guid.NewGuid() });
 
     private static bool HasErrorFor(ValidationResult result, string property) =>
@@ -77,16 +77,6 @@ public class UpdateCampaignCommandValidatorTests
     public void Status_EveryDefinedValue_IsValid(CampaignStatus status) =>
         Assert.False(HasErrorFor(Make(status: status), "Status"));
 
-    [Fact]
-    public void Status_Default_IsInvalid() =>
-        Assert.True(HasErrorFor(Make(status: default), "Status"));
-
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(8)]
-    [InlineData(999)]
-    public void Status_OutOfEnumRange_IsInvalid(int raw) =>
-        Assert.True(HasErrorFor(Make(status: (CampaignStatus)raw), "Status"));
 
     // ---------- TrackId ----------
 
@@ -158,7 +148,7 @@ public class UpdateCampaignCommandValidatorTests
     public void PlatformIds_Null_IsInvalid()
     {
         var command = new UpdateCampaignCommand(
-            Guid.NewGuid(), "t", "d", CampaignStatus.New, Guid.NewGuid(), "1qpyC0XzvTcKT6EISywvqESX3A0MwQoFDE8p-Bll4hps", 1m, null!);
+            Guid.NewGuid(), "t", "d", Guid.NewGuid(), "1qpyC0XzvTcKT6EISywvqESX3A0MwQoFDE8p-Bll4hps", 1m, null!);
 
         Assert.True(HasErrorFor(command, "PlatformIds"));
     }
@@ -179,14 +169,13 @@ public class UpdateCampaignCommandValidatorTests
     public void AllInvalid_ReportsEveryProperty()
     {
         var command = new UpdateCampaignCommand(
-            Guid.Empty, "", new string('a', 2001), default, Guid.Empty, "bad id!", -1m, new List<Guid>());
+            Guid.Empty, "", new string('a', 2001), Guid.Empty, "bad id!", -1m, new List<Guid>());
 
         var result = _validator.Validate(command);
 
         Assert.True(HasErrorFor(result, "Id"));
         Assert.True(HasErrorFor(result, "Title"));
         Assert.True(HasErrorFor(result, "Description"));
-        Assert.True(HasErrorFor(result, "Status"));
         Assert.True(HasErrorFor(result, "TrackId"));
         Assert.True(HasErrorFor(result, "SpreadsheetId"));
         Assert.True(HasErrorFor(result, "Budget"));

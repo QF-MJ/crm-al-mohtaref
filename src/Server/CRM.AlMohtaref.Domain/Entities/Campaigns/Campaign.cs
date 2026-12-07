@@ -62,11 +62,10 @@ public class Campaign
         CampaignStatus = newStatus;
     }
 
-    public void UpdateDetails(string title, string description, CampaignStatus status, Guid trackId, string url, decimal budget)
+    public void UpdateDetails(string title, string description, Guid trackId, string url, decimal budget)
     {
         Title = title;
         Description = description;
-        CampaignStatus = status;
         TrackId = trackId;
         SpreadsheetId = url;
         Budget = budget;
