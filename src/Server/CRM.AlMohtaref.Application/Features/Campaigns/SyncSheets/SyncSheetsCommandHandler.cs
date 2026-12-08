@@ -25,6 +25,7 @@ public class SyncSheetsCommandHandler(ICampaignRepository campaignRepository, IG
             return;
         }
 
+        var questions = await googleSheetsService.GetQuestionsBatchAsync(campaign.SpreadsheetId, newSheets, ct);
 
     }
 }
