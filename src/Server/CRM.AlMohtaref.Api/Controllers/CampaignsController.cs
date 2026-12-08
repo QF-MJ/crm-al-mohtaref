@@ -54,5 +54,13 @@ namespace CRM.AlMohtaref.Api.Controllers
             return NoContent();
         }
 
+        [HttpPatch("{id:guid}/spreatsheet")]
+        public async Task<IActionResult> UpdateSpreatsheet(Guid id, [FromBody] UpdateSpreatsheetRequest request, CancellationToken ct)
+        {
+            await sender.Send(request.ToCommand(id), ct);
+
+            return NoContent();
+        }
+
     }
 }

@@ -6,18 +6,18 @@ using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using MediatR;
 using CRM.AlMohtaref.Domain.Enums;
 
-namespace CRM.AlMohtaref.Application.Features.Campaigns.AddSpreatSheet
+namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreatsheet
 {
-    public class AddSpreatSheetCommandHandler(ICampaignRepository campaignRepository 
-        , IGoogleSheetsService googleSheetsService
-        , IUnitOfWork unitOfWork) : IRequestHandler<AddSpreatSheetCommand>
+    public class UpdateSpreatsheetCommandHandler(ICampaignRepository campaignRepository 
+        ,IGoogleSheetsService googleSheetsService, IUnitOfWork unitOfWork) 
+        : IRequestHandler<UpdateSpreatsheetCommand>
     {
 
 
-        public async Task Handle(AddSpreatSheetCommand request, CancellationToken cancellationToken)
+        public async Task Handle(UpdateSpreatsheetCommand request, CancellationToken cancellationToken)
         {
 
-            Campaign? campaign = await campaignRepository.GetByIdAsync(request.campaignId, cancellationToken);
+            Campaign? campaign = await campaignRepository.GetByIdAsync(request.CampaignId, cancellationToken);
 
             if (campaign == null)
             {
@@ -29,16 +29,16 @@ namespace CRM.AlMohtaref.Application.Features.Campaigns.AddSpreatSheet
                 throw new BadRequestException("Campaign is not approved yet");
             }
 
-            if(campaign.SpreadsheetId != null)
+            if(campaign.Sheets == null || campaign.Sheets.Count == 0)
             {
                 throw new ConflictException("Campaign already has a spreadsheet");
             }
 
-            string spreatedSheetId = googleSheetsService.GetSpreatedSheetId(request.url);
+            string spreatedSheetId = googleSheetsService.GetSpreadsheetId(request.Url);
 
             await googleSheetsService.CheckExistAsync(spreatedSheetId , cancellationToken);
 
-            campaign.AddSpreatedASheetId(spreatedSheetId);
+            campaign.UpdateSpreatedASheetId(spreatedSheetId);
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }

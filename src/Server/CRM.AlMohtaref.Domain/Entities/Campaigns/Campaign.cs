@@ -94,11 +94,20 @@ public class Campaign
         }
     }
 
-    public void AddSpreatedASheetId(string spreatSheetId)
+    public void UpdateSpreatedASheetId(string spreatSheetId)
     {
-        this.SpreadsheetId = spreatSheetId;
+        SpreadsheetId = spreatSheetId;
 
-        this.CampaignStatus = CampaignStatus.InProgress;
+        CampaignStatus = CampaignStatus.InProgress;
+    }
+
+    public IEnumerable<string> GetNewSheetsNames(IEnumerable<string> sheetsNames)
+    {
+        var existingSheets = Sheets.Select(s => s.Name).ToHashSet();
+
+        return sheetsNames
+            .Where(name => !existingSheets.Contains(name))
+            .ToList();
     }
 
 }
