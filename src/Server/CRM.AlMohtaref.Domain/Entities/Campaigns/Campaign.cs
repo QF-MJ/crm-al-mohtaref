@@ -94,4 +94,11 @@ public class Campaign
         }
     }
 
+    public void AddSpreatedASheetId(string spreatSheetId)
+    {
+        this.SpreadsheetId = spreatSheetId;
+
+        this.CampaignStatus = CampaignStatus.InProgress;
+    }
+
 }
