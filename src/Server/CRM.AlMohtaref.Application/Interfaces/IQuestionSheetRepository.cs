@@ -7,4 +7,6 @@ public interface IQuestionSheetRepository
     Task<QuestionSheet?> GetBySheetAndQuestionAsync(Guid sheetId, Guid questionId, CancellationToken cancellationToken = default);
 
     Task<bool> IsUsedByOtherSheetsAsync(Guid sheetId, Guid questionId, CancellationToken cancellationToken = default);
+
+    void Add(QuestionSheet questionSheet);
 }

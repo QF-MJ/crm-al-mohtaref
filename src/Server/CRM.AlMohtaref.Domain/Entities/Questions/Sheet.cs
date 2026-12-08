@@ -21,6 +21,13 @@ public class Sheet
         QuestionSheets = new List<QuestionSheet>();
     }
 
+    public Sheet(Guid id, string name, Guid campaignId) : this()
+    {
+        Id = id;
+        Name = name;
+        CampaignId = campaignId;
+    }
+
     public Sheet(string name, Guid campaignId) : this()
     {
         Name = name;

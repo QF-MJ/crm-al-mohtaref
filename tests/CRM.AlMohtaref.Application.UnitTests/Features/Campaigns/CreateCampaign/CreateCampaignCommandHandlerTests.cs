@@ -46,7 +46,7 @@ public class CreateCampaignCommandHandlerTests
     }
 
     private static CreateCampaignCommand Command(string title = Title) =>
-        new(title, "وصف الحملة", Guid.NewGuid(), "https://example.com", 500m,
+        new(title, "وصف الحملة", Guid.NewGuid(), 500m,
             new List<Guid> { Guid.NewGuid() });
 
     private Task<Guid> Create(CreateCampaignCommand command, CancellationToken ct = default) =>

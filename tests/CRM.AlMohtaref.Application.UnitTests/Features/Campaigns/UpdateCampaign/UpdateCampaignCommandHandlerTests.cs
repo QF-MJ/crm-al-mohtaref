@@ -27,7 +27,7 @@ public class UpdateCampaignCommandHandlerTests
     public UpdateCampaignCommandHandlerTests()
     {
         _campaign = new Campaign(_campaignId, OldTitle, _oldTrackId, Guid.NewGuid(), CampaignStatus.New,
-            "وصف قديم", "https://old.example.com", 100m);
+            "وصف قديم", 100m);
 
         _campaigns.Setup(r => r.GetByIdAsync(_campaignId, It.IsAny<CancellationToken>()))
                   .Callback(() => _calls.Add("get"))
@@ -54,10 +54,9 @@ public class UpdateCampaignCommandHandlerTests
         string title = "عنوان جديد",
         string description = "وصف جديد",
         Guid? trackId = null,
-        string spreadsheetId = "https://new.example.com",
         decimal budget = 250m,
         IEnumerable<Guid>? platformIds = null) =>
-        new(_campaignId, title, description, trackId ?? Guid.NewGuid(), spreadsheetId, budget,
+        new(_campaignId, title, description, trackId ?? Guid.NewGuid(), budget,
             platformIds?.ToList() ?? new List<Guid> { Guid.NewGuid() });
 
     private Guid AddExistingPlatform(Guid platformId)
@@ -241,12 +240,11 @@ public class UpdateCampaignCommandHandlerTests
 
         await _handler.Handle(Command(
             title: "عنوان جديد", description: "وصف جديد",
-            trackId: trackId, spreadsheetId: "https://new.example.com/x", budget: 777.5m), default);
+            trackId: trackId, budget: 777.5m), default);
 
         Assert.Equal("عنوان جديد", _campaign.Title);
         Assert.Equal("وصف جديد", _campaign.Description);
         Assert.Equal(trackId, _campaign.TrackId);
-        Assert.Equal("https://new.example.com/x", _campaign.SpreadsheetId);
         Assert.Equal(777.5m, _campaign.Budget);
     }
 
@@ -299,7 +297,7 @@ public class UpdateCampaignCommandHandlerTests
     {
         AddExistingPlatform(Guid.NewGuid());
         var command = new UpdateCampaignCommand(_campaignId, "t", "d",
-            Guid.NewGuid(), "https://example.com", 1m, null!);
+            Guid.NewGuid(), 1m, null!);
 
         await _handler.Handle(command, default);
 

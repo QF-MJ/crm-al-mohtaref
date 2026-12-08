@@ -2,9 +2,9 @@
 
 namespace CRM.AlMohtaref.Api.Contracts.Campaigns;
 
-public sealed record UpdateSpreatsheetRequest(string Url)
+public sealed record UpdateSpreadsheetRequest(string Url)
 {
-    public UpdateSpreatsheetCommand ToCommand(Guid campaignId) => new(
+    public UpdateSpreadsheetCommand ToCommand(Guid campaignId) => new(
         campaignId,
         Url
     );

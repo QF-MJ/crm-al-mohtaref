@@ -18,7 +18,7 @@ public class UpdateCampaignCommandValidatorTests
         string spreadsheetId = "1qpyC0XzvTcKT6EISywvqESX3A0MwQoFDE8p-Bll4hps",
         decimal budget = 100m,
         List<Guid>? platformIds = null) =>
-        new(id ?? Guid.NewGuid(), title, description, trackId ?? Guid.NewGuid(), spreadsheetId, budget,
+        new(id ?? Guid.NewGuid(), title, description, trackId ?? Guid.NewGuid(), budget,
             platformIds ?? new List<Guid> { Guid.NewGuid() });
 
     private static bool HasErrorFor(ValidationResult result, string property) =>
@@ -84,36 +84,6 @@ public class UpdateCampaignCommandValidatorTests
     public void TrackId_Empty_IsInvalid() =>
         Assert.True(HasErrorFor(Make(trackId: Guid.Empty), "TrackId"));
 
-    // ---------- SpreadsheetId ----------
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void SpreadsheetId_EmptyOrWhitespace_IsInvalid(string spreadsheetId) =>
-        Assert.True(HasErrorFor(Make(spreadsheetId: spreadsheetId), "SpreadsheetId"));
-
-    [Fact]
-    public void SpreadsheetId_Null_IsInvalid() =>
-        Assert.True(HasErrorFor(Make(spreadsheetId: null!), "SpreadsheetId"));
-
-    [Theory]
-    [InlineData(150, true)]
-    [InlineData(151, false)]
-    public void SpreadsheetId_MaxLength150(int length, bool valid) =>
-        Assert.Equal(valid, !HasErrorFor(Make(spreadsheetId: new string('a', length)), "SpreadsheetId"));
-
-    [Theory]
-    [InlineData("https://google.com")]
-    [InlineData("invalid id with spaces")]
-    [InlineData("invalid@id#123")]
-    public void SpreadsheetId_InvalidFormat_IsInvalid(string spreadsheetId) =>
-        Assert.True(HasErrorFor(Make(spreadsheetId: spreadsheetId), "SpreadsheetId"));
-
-    [Theory]
-    [InlineData("1qpyC0XzvTcKT6EISywvqESX3A0MwQoFDE8p-Bll4hps")]
-    [InlineData("abc_123-XYZ")]
-    public void SpreadsheetId_ValidFormat_IsValid(string spreadsheetId) =>
-        Assert.False(HasErrorFor(Make(spreadsheetId: spreadsheetId), "SpreadsheetId"));
 
     // ---------- Budget ----------
 
@@ -148,7 +118,7 @@ public class UpdateCampaignCommandValidatorTests
     public void PlatformIds_Null_IsInvalid()
     {
         var command = new UpdateCampaignCommand(
-            Guid.NewGuid(), "t", "d", Guid.NewGuid(), "1qpyC0XzvTcKT6EISywvqESX3A0MwQoFDE8p-Bll4hps", 1m, null!);
+            Guid.NewGuid(), "t", "d", Guid.NewGuid(), 1m, null!);
 
         Assert.True(HasErrorFor(command, "PlatformIds"));
     }
@@ -169,7 +139,7 @@ public class UpdateCampaignCommandValidatorTests
     public void AllInvalid_ReportsEveryProperty()
     {
         var command = new UpdateCampaignCommand(
-            Guid.Empty, "", new string('a', 2001), Guid.Empty, "bad id!", -1m, new List<Guid>());
+            Guid.Empty, "", new string('a', 2001), Guid.Empty, -1m, new List<Guid>());
 
         var result = _validator.Validate(command);
 
@@ -177,7 +147,6 @@ public class UpdateCampaignCommandValidatorTests
         Assert.True(HasErrorFor(result, "Title"));
         Assert.True(HasErrorFor(result, "Description"));
         Assert.True(HasErrorFor(result, "TrackId"));
-        Assert.True(HasErrorFor(result, "SpreadsheetId"));
         Assert.True(HasErrorFor(result, "Budget"));
         Assert.True(HasErrorFor(result, "PlatformIds"));
     }

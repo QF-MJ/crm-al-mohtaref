@@ -25,10 +25,10 @@ public class QuestionSheet
         Sheet = null!;
     }
 
-    public QuestionSheet(Guid questionId, Guid campaignId, Guid? optionSetId = null) : this()
+    public QuestionSheet(Guid questionId, Guid sheetId, Guid? optionSetId = null) : this()
     {
         QuestionId = questionId;
-        SheetId = campaignId;
+        SheetId = sheetId;
         OptionSetId = optionSetId;
     }
 

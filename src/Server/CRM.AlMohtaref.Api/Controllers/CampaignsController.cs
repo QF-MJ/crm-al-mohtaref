@@ -2,6 +2,7 @@
 using CRM.AlMohtaref.Api.Contracts.Questions;
 using CRM.AlMohtaref.Application.Features.Campaigns.Dtos;
 using CRM.AlMohtaref.Application.Features.Campaigns.GetCampaign;
+using CRM.AlMohtaref.Application.Features.Campaigns.SyncSheets;
 using CRM.AlMohtaref.Application.Features.Users;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -54,10 +55,18 @@ namespace CRM.AlMohtaref.Api.Controllers
             return NoContent();
         }
 
-        [HttpPatch("{id:guid}/spreatsheet")]
-        public async Task<IActionResult> UpdateSpreatsheet(Guid id, [FromBody] UpdateSpreatsheetRequest request, CancellationToken ct)
+        [HttpPatch("{id:guid}/spreadsheet")]
+        public async Task<IActionResult> UpdateSpreatsheet(Guid id, [FromBody] UpdateSpreadsheetRequest request, CancellationToken ct)
         {
             await sender.Send(request.ToCommand(id), ct);
+
+            return NoContent();
+        }
+
+        [HttpPost("{id:guid}/sheets/sync")]
+        public async Task<IActionResult> SyncSheets(Guid id, CancellationToken ct)
+        {
+            await sender.Send(new SyncSheetsCommand(id), ct);
 
             return NoContent();
         }

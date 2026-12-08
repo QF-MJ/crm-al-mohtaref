@@ -1,5 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Features.Sheets.Dtos;
 using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Domain.Entities.Questions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,10 +38,8 @@ public class SheetRepository(AppDbContext context) : ISheetRepository
             .FirstOrDefaultAsync(ct);
     }
 
-    public async Task<bool> ExistsAsync(Guid id, string title, CancellationToken ct = default)
+    public void Add(Sheet sheet)
     {
-        return await context.Sheets
-            .AsNoTracking()
-            .AnyAsync(s => s.Id != id && s.Name == title, ct);
+        context.Sheets.Add(sheet);
     }
 }

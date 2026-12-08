@@ -42,7 +42,7 @@ public class AppDbContext : DbContext, IUnitOfWork
 
     public DbSet<OptionSetItem> OptionSetItems { get; set; } = null!;
 
-    public DbSet<QuestionSheet> QuestionCampaigns { get; set; } = null!;
+    public DbSet<QuestionSheet> QuestionSheets { get; set; } = null!;
 
     public DbSet<UserRefreshToken> userRefreshTokens { get; set; } = null!;
 

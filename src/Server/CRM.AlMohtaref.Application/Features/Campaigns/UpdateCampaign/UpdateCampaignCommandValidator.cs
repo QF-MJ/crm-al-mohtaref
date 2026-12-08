@@ -19,11 +19,6 @@ public class UpdateCampaignCommandValidator : AbstractValidator<UpdateCampaignCo
         RuleFor(x => x.TrackId)
             .NotEmpty().WithMessage("المسار مطلوب");
 
-        RuleFor(x => x.SpreadsheetId)
-            .NotEmpty().WithMessage("معرف جدول البيانات مطلوب")
-            .MaximumLength(150).WithMessage("يجب ألا يتجاوز معرف جدول البيانات 150 حرفاً")
-            .Matches("^[a-zA-Z0-9_-]+$").WithMessage("صيغة معرف جدول البيانات غير صحيحة");
-
 
         RuleFor(x => x.Budget)
             .GreaterThanOrEqualTo(0).WithMessage("يجب أن تكون الميزانية صفراً أو أكثر")

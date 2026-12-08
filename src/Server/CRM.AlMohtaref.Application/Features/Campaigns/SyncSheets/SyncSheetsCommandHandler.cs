@@ -1,31 +1,76 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Domain.Entities.Questions;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Campaigns.SyncSheets;
 
-public class SyncSheetsCommandHandler(ICampaignRepository campaignRepository, IGoogleSheetsService googleSheetsService)
+public class SyncSheetsCommandHandler(ICampaignRepository campaignRepository, IGoogleSheetsService googleSheetsService,
+    IQuestionRepository questionRepository, IQuestionSheetRepository questionSheetRepository, ISheetRepository sheetRepository,
+    IUnitOfWork unitOfWork)
+
     : IRequestHandler<SyncSheetsCommand>
 {
     public async Task Handle(SyncSheetsCommand request, CancellationToken ct)
     {
         var campaign = await campaignRepository.GetByIdAsync(request.CampaignId, ct);
 
-        if(campaign == null || campaign.SpreadsheetId == null)
+        if (campaign == null)
         {
-            throw new NotFoundException("");
+            throw new NotFoundException("الحملة غير موجودة");
         }
 
-        var sheetsName = await googleSheetsService.GetSheetsName(campaign.SpreadsheetId, ct);
-        var newSheets = campaign.GetNewSheetsNames(sheetsName);
+        if (string.IsNullOrEmpty(campaign.SpreadsheetId))
+        {
+            throw new BadRequestException("معرّف ملف Google Sheets غير مرتبط بهذه الحملة");
+        }
 
-        if(!newSheets.Any())
+        var sheetNames = await googleSheetsService.GetSheetNames(campaign.SpreadsheetId, ct);
+        var newSheetNames = campaign.GetNewSheetNames(sheetNames);
+
+        if (!newSheetNames.Any())
         {
             return;
         }
 
-        var questions = await googleSheetsService.GetQuestionsBatchAsync(campaign.SpreadsheetId, newSheets, ct);
+        var sheetQuestions = await googleSheetsService.GetQuestionsBatchAsync(campaign.SpreadsheetId, newSheetNames.ToList(), ct);
+        var questions = sheetQuestions.SelectMany(s => s.Value)
+            .Distinct()
+            .ToList();
+
+        var existingQuestions = await questionRepository.GetMatchedQuestionsWithOptionSetAsync(request.CampaignId, questions, ct);
+
+        foreach (var sheet in sheetQuestions)
+        {
+            var newSheet = new Sheet(Guid.NewGuid(), sheet.Key, request.CampaignId);
+            sheetRepository.Add(newSheet);
+
+            foreach (string question in sheet.Value.Distinct())
+            {
+                Guid questionId;
+                Guid? optionSetId = null;
+
+                if (existingQuestions.TryGetValue(question, out var matched))
+                {
+                    questionId = matched.Question.Id;
+                    optionSetId = matched.OptionSetId;
+                }
+                else
+                {
+                    var newQuestion = new Question(Guid.NewGuid(), question);
+                    questionRepository.Add(newQuestion);
+                    existingQuestions.Add(question, (newQuestion, optionSetId));
+
+                    questionId = newQuestion.Id;
+                }
+
+                var questionSheet = new QuestionSheet(questionId, newSheet.Id, optionSetId);
+                questionSheetRepository.Add(questionSheet);
+            }
+        }
+
+        await unitOfWork.SaveChangesAsync(ct);
 
     }
 }

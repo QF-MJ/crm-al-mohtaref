@@ -7,5 +7,5 @@ namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreatsheet;
 
 [AuthorizePermisions(Role = Role.Manager, Department = "التسويق")]
 [AuthorizePermisions(Role = Role.Manager, Department = "الإدارة")]
-public sealed record UpdateSpreatsheetCommand(Guid CampaignId , string Url) : IRequest;
+public sealed record UpdateSpreadsheetCommand(Guid CampaignId , string Url) : IRequest;
 

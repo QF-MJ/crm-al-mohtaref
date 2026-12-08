@@ -7,9 +7,14 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories;
 
 public class QuestionSheetRepository(AppDbContext context) : IQuestionSheetRepository
 {
+    public void Add(QuestionSheet questionSheet)
+    {
+        context.QuestionSheets.Add(questionSheet);
+    }
+
     public Task<QuestionSheet?> GetBySheetAndQuestionAsync(Guid sheetId, Guid questionId, CancellationToken cancellationToken = default)
     {
-        return context.QuestionCampaigns
+        return context.QuestionSheets
             .Include(x => x.Question)
             .Include(x => x.OptionSet)
             .FirstOrDefaultAsync(x => x.SheetId == sheetId && x.QuestionId == questionId, cancellationToken);
@@ -17,7 +22,7 @@ public class QuestionSheetRepository(AppDbContext context) : IQuestionSheetRepos
 
     public Task<bool> IsUsedByOtherSheetsAsync(Guid sheetId, Guid questionId, CancellationToken cancellationToken = default)
     {
-        return context.QuestionCampaigns
+        return context.QuestionSheets
             .AsNoTracking()
             .AnyAsync(x => x.SheetId != sheetId && x.QuestionId == questionId, cancellationToken);
     }

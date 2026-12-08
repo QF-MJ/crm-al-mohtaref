@@ -15,11 +15,10 @@ public class CampaignTests
         var campaignId = Guid.NewGuid();
         var status = CampaignStatus.New;
         var description = "وصف الحملة";
-        var spreadsheetId = "https://example.com";
         var budget = 1500.50m;
 
         // Act
-        var campaign = new Campaign(campaignId , title, trackId, userId, status, description, spreadsheetId, budget);
+        var campaign = new Campaign(campaignId , title, trackId, userId, status, description, budget);
 
         // Assert
         Assert.Equal(title, campaign.Title);
@@ -27,7 +26,6 @@ public class CampaignTests
         Assert.Equal(userId, campaign.CreatedByUserId);
         Assert.Equal(status, campaign.CampaignStatus);
         Assert.Equal(description, campaign.Description);
-        Assert.Equal(spreadsheetId, campaign.SpreadsheetId);
         Assert.Equal(budget, campaign.Budget);
         Assert.NotNull(campaign.Leads);
         Assert.Empty(campaign.Leads);
@@ -61,17 +59,15 @@ public class CampaignTests
         var newTitle = "عنوان جديد";
         var newDescription = "وصف جديد";
         var newTrackId = Guid.NewGuid();
-        var newSpreadsheetId = "https://new-spreadsheetId.com";
         var newBudget = 5000m;
 
         // Act
-        campaign.UpdateDetails(newTitle, newDescription, newTrackId, newSpreadsheetId, newBudget);
+        campaign.UpdateDetails(newTitle, newDescription, newTrackId, newBudget);
 
         // Assert
         Assert.Equal(newTitle, campaign.Title);
         Assert.Equal(newDescription, campaign.Description);
         Assert.Equal(newTrackId, campaign.TrackId);
-        Assert.Equal(newSpreadsheetId, campaign.SpreadsheetId);
         Assert.Equal(newBudget, campaign.Budget);
     }
 

@@ -388,7 +388,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("ConfigurationId")
+                    b.Property<Guid?>("ConfigurationId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Text")
@@ -768,8 +768,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.HasOne("CRM.AlMohtaref.Domain.Entities.Questions.QuestionConfiguration", "Configuration")
                         .WithMany("Questions")
                         .HasForeignKey("ConfigurationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Configuration");
                 });

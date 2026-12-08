@@ -44,7 +44,7 @@ public class Campaign
     }
 
     public Campaign(Guid Id , string title, Guid trackId, Guid createdByUserId, CampaignStatus campaignStatus,
-        string? description = null, string? spreadsheetId = null, decimal? budget = null)
+        string? description = null,decimal? budget = null)
         : this()
     {
         Title = title;
@@ -52,7 +52,6 @@ public class Campaign
         CreatedByUserId = createdByUserId;
         CampaignStatus = campaignStatus;
         Description = description;
-        SpreadsheetId = spreadsheetId;
         Budget = budget;
         this.Id = Id;
     }
@@ -62,12 +61,11 @@ public class Campaign
         CampaignStatus = newStatus;
     }
 
-    public void UpdateDetails(string title, string description, Guid trackId, string spreadsheetId, decimal budget)
+    public void UpdateDetails(string title, string description, Guid trackId, decimal budget)
     {
         Title = title;
         Description = description;
         TrackId = trackId;
-        SpreadsheetId = spreadsheetId;
         Budget = budget;
     }
 
@@ -94,14 +92,14 @@ public class Campaign
         }
     }
 
-    public void UpdateSpreatedASheetId(string spreatSheetId)
+    public void UpdateSpreadsheetSheetId(string spreatSheetId)
     {
         SpreadsheetId = spreatSheetId;
 
         CampaignStatus = CampaignStatus.InProgress;
     }
 
-    public IEnumerable<string> GetNewSheetsNames(IEnumerable<string> sheetsNames)
+    public IEnumerable<string> GetNewSheetNames(IEnumerable<string> sheetsNames)
     {
         var existingSheets = Sheets.Select(s => s.Name).ToHashSet();
 

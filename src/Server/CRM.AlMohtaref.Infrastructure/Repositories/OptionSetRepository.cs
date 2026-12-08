@@ -23,7 +23,7 @@ public class OptionSetRepository(AppDbContext context) : IOptionSetRepository
 
     public async Task<bool> IsUsedByOtherAsync(Guid optionSetId, Guid questionSheetId, CancellationToken cancellationToken)
     {
-        return await context.QuestionCampaigns
+        return await context.QuestionSheets
             .AnyAsync(x => x.OptionSetId == optionSetId && x.Id != questionSheetId, cancellationToken);
     }
 
