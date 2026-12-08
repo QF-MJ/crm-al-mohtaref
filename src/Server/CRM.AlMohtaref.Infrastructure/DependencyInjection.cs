@@ -1,7 +1,8 @@
-﻿using System.Runtime.CompilerServices;
-using CRM.AlMohtaref.Application.Interfaces;
+﻿using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Domain.Entities.Questions;
 using CRM.AlMohtaref.Infrastructure.Data;
+using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using CRM.AlMohtaref.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using CRM.AlMohtaref.Infrastructure.ExternalServices;
+using System.Runtime.CompilerServices;
 
 
 namespace CRM.AlMohtaref.Infrastructure;
@@ -52,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRefreshTokenRepository, UserRefreshTokenRepository>();
         services.AddScoped<ISheetRepository, SheetRepository>();
         services.AddScoped<IQuestionRepository, QuestionRepository>();
+        services.AddScoped<ITagRepository, TagRepository>();
 
         return services;
     }
