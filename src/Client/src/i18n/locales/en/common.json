@@ -203,7 +203,7 @@
       "breadcrumbClients": "Clients",
       "breadcrumbCurrent": "Contacts / Unified profile",
       "title": "Unified customer profile",
-      "subtitle": "The contact, the selected student, their enrollments, campaigns and notes in one dossier.",
+      "subtitle": "The contact, the selected student, campaigns and notes in one dossier.",
       "readOnly": "Read only",
       "readOnlyHint": "Dossier data is read-only, but you can add a note here.",
       "notFound": "Profile not found",
@@ -228,7 +228,6 @@
       "sectionNote": "Sections appear according to available data and your account permissions.",
       "sections": {
         "campaigns": "Campaigns",
-        "enrollments": "Enrollments",
         "notes": "Notes",
         "tags": "Tags"
       },

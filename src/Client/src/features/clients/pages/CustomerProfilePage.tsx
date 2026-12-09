@@ -30,7 +30,7 @@ import { useCreateNote } from '../api/contacts.queries'
 import { NoteForm } from '../components/NoteForm'
 import type { NoteFormValues } from '../schemas/note.schema'
 
-const SECTION_ORDER = ['campaigns', 'enrollments', 'notes', 'tags'] as const
+const SECTION_ORDER = ['campaigns', 'notes', 'tags'] as const
 
 const STATE_VARIANT: Record<ProfileSectionState, BadgeVariant> = {
   loaded: 'success',
@@ -73,7 +73,6 @@ function buildSections(profile: UnifiedProfile, t: TFunction): ContactProfileSec
   const student = profile.student
 
   const leads = student?.campaignLeads
-  const enrollments = student?.enrollments
   const notes = contact?.notes
   const contactTags = contact?.tags
   const studentTags = student?.tags
@@ -81,13 +80,6 @@ function buildSections(profile: UnifiedProfile, t: TFunction): ContactProfileSec
   const leadRows = (leads ?? []).map((lead) => ({
     title: lead.campaignTitle,
     meta: lead.leadStatus,
-  }))
-
-  const enrollmentRows = (enrollments ?? []).map((enrollment) => ({
-    title: enrollment.courseName,
-    description: enrollment.createdByUserName
-      ? t('contacts.profile.addedBy', { name: enrollment.createdByUserName })
-      : undefined,
   }))
 
   const noteRows = (notes ?? []).map((note) => ({
@@ -110,7 +102,6 @@ function buildSections(profile: UnifiedProfile, t: TFunction): ContactProfileSec
 
   return [
     toSection('campaigns', leads, leadRows),
-    toSection('enrollments', enrollments, enrollmentRows),
     toSection('notes', notes, noteRows),
     toSection(
       'tags',
@@ -312,10 +303,7 @@ export function CustomerProfilePage() {
         )}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[212px_minmax(0,1fr)]">
-        <SectionNav sectionsByKey={sectionsByKey} />
-
-        <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">
               {t('contacts.profile.students')}
@@ -428,7 +416,6 @@ export function CustomerProfilePage() {
             </>
           )}
         </div>
-      </div>
 
       <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
         <LockKeyhole aria-hidden="true" className="size-4" />
@@ -481,56 +468,6 @@ function IdentityCard({ profile }: { profile: ContactProfile }) {
         )}
       </dl>
     </section>
-  )
-}
-
-function SectionNav({
-  sectionsByKey,
-}: {
-  sectionsByKey: Map<ProfileSectionKey, ContactProfileSection>
-}) {
-  const { t } = useTranslation()
-
-  return (
-    <aside className="rounded-lg border border-slate-200 bg-white p-3 lg:sticky lg:top-3">
-      <h2 className="mb-2 px-2 text-xs font-semibold text-slate-500">
-        {t('contacts.profile.sectionsNav')}
-      </h2>
-      <ol className="space-y-0.5">
-        <li>
-          <a
-            href="#contact-profile-panels"
-            className="flex items-center gap-2 rounded-md bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-800"
-          >
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
-            {t('contacts.profile.students')}
-          </a>
-        </li>
-        {SECTION_ORDER.map((key) => {
-          const state = sectionsByKey.get(key)?.state
-          const dotClass =
-            state === 'loaded'
-              ? 'bg-primary'
-              : state === 'unavailable'
-                ? 'bg-rose-600'
-                : 'bg-amber-400'
-          return (
-            <li key={key}>
-              <a
-                href={`#contact-section-${key}`}
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              >
-                <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${dotClass}`} />
-                {t(`contacts.profile.sections.${key}`)}
-              </a>
-            </li>
-          )
-        })}
-      </ol>
-      <p className="mt-3 border-s-2 border-slate-200 ps-2 text-xs leading-5 text-slate-500">
-        {t('contacts.profile.sectionNote')}
-      </p>
-    </aside>
   )
 }
 
