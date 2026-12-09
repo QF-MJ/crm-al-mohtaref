@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import {
   AlertCircle,
   CheckCircle2,
+  Database,
   Download,
   FileSpreadsheet,
   Info,
@@ -88,7 +89,7 @@ export function SourceStep({
         <SourceTab
           active={isFileSource}
           onClick={() => onSourceChange('file')}
-          icon={<FileSpreadsheet aria-hidden="true" className="size-4" />}
+          icon={<Database aria-hidden="true" className="size-4" />}
           label={t('contacts.import.tabs.file')}
         />
         <SourceTab
@@ -101,6 +102,7 @@ export function SourceStep({
 
       {isFileSource ? (
         <div role="tabpanel" aria-label={t('contacts.import.tabs.file')} className="space-y-4">
+          <p className="text-sm text-slate-600">{t('contacts.import.file.modeHint')}</p>
           <div
             onDragOver={(event) => {
               event.preventDefault()
@@ -189,6 +191,7 @@ export function SourceStep({
         </div>
       ) : (
         <div role="tabpanel" aria-label={t('contacts.import.tabs.sheet')} className="space-y-4">
+          <p className="text-sm text-slate-600">{t('contacts.import.sheet.modeHint')}</p>
           <div className="space-y-1.5">
             <label
               id={sheetLabelId}

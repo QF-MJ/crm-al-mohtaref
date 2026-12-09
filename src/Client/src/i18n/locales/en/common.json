@@ -267,7 +267,7 @@
     "import": {
       "breadcrumb": "Clients / Import customers",
       "title": "Import customer data",
-      "subtitle": "Upload a customer file or connect a Google Sheets file, map the columns, and review the result before importing.",
+      "subtitle": "Import customers from a database file (Excel or CSV) or from Google Sheets, then map the columns and review the results before importing.",
       "backToClients": "Back to clients",
       "cancel": "Cancel",
       "back": "Back",
@@ -275,7 +275,7 @@
       "nextReview": "Next: review",
       "stepsLabel": "Customer import steps",
       "steps": {
-        "source": "Choose file",
+        "source": "Import source",
         "mapping": "Map columns",
         "review": "Review",
         "done": "Imported"
@@ -285,10 +285,11 @@
       "reviewTitle": "Review import result",
       "resultTitle": "Imported",
       "tabs": {
-        "file": "Upload file",
-        "sheet": "Google Sheets link"
+        "file": "From database",
+        "sheet": "From Google Sheets"
       },
       "file": {
+        "modeHint": "Upload an Excel or CSV file; customers are added to the database after review.",
         "dropTitle": "Drag the file here or choose it from your device",
         "formats": "Supported formats: Excel (xlsx) and CSV",
         "hint": "Maximum file size is 10 MB.",
@@ -302,6 +303,7 @@
         "tooLarge": "The file exceeds 10 MB."
       },
       "sheet": {
+        "modeHint": "Connect a Google Sheets file to read customers directly from it without uploading.",
         "label": "Google Sheets file link",
         "placeholder": "https://docs.google.com/spreadsheets/d/…",
         "connect": "Connect",
@@ -371,7 +373,7 @@
         "downloadErrors": "Download file",
         "filter": "Filter and distribute customers",
         "view": "View customers",
-        "another": "Import another file",
+        "another": "Import another batch",
         "successToast": "{{count}} customers imported successfully"
       },
       "errors": {
