@@ -21,4 +21,6 @@ public interface ITaskRepository :
     Task<TaskSummaryDto?> GetByCampaignIdAsync(Guid campaignId, CancellationToken ct = default);
 
     void Add(TaskEntity task);
+
+    Task<bool> UpdateStatusAsync(Guid taskId, Domain.Entities.Tasks.TaskStatus newStatus, CancellationToken ct = default);
 }

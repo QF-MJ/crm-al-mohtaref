@@ -343,4 +343,13 @@ public class TaskRepository(AppDbContext db)
             .Select(t => new TaskSummaryDto(t.Id, t.Title))
             .FirstOrDefaultAsync(ct);
     }
+
+    public async Task<bool> UpdateStatusAsync(Guid taskId, Domain.Entities.Tasks.TaskStatus newStatus, CancellationToken ct = default)
+    {
+        var affected = await db.Tasks
+            .Where(t => t.Id == taskId)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.TaskStatus, newStatus), ct);
+
+        return affected > 0;
+    }
 }
