@@ -65,6 +65,7 @@ export type UnifiedProfileSection =
   | 'StudentEnrollments'
   | 'StudentPayments'
 
+// StudentPayments غير مطلوب: لا نعرض المدفوعات ولا نجلبها من الباك
 export const PROFILE_SECTIONS: readonly UnifiedProfileSection[] = [
   'ContactMainInfo',
   'ContactNotes',
@@ -73,7 +74,6 @@ export const PROFILE_SECTIONS: readonly UnifiedProfileSection[] = [
   'StudentTags',
   'StudentCampaignLeads',
   'StudentEnrollments',
-  'StudentPayments',
 ] as const
 
 /** وسم عام (TagLookupDto) يُستخدم لجهة التواصل والطالب */

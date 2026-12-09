@@ -229,7 +229,7 @@
       "sectionNote": "Sections appear according to available data and your account permissions.",
       "sections": {
         "campaigns": "Campaigns",
-        "enrollments": "Enrollments & payments",
+        "enrollments": "Enrollments",
         "notes": "Notes",
         "tags": "Tags"
       },
@@ -240,8 +240,6 @@
       },
       "unavailableSection": "This section can't be shown — you may lack permission or its data failed to load.",
       "emptySection": "No records in this section yet.",
-      "currency": "SAR",
-      "noPayments": "No payments recorded for this enrollment.",
       "addedBy": "Added by {{name}}",
       "contactTag": "Contact tag",
       "studentTag": "Student tag",
