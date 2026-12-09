@@ -1,5 +1,4 @@
-import { useEffect } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { getContactProfile } from './contacts.profile.api'
 
 // الملف للقراءة فقط ولا يتغير أثناء التنقل بين الطلاب؛
@@ -18,24 +17,4 @@ export function useContactProfile(id?: string) {
     refetchOnWindowFocus: false,
     retry: false,
   })
-}
-
-/**
- * تحميل ملفات الطلاب المرتبطين بالخلفية بعد فتح الملف الموحد،
- * حتى يكون التبديل بينهم فورياً بلا طلب شبكة ولا وميض تحميل.
- */
-export function usePrefetchSiblingProfiles(studentIds: readonly string[]) {
-  const queryClient = useQueryClient()
-  // التبعية نصية حتى لا يعاد التنفيذ مع كل مصفوفة جديدة بنفس القيم
-  const idsKey = studentIds.join('|')
-
-  useEffect(() => {
-    for (const id of idsKey ? idsKey.split('|') : []) {
-      void queryClient.prefetchQuery({
-        queryKey: contactProfileKey(id),
-        queryFn: ({ signal }) => getContactProfile(id, signal),
-        staleTime: PROFILE_STALE_TIME,
-      })
-    }
-  }, [idsKey, queryClient])
 }

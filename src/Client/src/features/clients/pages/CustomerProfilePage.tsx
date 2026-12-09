@@ -25,10 +25,7 @@ import type {
   ProfileSectionState,
   UnifiedProfile,
 } from '../types'
-import {
-  useContactProfile,
-  usePrefetchSiblingProfiles,
-} from '../api/contacts.profile.queries'
+import { useContactProfile } from '../api/contacts.profile.queries'
 import { useCreateNote } from '../api/contacts.queries'
 import { NoteForm } from '../components/NoteForm'
 import type { NoteFormValues } from '../schemas/note.schema'
@@ -151,12 +148,6 @@ export function CustomerProfilePage() {
   const { studentId } = useParams<{ studentId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const profileQuery = useContactProfile(studentId)
-  // نحمّل الطلاب المرتبطين مسبقاً حتى لا يُطلق التبديل بينهم طلباً جديداً
-  const siblingIds = useMemo(
-    () => profileQuery.data?.contact?.students?.map((student) => student.id) ?? [],
-    [profileQuery.data],
-  )
-  usePrefetchSiblingProfiles(siblingIds)
   const profile = useMemo(
     () => (profileQuery.data ? buildProfileView(profileQuery.data, t) : undefined),
     [profileQuery.data, t],
