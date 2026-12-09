@@ -19,10 +19,12 @@ public class SheetRepository(AppDbContext context) : ISheetRepository
                 s.QuestionSheets.Select(qs => new SheetQuestionDto(
                     qs.Question.Id,
                     qs.Question.Text,
-                    qs.Question.Configuration.Type,
-                    qs.Question.Configuration.Target,
-                    qs.Question.Configuration.FieldId,
-                    qs.Question.Configuration.Field != null ? qs.Question.Configuration.Field.DisplayName : null,
+                    qs.Question.Configuration != null ? qs.Question.Configuration.Type : null,
+                    qs.Question.Configuration != null ? qs.Question.Configuration.Target : null,
+                    qs.Question.Configuration != null ? qs.Question.Configuration.FieldId : null,
+                    qs.Question.Configuration != null && qs.Question.Configuration.Field != null
+                        ? qs.Question.Configuration.Field.DisplayName
+                        : null,
                     qs.OptionSet != null
                         ? qs.OptionSet.Items.Select(osi => new SheetQuestionOptionDto(
                             osi.Option.Id,
@@ -37,6 +39,7 @@ public class SheetRepository(AppDbContext context) : ISheetRepository
             ))
             .FirstOrDefaultAsync(ct);
     }
+
 
     public void Add(Sheet sheet)
     {

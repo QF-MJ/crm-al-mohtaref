@@ -14,7 +14,7 @@ public class GetSheetQueryHandler(ISheetRepository sheetRepository)
 
         if(sheet == null)
         {
-            throw new NotFoundException("الشيت غير موجود.");
+            throw new NotFoundException("الشيت غير موجود");
         }
 
         return sheet;

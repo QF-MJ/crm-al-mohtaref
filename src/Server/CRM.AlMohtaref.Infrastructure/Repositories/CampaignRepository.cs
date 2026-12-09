@@ -99,10 +99,9 @@ public class CampaignRepository(AppDbContext db)
     }
 
 
-    public async Task AddAsync(Campaign campaign)
+    public void Add(Campaign campaign)
     {
-        await db.Campaigns.AddAsync(campaign);
-        await db.SaveChangesAsync();
+        db.Campaigns.Add(campaign);
     }
 
     

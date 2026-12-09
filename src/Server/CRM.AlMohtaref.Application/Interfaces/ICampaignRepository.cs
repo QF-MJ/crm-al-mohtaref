@@ -16,7 +16,7 @@ public interface ICampaignRepository
 
     Task<CampaignsPageDto> GetAllAsync(GetCampaignsPageQuery query, CancellationToken ct = default);
 
-    Task AddAsync(Campaign campaign);
+    void Add(Campaign campaign);
 
     Task<bool> HasLeadsAsync(IEnumerable<Guid> platformCampaignIds, CancellationToken cancellationToken);
 

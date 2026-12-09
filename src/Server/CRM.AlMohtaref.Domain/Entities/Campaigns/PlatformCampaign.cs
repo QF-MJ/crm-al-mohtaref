@@ -1,4 +1,4 @@
-namespace CRM.AlMohtaref.Domain.Entities.Campaigns;
+﻿namespace CRM.AlMohtaref.Domain.Entities.Campaigns;
 
 // A campaign promoted on a specific platform (Facebook, Instagram, ...)
 public class PlatformCampaign
@@ -24,6 +24,7 @@ public class PlatformCampaign
 
     public PlatformCampaign(Guid platformId, Guid campaignId) : this()
     {
+        Id = Guid.NewGuid();
         PlatformId = platformId;
         CampaignId = campaignId;
     }
