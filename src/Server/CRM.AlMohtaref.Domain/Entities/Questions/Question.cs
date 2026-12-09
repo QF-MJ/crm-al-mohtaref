@@ -25,13 +25,13 @@ public class Question
     public Question(Guid id, string text) : this()
     {
         Id = id;
-        Text = text;
+        Text = text.Trim();
     }
 
     public Question(string text, Guid configurationId) : this()
     {
         ConfigurationId = configurationId;
-        Text = text;
+        Text = text.Trim();
     }
 
     public void ChangeConfiguration(Guid configurationId)

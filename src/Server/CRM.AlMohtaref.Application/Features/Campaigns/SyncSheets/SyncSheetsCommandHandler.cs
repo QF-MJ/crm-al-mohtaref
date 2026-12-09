@@ -27,6 +27,11 @@ public class SyncSheetsCommandHandler(ICampaignRepository campaignRepository, IG
         }
 
         var sheetNames = await googleSheetsService.GetSheetNames(campaign.SpreadsheetId, ct);
+        if(sheetNames == null)
+        {
+            return;
+        }
+
         var newSheetNames = campaign.GetNewSheetNames(sheetNames);
 
         if (!newSheetNames.Any())
@@ -35,8 +40,19 @@ public class SyncSheetsCommandHandler(ICampaignRepository campaignRepository, IG
         }
 
         var sheetQuestions = await googleSheetsService.GetQuestionsBatchAsync(campaign.SpreadsheetId, newSheetNames.ToList(), ct);
-        var questions = sheetQuestions.SelectMany(s => s.Value)
-            .Distinct()
+
+        sheetQuestions = sheetQuestions.ToDictionary(
+                                s => s.Key,
+                                s => (IList<string>)s.Value
+                                    .Where(q => !string.IsNullOrWhiteSpace(q))
+                                    .Select(q => q.Trim())
+                                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                                    .ToList()
+                            );
+
+        var questions = sheetQuestions.Values
+            .SelectMany(q => q)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         var existingQuestions = await questionRepository.GetMatchedQuestionsWithOptionSetAsync(request.CampaignId, questions, ct);
@@ -46,7 +62,7 @@ public class SyncSheetsCommandHandler(ICampaignRepository campaignRepository, IG
             var newSheet = new Sheet(Guid.NewGuid(), sheet.Key, request.CampaignId);
             sheetRepository.Add(newSheet);
 
-            foreach (string question in sheet.Value.Distinct())
+            foreach (string question in sheet.Value)
             {
                 Guid questionId;
                 Guid? optionSetId = null;
