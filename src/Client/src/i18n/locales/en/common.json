@@ -228,7 +228,7 @@
       "sectionNote": "Sections appear according to available data and your account permissions.",
       "sections": {
         "campaigns": "Campaigns",
-        "enrollments": "Enrollments & payments",
+        "enrollments": "Enrollments",
         "notes": "Notes",
         "tags": "Tags"
       },

@@ -38,8 +38,6 @@ const STATE_VARIANT: Record<ProfileSectionState, BadgeVariant> = {
   unavailable: 'danger',
 }
 
-const amountFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
-
 // يحوّل عقد الباك الجديد (contact + student لكل طالب) إلى نموذج العرض القديم
 // حتى تبقى نفس واجهة «سجل الأقسام» وتُغذّى ببيانات حقيقية.
 function buildProfileView(profile: UnifiedProfile, t: TFunction): ContactProfile {
@@ -85,20 +83,12 @@ function buildSections(profile: UnifiedProfile, t: TFunction): ContactProfileSec
     meta: lead.leadStatus,
   }))
 
-  const enrollmentRows = (enrollments ?? []).map((enrollment) => {
-    const payments = enrollment.payments ?? []
-    const total =
-      enrollment.totalPayment ?? payments.reduce((sum, payment) => sum + payment.amount, 0)
-    return {
-      title: enrollment.courseName,
-      description: payments.length
-        ? payments
-            .map((payment) => `${amountFormatter.format(payment.amount)} ${t('contacts.profile.currency')}`)
-            .join(' · ')
-        : t('contacts.profile.noPayments'),
-      meta: `${amountFormatter.format(total)} ${t('contacts.profile.currency')}`,
-    }
-  })
+  const enrollmentRows = (enrollments ?? []).map((enrollment) => ({
+    title: enrollment.courseName,
+    description: enrollment.createdByUserName
+      ? t('contacts.profile.addedBy', { name: enrollment.createdByUserName })
+      : undefined,
+  }))
 
   const noteRows = (notes ?? []).map((note) => ({
     title: note.text,
