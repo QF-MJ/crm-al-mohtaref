@@ -1,15 +1,24 @@
-﻿namespace CRM.AlMohtaref.Domain.Entities.Contacts
+﻿namespace CRM.AlMohtaref.Domain.Entities.Contacts;
+
+public class StudentTag
 {
-    public class StudentTag
+    public Guid Id { get; private set; }
+
+    public Guid TagId { get; private set; }
+
+    public Guid? StudentId { get; private set; }
+
+    public Tag Tag { get; private set; }
+
+    public Student? Student { get; private set; }
+
+    private StudentTag()
     {
-        public Guid Id { get; private set; }
+        Tag = null!;
+    }
 
-        public Guid TagId { get; private set; }
-
-        public Guid? StudentId { get; private set; }
-        
-        public Tag Tag { get; private set; }
-
-        public Student? Student { get; private set; }
+    public StudentTag(Guid tagId) : this()
+    {
+        TagId = tagId;
     }
 }

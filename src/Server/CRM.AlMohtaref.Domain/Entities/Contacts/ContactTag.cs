@@ -16,4 +16,9 @@ public class ContactTag
     {
         Tag = null!;
     }
+
+    public ContactTag(Guid tagId) : this()
+    {
+        TagId = tagId;
+    }
 }

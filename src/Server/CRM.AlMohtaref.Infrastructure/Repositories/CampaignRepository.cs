@@ -104,7 +104,7 @@ public class CampaignRepository(AppDbContext db)
         db.Campaigns.Add(campaign);
     }
 
-    
+
     public async Task<bool> HasLeadsAsync(IEnumerable<Guid> platformCampaignIds, CancellationToken cancellationToken)
     {
         return await db.CampaignLeads
@@ -124,4 +124,42 @@ public class CampaignRepository(AppDbContext db)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(c => c.CampaignStatus, status), ct);
     }
-}
+
+    // Tracked on purpose: Sheet.LastImportedRow is saved together with the imported rows.
+    public async Task<List<Campaign>> GetActiveCampaignsAsync(Guid? campaignId, CancellationToken ct = default)
+    {
+        return await db.Campaigns
+            .Include(c => c.Sheets)
+            .Include(c => c.PlatformCampaigns)
+                .ThenInclude(pc => pc.Platform)
+            .Where(c => c.CampaignStatus == CampaignStatus.InProgress
+                && (campaignId == null || c.Id == campaignId))
+            .ToListAsync(ct);
+    }
+
+    public async Task<HashSet<Guid>> GetStudentIdsWithLeadAsync(Guid campaignId, List<Guid> studentIds, CancellationToken ct = default)
+    {
+        var ids = await db.CampaignLeads
+            .AsNoTracking()
+            .Where(l => l.CampaignId == campaignId && studentIds.Contains(l.StudentId))
+            .Select(l => l.StudentId)
+            .Distinct()
+            .ToListAsync(ct);
+
+        return ids.ToHashSet();
+    }
+
+    public async Task<HashSet<(Guid CampaignId, Guid StudentId)>> GetExistingLeadKeysAsync(IReadOnlyCollection<Guid> campaignIds, IReadOnlyCollection<Guid> studentIds, CancellationToken ct = default)
+    {
+        var campaigns = campaignIds.ToList();
+        var students = studentIds.ToList();
+
+        var keys = await db.CampaignLeads
+            .AsNoTracking()
+            .Where(l => campaigns.Contains(l.CampaignId) && students.Contains(l.StudentId))
+            .Select(l => new { l.CampaignId, l.StudentId })
+            .Distinct()
+            .ToListAsync(ct);
+
+        return keys.Select(k => (k.CampaignId, k.StudentId)).ToHashSet();
+    }}

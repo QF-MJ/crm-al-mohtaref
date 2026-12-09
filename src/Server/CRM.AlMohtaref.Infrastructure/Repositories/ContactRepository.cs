@@ -71,5 +71,26 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
 
             return new ContactsPageDto(items, page);
         }
+
+        // One query for a whole sheet: contacts with their students and tags (tracked, used for de-duplication).
+        public async Task<List<Contact>> GetMatchingAsync(IReadOnlyCollection<string> phones, IReadOnlyCollection<string> names, CancellationToken ct = default)
+        {
+            var phoneList = phones.ToList();
+            var nameList = names.ToList();
+
+            return await db.Contacts
+                .Include(c => c.ContactTags)
+                .Include(c => c.Students)
+                    .ThenInclude(s => s.StudentTags)
+                .Where(c => phoneList.Contains(c.PhoneNumber)
+                    || (c.FullName != null && nameList.Contains(c.FullName)))
+                .OrderBy(c => c.Id)
+                .ToListAsync(ct);
+        }
+
+        public void Add(Contact contact)
+        {
+            db.Contacts.Add(contact);
+        }
     }
 }

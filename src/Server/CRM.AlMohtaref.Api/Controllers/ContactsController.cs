@@ -1,6 +1,7 @@
 ﻿using Azure.Core;
 using CRM.AlMohtaref.Api.Contracts.Contacts;
 using CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
+using CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -19,5 +20,13 @@ namespace CRM.AlMohtaref.Api.Controllers
         {
             return await sender.Send(request.ToQuery(), ct);
         }
+
+        [HttpPost("import")]
+        public async Task<ActionResult<ImportContactsResultDto>> ImportContacts([FromQuery] Guid? campaignId, CancellationToken ct)
+        {
+            var command = new ImportContactsCommand(campaignId);
+            return Ok(await sender.Send(command, ct));
+        }
+
     }
 }

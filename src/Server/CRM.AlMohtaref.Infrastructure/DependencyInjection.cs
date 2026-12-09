@@ -1,9 +1,12 @@
-﻿using CRM.AlMohtaref.Application.Interfaces;
+﻿using CRM.AlMohtaref.Api.BackgroundJobs;
+using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Domain.Entities.Questions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
+using CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
+using CRM.AlMohtaref.Infrastructure.Import;
 using CRM.AlMohtaref.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -64,6 +67,12 @@ public static class DependencyInjection
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddSingleton<IOptionSetHashService, OptionSetHashService>();
+        services.AddScoped<ISheetMappingService, SheetMappingService>();
+        services.AddSingleton<IFieldBinder, FieldBinder>();
+        services.AddScoped<ISheetRowParser, SheetRowParser>();
+        services.AddScoped<IContactResolver, ContactResolver>();
+        services.AddHostedService<AutoImportContactsJob>();
+        services.AddScoped<IContactsImportService, ContactsImportService>();
         services.Configure<GoogleSheetsSettings>(
         configuration.GetSection(GoogleSheetsSettings.SectionName));
 

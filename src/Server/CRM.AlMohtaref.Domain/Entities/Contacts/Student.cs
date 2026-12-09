@@ -1,4 +1,5 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Campaigns;
+﻿using System.Linq;
+using CRM.AlMohtaref.Domain.Entities.Campaigns;
 
 namespace CRM.AlMohtaref.Domain.Entities.Contacts;
 
@@ -25,5 +26,26 @@ public class Student : Person
     public Student(Guid contactId) : this()
     {
         ContactId = contactId;
+    }
+
+    public Student(string? fullName, Guid? createdByUserId) : this()
+    {
+        FullName = fullName;
+        CreatedByUserId = createdByUserId;
+    }
+
+    public void AddTag(Guid tagId)
+    {
+        if (StudentTags.Any(t => t.TagId == tagId))
+            return;
+
+        StudentTags.Add(new StudentTag(tagId));
+    }
+
+    public CampaignLead AddLead(Guid campaignId, Guid platformCampaignId, LeadStatus status)
+    {
+        var lead = new CampaignLead(campaignId, platformCampaignId, status, this);
+        CampaignLeads.Add(lead);
+        return lead;
     }
 }

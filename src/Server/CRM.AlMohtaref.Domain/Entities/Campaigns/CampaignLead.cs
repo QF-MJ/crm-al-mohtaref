@@ -36,6 +36,15 @@ public class CampaignLead
         StudentId = studentId;
     }
 
+    // used when the student is new (its Id is generated on save)
+    public CampaignLead(Guid campaignId, Guid platformCampaignId, LeadStatus status, Student student) : this()
+    {
+        CampaignId = campaignId;
+        PlatformCampaignId = platformCampaignId;
+        Status = status;
+        Student = student;
+    }
+
     public void ChangeStatus(LeadStatus status)
     {
         Status = status;

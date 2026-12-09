@@ -23,4 +23,12 @@ public interface ICampaignRepository
     Task<bool> ExistsAsync(Guid id, CancellationToken ct = default);
 
     Task<int> UpdateStatusAsync(Guid id, CampaignStatus status, CancellationToken ct = default);
-}
+
+    // in-progress campaigns with their sheets and platforms (tracked, used by the import)
+    Task<List<Campaign>> GetActiveCampaignsAsync(Guid? campaignId, CancellationToken ct = default);
+
+    // students (out of the given ones) that already have a lead in the campaign
+    Task<HashSet<Guid>> GetStudentIdsWithLeadAsync(Guid campaignId, List<Guid> studentIds, CancellationToken ct = default);
+
+    // (campaign, student) pairs that already have a lead - ONE query for all campaigns of the import
+    Task<HashSet<(Guid CampaignId, Guid StudentId)>> GetExistingLeadKeysAsync(IReadOnlyCollection<Guid> campaignIds, IReadOnlyCollection<Guid> studentIds, CancellationToken ct = default);}

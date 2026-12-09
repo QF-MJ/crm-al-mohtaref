@@ -30,13 +30,12 @@ public class CreateCampaignCommandHandlerTests
         _campaigns.Setup(r => r.ExistsAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
                   .ReturnsAsync(false);
 
-        _campaigns.Setup(r => r.AddAsync(It.IsAny<Campaign>()))
+        _campaigns.Setup(r => r.Add(It.IsAny<Campaign>()))
                   .Callback<Campaign>(c =>
                   {
                       _calls.Add("add");
                       _added = c;
-                  })
-                  .Returns(Task.CompletedTask);
+                  });
 
         _uow.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
             .Callback(() => _calls.Add("save"))
@@ -71,7 +70,7 @@ public class CreateCampaignCommandHandlerTests
 
         await Assert.ThrowsAsync<ConflictException>(() => Create(Command()));
 
-        _campaigns.Verify(r => r.AddAsync(It.IsAny<Campaign>()), Times.Never);
+        _campaigns.Verify(r => r.Add(It.IsAny<Campaign>()), Times.Never);
         _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -104,7 +103,7 @@ public class CreateCampaignCommandHandlerTests
     {
         await Create(Command());
 
-        _campaigns.Verify(r => r.AddAsync(It.IsAny<Campaign>()), Times.Once);
+        _campaigns.Verify(r => r.Add(It.IsAny<Campaign>()), Times.Once);
     }
 
     [Fact]
