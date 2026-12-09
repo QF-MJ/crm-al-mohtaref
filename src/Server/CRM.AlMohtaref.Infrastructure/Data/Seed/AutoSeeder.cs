@@ -528,7 +528,7 @@ internal sealed class AutoSeeder
             if (n.Contains("accountname") || n.Contains("username") || n == "login") { s = account; exact = true; }
             else if (n.Contains("email")) { s = account + "@almohtaref.local"; exact = true; }
             else if (n.Contains("phone") || n.Contains("mobile")) { s = "09" + (31000000 + i * 137911).ToString("00000000"); exact = true; }
-            else if (n.Contains("url") || n.Contains("link")) { s = "https://example.com/seed-" + (i + 1); exact = true; }
+            else if (n.Contains("spreadsheetId") || n.Contains("link")) { s = "https://example.com/seed-" + (i + 1); exact = true; }
             else if (n == "fullname") s = entity == "Person" && i == 0 ? SeedRules.AdminFullName : _f.Name.FullName();
             else if (n.Contains("firstname")) s = _f.Name.FirstName();
             else if (n.Contains("lastname") || n.Contains("familyname")) s = _f.Name.LastName();

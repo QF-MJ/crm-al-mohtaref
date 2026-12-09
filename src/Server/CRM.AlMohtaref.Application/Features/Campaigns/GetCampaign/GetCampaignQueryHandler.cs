@@ -16,6 +16,7 @@ namespace CRM.AlMohtaref.Application.Features.Campaigns.GetCampaign
             {
                 throw new NotFoundException("الحملة غير موجودة");
             }
+
             return dto;
         }
     }

@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using CRM.AlMohtaref.Application.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
@@ -22,6 +23,7 @@ public static class DataSeeder
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
             await new AutoSeeder(db, ct).RunAsync();
+            await new QuestionSeeder(db, services.GetRequiredService<IOptionSetHashService>(), ct).RunAsync();
 
             await tx.CommitAsync(ct);
         });

@@ -19,7 +19,7 @@ export interface LookupsResponse {
   platforms?: LookupItem[] | null
 }
 
-// CampaignStatuses و Platforms غير مدعومة في الباك بعد؛ useCampaignLookups يرجع للمسارات عند رفضها
+// CampaignStatuses غير مدعومة في الباك (حالات الحملة enum ثابت في الواجهة)؛ Platforms مدعومة
 export type LookupType =
   | 'Departments'
   | 'Roles'

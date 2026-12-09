@@ -46,10 +46,13 @@ export type Capability =
   | 'contacts.import'
   // المهام: كل مدير قسم (والإدارة ضمنهم)
   | 'tasks.view'
-  // الحملات الإعلانية: مدير الإدارة فقط حالياً
+  // الحملات الإعلانية: مدير الإدارة ومدير التسويق (من يدير الحملات يجب أن يراها)
   | 'campaigns.view'
   // POST /api/campaigns: مدير التسويق أو مدير الإدارة (CreateCampaignCommand)
   | 'campaigns.create'
+  // PATCH /api/campaigns/{id}/status و PUT: مدير التسويق أو مدير الإدارة
+  // (UpdateCampaignStatusCommand و UpdateCampaignCommand)
+  | 'campaigns.manage'
   // وحدات لم تُطلق في الباك بعد: تبقى صفحاتها التوضيحية متاحة بدل 403
   | 'modules.preview'
 
@@ -107,8 +110,8 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
         // كل مدير قسم يرى المهام، وليس الأدمن فقط
         return isManager
       case 'campaigns.view':
-        return isAdmin
       case 'campaigns.create':
+      case 'campaigns.manage':
         return isAdmin || managerDepartments.includes(DEPARTMENT.marketing)
       default:
         return false

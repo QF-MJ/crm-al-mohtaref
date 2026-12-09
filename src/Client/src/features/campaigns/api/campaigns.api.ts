@@ -1,34 +1,102 @@
 import { api } from '@/api/client'
-import type { CampaignFilters, CampaignListItem, CampaignsPage } from '../types'
+import { statusFromArabicName } from '../lib/campaignStatus'
+import {
+  CAMPAIGN_STATUSES,
+  type CampaignDetails,
+  type CampaignDetailsDto,
+  type CampaignFilters,
+  type CampaignListItemDto,
+  type CampaignListItem,
+  type CampaignStatus,
+  type CampaignsPage,
+  type CampaignsPageDto,
+  type CreateCampaignRequest,
+  type UpdateCampaignRequest,
+} from '../types'
 
-// GET /api/campaigns → { items: [{ id, title, statusId, trackId }], page: { pageNumber, hasNextPage } }
+// GET /api/campaigns?PageNumber&Title&TrackName&CampaignStatus → CampaignsPageDto { items, page }
+// الباك يقص الصفحة ويحسب hasNextPage بنفسه (CampaignRepository.GetAllAsync)
 export function getCampaigns(filters: CampaignFilters, signal?: AbortSignal) {
   return api
-    .get<CampaignsPage>('/campaigns', {
+    .get<CampaignsPageDto>('/campaigns', {
       params: {
         pageNumber: filters.pageNumber,
         title: filters.title,
-        status: filters.status,
-        trackId: filters.trackId,
-        platformId: filters.platformId,
+        trackName: filters.trackName,
+        campaignStatus: filters.status,
       },
       signal,
     })
-    .then((response) => normalizePage(response.data))
+    .then((response): CampaignsPage => {
+      const data = response.data
+      return {
+        items: Array.isArray(data?.items) ? data.items.map(toListItem) : [],
+        page: {
+          pageNumber: data?.page?.pageNumber ?? filters.pageNumber,
+          hasNextPage: Boolean(data?.page?.hasNextPage),
+        },
+      }
+    })
 }
 
-function normalizePage(data: CampaignsPage): CampaignsPage {
+// POST /api/campaigns (CreateCampaignRequest) → 201 + معرّف الحملة الجديدة
+// مدير التسويق أو مدير الإدارة؛ الحالة تبدأ New دائماً؛ 409 إذا كان العنوان مستخدماً
+export function createCampaign(body: CreateCampaignRequest) {
+  return api.post<string>('/campaigns', body).then((response) => String(response.data))
+}
+
+// GET /api/campaigns/{id} → CampaignDto
+export function getCampaign(campaignId: string, signal?: AbortSignal) {
+  return api
+    .get<CampaignDetailsDto>(`/campaigns/${encodeURIComponent(campaignId)}`, { signal })
+    .then((response) => toDetails(response.data))
+}
+
+// PUT /api/campaigns/{id} (UpdateCampaignRequest) → 204
+// مدير التسويق أو مدير الإدارة؛ 409 إذا كان العنوان مستخدماً أو أزيلت منصة لها عملاء محتملون
+export function updateCampaign(campaignId: string, body: UpdateCampaignRequest) {
+  return api.put<void>(`/campaigns/${encodeURIComponent(campaignId)}`, body).then(() => undefined)
+}
+
+// PATCH /api/campaigns/{id}/status { status: "Approved" } → 204
+// مسموح لمدير التسويق أو مدير الإدارة فقط (UpdateCampaignStatusCommand)
+export function updateCampaignStatus(campaignId: string, status: CampaignStatus) {
+  return api
+    .patch<void>(`/campaigns/${encodeURIComponent(campaignId)}/status`, { status })
+    .then(() => undefined)
+}
+
+function toListItem(dto: CampaignListItemDto): CampaignListItem {
   return {
-    items: Array.isArray(data?.items) ? data.items.map(normalizeCampaign) : [],
-    page: data?.page,
+    id: String(dto?.id ?? ''),
+    title: dto?.title?.trim() ?? '',
+    budget: typeof dto?.budget === 'number' ? dto.budget : null,
+    trackName: dto?.trackName?.trim() ?? '',
+    status: statusFromArabicName(dto?.campaignStatus),
+    statusLabel: dto?.campaignStatus?.trim() ?? '',
   }
 }
 
-function normalizeCampaign(campaign: CampaignListItem): CampaignListItem {
+const isStatus = (value: unknown): value is CampaignStatus =>
+  typeof value === 'string' && (CAMPAIGN_STATUSES as readonly string[]).includes(value)
+
+function toDetails(dto: CampaignDetailsDto): CampaignDetails {
+  const base = toListItem(dto)
   return {
-    id: String(campaign?.id ?? ''),
-    title: campaign?.title ?? '',
-    statusId: String(campaign?.statusId ?? ''),
-    trackId: String(campaign?.trackId ?? ''),
+    ...base,
+    // قيمة الـ enum من الباك أدق من استنتاجها من الاسم العربي
+    status: isStatus(dto?.status) ? dto.status : base.status,
+    trackId: dto?.trackId ? String(dto.trackId) : '',
+    platforms: Array.isArray(dto?.platforms)
+      ? dto.platforms
+          .filter((platform) => platform?.id)
+          .map((platform) => ({ id: String(platform.id), name: platform.name ?? '' }))
+      : [],
+    description: dto?.description?.trim() ?? '',
+    url: dto?.url?.trim() ?? '',
+    createdByUserFullName: dto?.createdByUserFullName?.trim() ?? '',
+    platformsNames: Array.isArray(dto?.platformsNames)
+      ? dto.platformsNames.filter((name): name is string => Boolean(name?.trim()))
+      : [],
   }
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Megaphone, Plus, Search } from 'lucide-react'
@@ -13,27 +13,30 @@ import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
-import { useCampaignLookups, type LookupItem } from '@/features/lookups'
+import { useCampaignLookups } from '@/features/lookups'
 import { useCampaigns } from '../api/campaigns.queries'
 import { CampaignStatusBadge } from '../components/CampaignStatusBadge'
-import type { CampaignFilters, CampaignListItem } from '../types'
+import { CampaignStatusSelect } from '../components/CampaignStatusSelect'
+import { useBudgetFormatter } from '../lib/useBudgetFormatter'
+import {
+  CAMPAIGN_STATUSES,
+  type CampaignFilters,
+  type CampaignListItem,
+  type CampaignStatus,
+} from '../types'
 
 interface DraftFilters {
   title: string
   status: string
-  trackId: string
-  platformId: string
+  trackName: string
 }
 
-const EMPTY_DRAFT: DraftFilters = { title: '', status: '', trackId: '', platformId: '' }
-
-// يحوّل قائمة lookups إلى خريطة id → name لعرض الأسماء بدل المعرّفات
-const toNameMap = (items?: LookupItem[] | null) =>
-  new Map((items ?? []).map((item) => [String(item.id), item.name]))
+const EMPTY_DRAFT: DraftFilters = { title: '', status: '', trackName: '' }
 
 export function CampaignsPage() {
   const { t } = useTranslation()
   const access = useAccess()
+  const canManage = access.can('campaigns.manage')
 
   const [draft, setDraft] = useState<DraftFilters>(EMPTY_DRAFT)
   const [filters, setFilters] = useState<CampaignFilters>({ pageNumber: 1 })
@@ -41,21 +44,17 @@ export function CampaignsPage() {
   const lookupsQuery = useCampaignLookups()
   const campaignsQuery = useCampaigns(filters)
 
-  const lookups = lookupsQuery.data
-  const trackNames = useMemo(() => toNameMap(lookups?.tracks), [lookups?.tracks])
-  const statusNames = useMemo(
-    () => toNameMap(lookups?.campaignStatuses),
-    [lookups?.campaignStatuses],
-  )
-
-  const lookupsBusy = lookupsQuery.isLoading || lookupsQuery.isError
-  // الباك الحالي لا يعيد حالات الحملة والمنصات: نعطّل فلاترها بدل عرض قائمة فارغة
-  const statusesAvailable = Boolean(lookups?.campaignStatuses?.length)
-  const platformsAvailable = Boolean(lookups?.platforms?.length)
-
-  const buildOptions = (allLabel: string, items?: LookupItem[] | null): SelectOption[] => [
-    { value: '', label: allLabel },
-    ...(items ?? []).map((item) => ({ value: String(item.id), label: item.name })),
+  const statusOptions: SelectOption[] = [
+    { value: '', label: t('campaigns.allStatuses') },
+    ...CAMPAIGN_STATUSES.map((status) => ({
+      value: status,
+      label: t(`campaigns.statuses.${status}`),
+    })),
+  ]
+  // الباك يفلتر باسم المسار (TrackName) وليس بالمعرّف، لذلك قيمة الخيار هي الاسم
+  const trackOptions: SelectOption[] = [
+    { value: '', label: t('campaigns.allTracks') },
+    ...(lookupsQuery.data?.tracks ?? []).map((track) => ({ value: track.name, label: track.name })),
   ]
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
@@ -63,9 +62,8 @@ export function CampaignsPage() {
     setFilters({
       pageNumber: 1,
       title: draft.title.trim() || undefined,
-      status: draft.status || undefined,
-      trackId: draft.trackId || undefined,
-      platformId: draft.platformId || undefined,
+      status: (draft.status || undefined) as CampaignStatus | undefined,
+      trackName: draft.trackName || undefined,
     })
   }
 
@@ -77,9 +75,7 @@ export function CampaignsPage() {
   const goToPage = (pageNumber: number) =>
     setFilters((current) => ({ ...current, pageNumber: Math.max(1, pageNumber) }))
 
-  const hasFilters = Boolean(
-    filters.title || filters.status || filters.trackId || filters.platformId,
-  )
+  const hasFilters = Boolean(filters.title || filters.status || filters.trackName)
   const pageNumber = filters.pageNumber
   const items = campaignsQuery.data?.items ?? []
 
@@ -109,7 +105,7 @@ export function CampaignsPage() {
         className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
       >
         <h2 className="mb-3 font-semibold text-slate-900">{t('campaigns.filters')}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <label className="space-y-1.5 text-xs font-medium text-slate-500">
             <span>{t('campaigns.campaignTitle')}</span>
             <Input
@@ -124,33 +120,23 @@ export function CampaignsPage() {
           <SelectField
             label={t('campaigns.status')}
             value={draft.status}
-            options={buildOptions(t('campaigns.allStatuses'), lookups?.campaignStatuses)}
-            disabled={lookupsBusy || !statusesAvailable}
+            options={statusOptions}
             onChange={(status) => setDraft((current) => ({ ...current, status }))}
           />
           <SelectField
             label={t('campaigns.track')}
-            value={draft.trackId}
-            options={buildOptions(t('campaigns.allTracks'), lookups?.tracks)}
-            disabled={lookupsBusy}
-            onChange={(trackId) => setDraft((current) => ({ ...current, trackId }))}
-          />
-          <SelectField
-            label={t('campaigns.platform')}
-            value={draft.platformId}
-            options={buildOptions(t('campaigns.allPlatforms'), lookups?.platforms)}
-            disabled={lookupsBusy || !platformsAvailable}
-            onChange={(platformId) => setDraft((current) => ({ ...current, platformId }))}
+            value={draft.trackName}
+            options={trackOptions}
+            disabled={lookupsQuery.isLoading || lookupsQuery.isError}
+            onChange={(trackName) => setDraft((current) => ({ ...current, trackName }))}
           />
         </div>
 
+        <p className="mt-3 text-xs text-slate-400">{t('campaigns.titleExactHint')}</p>
         {lookupsQuery.isError && (
-          <p role="alert" className="mt-3 text-sm text-destructive">
+          <p role="alert" className="mt-2 text-sm text-destructive">
             {t('campaigns.lookupsError')}
           </p>
-        )}
-        {lookupsQuery.isSuccess && (!statusesAvailable || !platformsAvailable) && (
-          <p className="mt-3 text-xs text-slate-400">{t('campaigns.lookupsPartial')}</p>
         )}
 
         <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -164,12 +150,12 @@ export function CampaignsPage() {
         </div>
       </form>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
           <div>
             <h2 className="font-semibold text-slate-900">{t('campaigns.results')}</h2>
             <p className="mt-1 text-xs leading-6 text-slate-500">
-              {t('campaigns.resultsDescription')}
+              {canManage ? t('campaigns.resultsManageHint') : t('campaigns.resultsDescription')}
             </p>
           </div>
           {campaignsQuery.data && (
@@ -178,7 +164,7 @@ export function CampaignsPage() {
         </header>
 
         {campaignsQuery.isLoading ? (
-          <TableSkeleton rows={6} columns={4} />
+          <TableSkeleton rows={6} columns={5} />
         ) : campaignsQuery.isError ? (
           <ErrorState
             error={campaignsQuery.error}
@@ -209,8 +195,10 @@ export function CampaignsPage() {
           />
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-start text-sm">
+            {/* التمرير الأفقي للشاشات الصغيرة فقط: على الشاشات الكبيرة نتركه visible
+                حتى لا تُقص قائمة الحالة المنسدلة في الصفوف الأخيرة */}
+            <div className="overflow-x-auto lg:overflow-visible">
+              <table className="w-full min-w-[760px] text-start text-sm">
                 <thead className="bg-slate-50 text-xs font-medium text-slate-500">
                   <tr>
                     <th scope="col" className="px-4 py-3 text-start">
@@ -218,6 +206,9 @@ export function CampaignsPage() {
                     </th>
                     <th scope="col" className="px-4 py-3 text-start">
                       {t('campaigns.track')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-start">
+                      {t('campaigns.budget')}
                     </th>
                     <th scope="col" className="px-4 py-3 text-start">
                       {t('campaigns.status')}
@@ -229,12 +220,7 @@ export function CampaignsPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {items.map((campaign) => (
-                    <CampaignRow
-                      key={campaign.id}
-                      campaign={campaign}
-                      trackName={trackNames.get(campaign.trackId)}
-                      statusName={statusNames.get(campaign.statusId)}
-                    />
+                    <CampaignRow key={campaign.id} campaign={campaign} canManage={canManage} />
                   ))}
                 </tbody>
               </table>
@@ -242,7 +228,7 @@ export function CampaignsPage() {
 
             <Pagination
               pageNumber={pageNumber}
-              hasNextPage={Boolean(campaignsQuery.data?.page?.hasNextPage)}
+              hasNextPage={Boolean(campaignsQuery.data?.page.hasNextPage)}
               isFetching={campaignsQuery.isFetching}
               onPrevious={() => goToPage(pageNumber - 1)}
               onNext={() => goToPage(pageNumber + 1)}
@@ -254,17 +240,10 @@ export function CampaignsPage() {
   )
 }
 
-function CampaignRow({
-  campaign,
-  trackName,
-  statusName,
-}: {
-  campaign: CampaignListItem
-  trackName?: string
-  statusName?: string
-}) {
+function CampaignRow({ campaign, canManage }: { campaign: CampaignListItem; canManage: boolean }) {
   const { t } = useTranslation()
-  const title = campaign.title?.trim() || t('campaigns.untitled')
+  const formatBudget = useBudgetFormatter()
+  const title = campaign.title || t('campaigns.untitled')
 
   return (
     <tr className="transition-colors hover:bg-teal-50/50">
@@ -279,10 +258,20 @@ function CampaignRow({
         </Link>
       </td>
       <td className="px-4 py-3 text-slate-600" dir="auto">
-        {trackName ?? '—'}
+        {campaign.trackName || '—'}
       </td>
+      <td className="px-4 py-3 text-slate-600 tabular-nums">{formatBudget(campaign.budget)}</td>
       <td className="px-4 py-3">
-        <CampaignStatusBadge name={statusName} />
+        {canManage ? (
+          <CampaignStatusSelect
+            campaignId={campaign.id}
+            campaignTitle={title}
+            status={campaign.status}
+            fallbackLabel={campaign.statusLabel}
+          />
+        ) : (
+          <CampaignStatusBadge status={campaign.status} fallbackLabel={campaign.statusLabel} />
+        )}
       </td>
       <td className="px-4 py-3 text-end">
         <Link

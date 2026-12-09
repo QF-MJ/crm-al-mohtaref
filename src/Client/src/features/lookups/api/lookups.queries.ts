@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import type { LookupType } from '../types'
 import { getLookups } from './lookups.api'
 
-const campaignLookupTypes: LookupType[] = ['Tracks', 'CampaignStatuses', 'Platforms']
-const campaignFallbackLookupTypes: LookupType[] = ['Tracks']
+// حالات الحملة enum ثابت في الواجهة (الباك لا يعيدها في lookups)
+const campaignLookupTypes: LookupType[] = ['Tracks', 'Platforms']
 const departmentLookupTypes: LookupType[] = ['Departments']
 const emptyLookupTypes: LookupType[] = []
 
@@ -55,26 +55,7 @@ export function useContactLookups(enabled = true) {
   })
 }
 
-// فلاتر الحملات: المسارات، حالات الحملة، والمنصات من نفس النداء.
-// الباك لا يدعم CampaignStatuses و Platforms بعد فيرفض الطلب كاملاً،
-// عندها نرجع للمسارات فقط بدل تعطيل الصفحة.
+// الحملات: المسارات للفلاتر وفورم التعديل، والمنصات لفورم التعديل
 export function useCampaignLookups(enabled = true) {
-  return useQuery({
-    queryKey: ['lookups', 'campaigns'],
-    queryFn: async ({ signal }) => {
-      try {
-        return await getLookups(campaignLookupTypes, signal)
-      } catch (error) {
-        if (import.meta.env.DEV) {
-          console.warn(
-            '[lookups] الباك لا يدعم CampaignStatuses/Platforms بعد، تم الرجوع للمسارات فقط.',
-            error,
-          )
-        }
-        return await getLookups(campaignFallbackLookupTypes, signal)
-      }
-    },
-    staleTime: 5 * 60_000,
-    enabled,
-  })
+  return useLookups(campaignLookupTypes, enabled)
 }

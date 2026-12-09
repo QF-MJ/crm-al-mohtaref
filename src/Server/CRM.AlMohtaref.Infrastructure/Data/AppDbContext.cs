@@ -4,7 +4,7 @@ using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using Microsoft.EntityFrameworkCore;
-using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces;
 
 namespace CRM.AlMohtaref.Infrastructure.Data;
 
@@ -42,11 +42,14 @@ public class AppDbContext : DbContext, IUnitOfWork
 
     public DbSet<OptionSetItem> OptionSetItems { get; set; } = null!;
 
-    public DbSet<QuestionCampaign> QuestionCampaigns { get; set; } = null!;
+    public DbSet<QuestionSheet> QuestionSheets { get; set; } = null!;
 
     public DbSet<UserRefreshToken> userRefreshTokens { get; set; } = null!;
 
     public DbSet<CampaignLead> CampaignLeads { get; set; }
+
+    public DbSet<Sheet> Sheets { get; set; }
+
 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {

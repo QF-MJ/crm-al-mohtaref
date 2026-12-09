@@ -21,10 +21,10 @@ public class OptionSetRepository(AppDbContext context) : IOptionSetRepository
         context.OptionSets.Add(optionSet);
     }
 
-    public async Task<bool> IsUsedByOtherAsync(Guid optionSetId, Guid questionCampaignId, CancellationToken cancellationToken)
+    public async Task<bool> IsUsedByOtherAsync(Guid optionSetId, Guid questionSheetId, CancellationToken cancellationToken)
     {
-        return await context.QuestionCampaigns
-            .AnyAsync(x => x.OptionSetId == optionSetId && x.Id != questionCampaignId, cancellationToken);
+        return await context.QuestionSheets
+            .AnyAsync(x => x.OptionSetId == optionSetId && x.Id != questionSheetId, cancellationToken);
     }
 
     public void Delete(OptionSet optionSet)

@@ -1,4 +1,4 @@
-﻿namespace CRM.AlMohtaref.Application.Interfaces.Common;
+﻿namespace CRM.AlMohtaref.Application.Interfaces;
 
 public interface IOwnershipChecker<in T>
 {

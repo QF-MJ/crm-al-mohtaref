@@ -2,6 +2,7 @@
 using CRM.AlMohtaref.Api.Contracts.Questions;
 using CRM.AlMohtaref.Application.Features.Campaigns.Dtos;
 using CRM.AlMohtaref.Application.Features.Campaigns.GetCampaign;
+using CRM.AlMohtaref.Application.Features.Campaigns.SyncSheets;
 using CRM.AlMohtaref.Application.Features.Users;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -46,18 +47,26 @@ namespace CRM.AlMohtaref.Api.Controllers
             return NoContent();
         }
 
-        [HttpPut("{id:Guid}/questions/{questionId:Guid}")]
-        public async Task<IActionResult> UpdateQuestion(Guid id, Guid questionId, [FromBody] UpdateQuestionRequest request, CancellationToken ct)
-        {
-            await sender.Send(request.ToCommand(id, questionId), ct);
-
-            return NoContent();
-        }
-
         [HttpPatch("{id:guid}/status")]
         public async Task<IActionResult> UpdateCampaignStatus(Guid id, [FromBody] UpdateCampaignStatusRequest request, CancellationToken ct)
         {
             await sender.Send(request.ToCommand(id), ct);
+
+            return NoContent();
+        }
+
+        [HttpPatch("{id:guid}/spreadsheet")]
+        public async Task<IActionResult> UpdateSpreatsheet(Guid id, [FromBody] UpdateSpreadsheetRequest request, CancellationToken ct)
+        {
+            await sender.Send(request.ToCommand(id), ct);
+
+            return NoContent();
+        }
+
+        [HttpPost("{id:guid}/sheets/sync")]
+        public async Task<IActionResult> SyncSheets(Guid id, CancellationToken ct)
+        {
+            await sender.Send(new SyncSheetsCommand(id), ct);
 
             return NoContent();
         }

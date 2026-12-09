@@ -22,6 +22,15 @@ public class Tag
         OptionTags = new List<OptionTag>();
     }
 
+    public Tag(Guid id, string name) : this()
+    {
+        Id = id;
+        Name = name;
+        ContactTags = new List<ContactTag>();
+        StudentTags = new List<StudentTag>();
+        OptionTags = new List<OptionTag>();
+    }
+
     public Tag(string name) : this()
     {
         Name = name;

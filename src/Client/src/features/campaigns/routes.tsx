@@ -1,6 +1,8 @@
 import type { AppRoute } from '@/types/router'
-import { UnavailableRoute } from '@/components/common/UnavailableRoute'
 import { CampaignsPage } from './pages/CampaignsPage'
+import { CampaignCreatePage } from './pages/CampaignCreatePage'
+import { CampaignDetailPage } from './pages/CampaignDetailPage'
+import { CampaignEditPage } from './pages/CampaignEditPage'
 
 export const campaignsRoutes: AppRoute[] = [
   {
@@ -8,22 +10,20 @@ export const campaignsRoutes: AppRoute[] = [
     element: <CampaignsPage />,
     handle: { capability: 'campaigns.view' },
   },
-]
-
-// صفحات لم تُبنَ بعد: تُسجّل في وضع التطوير فقط (انظر app/router/index.tsx)
-export const campaignsPreviewRoutes: AppRoute[] = [
   {
+    // مسار ثابت: React Router يقدّمه على campaigns/:campaignId
     path: 'campaigns/new',
-    element: (
-      <UnavailableRoute titleKey="campaigns.createTitle" descriptionKey="campaigns.notReady" />
-    ),
+    element: <CampaignCreatePage />,
     handle: { capability: 'campaigns.create' },
   },
   {
     path: 'campaigns/:campaignId',
-    element: (
-      <UnavailableRoute titleKey="campaigns.detailsTitle" descriptionKey="campaigns.notReady" />
-    ),
+    element: <CampaignDetailPage />,
     handle: { capability: 'campaigns.view' },
+  },
+  {
+    path: 'campaigns/:campaignId/edit',
+    element: <CampaignEditPage />,
+    handle: { capability: 'campaigns.manage' },
   },
 ]
