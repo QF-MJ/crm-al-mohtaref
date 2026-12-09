@@ -153,8 +153,16 @@ export function CustomerEditPage() {
 
   const submit = (values: ContactEditFormValues) => {
     setErrorMessage('')
+    // نمرّر أسماء الوسوم المختارة مع الطلب حتى يُحدّث الكاش محلياً بلا إعادة جلب
+    const tagNames = new Map(
+      (lookupsQuery.data?.tags ?? []).map((tag) => [String(tag.id), tag.name]),
+    )
+    const tags = values.tagIds.flatMap((tagId) => {
+      const name = tagNames.get(tagId)
+      return name ? [{ id: tagId, name }] : []
+    })
     updateMutation.mutate(
-      { contactId, input: values },
+      { contactId, input: values, tags },
       {
         onSuccess: () => {
           toast.success(t('contacts.edit.updateSuccess'))

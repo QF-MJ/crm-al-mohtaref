@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createNote, getContacts, updateContact } from './contacts.api'
-import type { ContactFilters, CreateNoteInput, UpdateContactInput } from '../types'
+import type {
+  ContactFilters,
+  ContactsPage,
+  CreateNoteInput,
+  ProfileTag,
+  UnifiedProfile,
+  UpdateContactInput,
+} from '../types'
 
 const contactsKey = ['contacts'] as const
 
@@ -28,6 +35,8 @@ export function useCreateNote() {
 export interface UpdateContactVariables {
   contactId: string
   input: UpdateContactInput
+  /** أسماء الوسوم المختارة، لتحديث الكاش محلياً دون إعادة جلب */
+  tags?: ProfileTag[]
 }
 
 export function useUpdateContact() {
@@ -35,6 +44,45 @@ export function useUpdateContact() {
   return useMutation({
     mutationFn: ({ contactId, input }: UpdateContactVariables) =>
       updateContact(contactId, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: contactsKey }),
+    // بعد نجاح PUT نحدّث الكاش محلياً بدل إبطاله:
+    // الإبطال كان يطلق GET إضافياً للملف/القائمة فور الحفظ (استدعاء API مرتين).
+    onSuccess: (_result, { contactId, input, tags }) => {
+      queryClient.setQueriesData<UnifiedProfile>(
+        { queryKey: [...contactsKey, 'profile'] },
+        (profile) => {
+          const mainInfo = profile?.contact?.mainInfo
+          if (!profile?.contact || !mainInfo || mainInfo.id !== contactId) return profile
+          return {
+            ...profile,
+            contact: {
+              ...profile.contact,
+              mainInfo: {
+                ...mainInfo,
+                fullName: input.fullName,
+                phoneNumber: input.phoneNumber,
+              },
+              tags: tags ?? profile.contact.tags,
+            },
+          }
+        },
+      )
+
+      // الاسم في جدول العملاء المحمّل مسبقاً، دون إعادة جلب الصفحة
+      queryClient.setQueriesData<ContactsPage>(
+        {
+          queryKey: contactsKey,
+          predicate: (query) => Array.isArray((query.state.data as ContactsPage | undefined)?.items),
+        },
+        (page) =>
+          page
+            ? {
+                ...page,
+                items: page.items.map((contact) =>
+                  contact.id === contactId ? { ...contact, name: input.fullName } : contact,
+                ),
+              }
+            : page,
+      )
+    },
   })
 }
