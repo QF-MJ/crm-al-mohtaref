@@ -14,7 +14,8 @@ import {
 // - GET /campaigns يعيد { items, page: { pageNumber, hasNextPage } } مثل CampaignRepository.GetAllAsync
 // - الحالة تُعاد بالاسم العربي، والفلترة بجزء من العنوان واسم المسار الكامل وقيمة الـ enum
 // - POST /campaigns ينشئ حملة بحالة New ويعيد معرّفها
-// - PATCH /campaigns/{id}/status لمدير التسويق أو مدير الإدارة فقط
+// - PATCH /campaigns/{id}/status لمدير الإدارة فقط، وهو الطريقة الوحيدة لتغيير الحالة
+// - PUT /campaigns/{id} بلا حالة، ويُرفض (409) إلا إذا كانت الحملة New أو NeedsModification
 
 const guid = (suffix: number) => `00000000-0000-0000-0000-${String(suffix).padStart(12, '0')}`
 const PAGE_SIZE = 20
@@ -50,7 +51,6 @@ interface MockCampaign {
   id: string
   title: string
   description: string
-  url: string
   budget: number
   trackId: string
   status: CampaignStatus
@@ -65,7 +65,6 @@ const campaigns: MockCampaign[] = Array.from({ length: 26 }, (_, index) => {
     id: guid(900 + index),
     title: `${index % 2 === 0 ? 'برمجة' : 'انجليزي'}_2026_${month}_${String(index + 1).padStart(2, '0')}`,
     description: `بيانات تجريبية ${index + 1}`,
-    url: `https://example.com/campaign-${index + 1}`,
     budget: Math.round((500 + index * 173.37) * 100) / 100,
     trackId: track.id,
     status: CAMPAIGN_STATUSES[index % CAMPAIGN_STATUSES.length],
@@ -133,7 +132,6 @@ function validateCampaignBody(body: CreateCampaignRequest | null) {
   if (!body?.title?.trim()) return invalid('عنوان الحملة مطلوب')
   if ((body.description ?? '').length > 2000) return invalid('يجب ألا يتجاوز الوصف 2000 حرف')
   if (!trackName(body.trackId)) return invalid('المسار مطلوب')
-  if (!/^https?:\/\//.test(body.url ?? '')) return invalid('صيغة الرابط غير صحيحة')
   if (typeof body.budget !== 'number' || body.budget < 0) {
     return invalid('يجب أن تكون الميزانية صفراً أو أكثر')
   }
@@ -147,8 +145,8 @@ const forbidden = () =>
 const notFound = () =>
   HttpResponse.json({ status: 404, message: 'الحملة غير موجودة' }, { status: 404 })
 
-// صلاحية الإدارة: نقرأ أزواج (قسم:دور) من التوكن الوهمي المحفوظ في الجلسة
-function canManage(request: Request) {
+// الصلاحيات: نقرأ أزواج (قسم:دور) من التوكن الوهمي المحفوظ في الجلسة
+function isManagerOf(request: Request, departments: readonly string[]) {
   const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? ''
   try {
     const session = JSON.parse(localStorage.getItem('crm-session') ?? 'null')
@@ -156,14 +154,23 @@ function canManage(request: Request) {
       session?.state?.user?.permissions ?? []
     if (!token) return false
     return permissions.some(
-      (pair) =>
-        pair.roleName === 'مدير' &&
-        (pair.departmentName === 'التسويق' || pair.departmentName === 'الإدارة'),
+      (pair) => pair.roleName === 'مدير' && departments.includes(pair.departmentName),
     )
   } catch {
     return false
   }
 }
+
+// الإنشاء والتعديل: مدير التسويق أو مدير الإدارة
+const canManage = (request: Request) => isManagerOf(request, ['التسويق', 'الإدارة'])
+// تغيير الحالة: مدير الإدارة فقط (UpdateCampaignStatusCommand)
+const canChangeStatus = (request: Request) => isManagerOf(request, ['الإدارة'])
+
+const editLocked = () =>
+  HttpResponse.json(
+    { status: 409, message: 'لا يمكن تعديل الحملة في حالتها الحالية' },
+    { status: 409 },
+  )
 
 export const campaignsHandlers = [
   http.get(`${env.apiUrl}/campaigns`, async ({ request }) => {
@@ -202,7 +209,6 @@ export const campaignsHandlers = [
       id: crypto.randomUUID(),
       title: body!.title.trim(),
       description: body!.description ?? '',
-      url: body!.url,
       budget: body!.budget,
       trackId: body!.trackId,
       status: 'New',
@@ -217,17 +223,13 @@ export const campaignsHandlers = [
     await delay(150)
     const campaign = campaigns.find((item) => item.id === params.campaignId)
     if (!campaign) return notFound()
+    const { trackName: _trackName, ...listItem } = toListItem(campaign)
     const body: CampaignDetailsDto = {
-      ...toListItem(campaign),
+      ...listItem,
       description: campaign.description,
-      url: campaign.url,
+      spreadsheetId: null,
+      track: { id: campaign.trackId, name: trackName(campaign.trackId) ?? '' },
       createdByUserFullName: 'أمجد عاشور',
-      platformsNames: campaign.platformIds.map(
-        (id) => platforms.find((platform) => platform.id === id)?.name ?? '',
-      ),
-      // الحقول المضافة في الباك لفورم التعديل
-      trackId: campaign.trackId,
-      status: campaign.status,
       platforms: platforms.filter((platform) => campaign.platformIds.includes(platform.id)),
     }
     return HttpResponse.json(body)
@@ -235,7 +237,7 @@ export const campaignsHandlers = [
 
   http.patch(`${env.apiUrl}/campaigns/:campaignId/status`, async ({ params, request }) => {
     await delay(250)
-    if (!canManage(request)) return forbidden()
+    if (!canChangeStatus(request)) return forbidden()
     const campaign = campaigns.find((item) => item.id === params.campaignId)
     if (!campaign) return notFound()
     const body = (await request.json().catch(() => null)) as { status?: string } | null
@@ -256,16 +258,14 @@ export const campaignsHandlers = [
     const body = (await request.json().catch(() => null)) as UpdateCampaignRequest | null
     const problem = validateCampaignBody(body)
     if (problem) return problem
-    if (!CAMPAIGN_STATUSES.includes(body!.status)) return invalid('حالة الحملة غير صالحة')
+    if (campaign.status !== 'New' && campaign.status !== 'NeedsModification') return editLocked()
     if (campaigns.some((item) => item.id !== campaign.id && item.title === body!.title.trim())) {
       return titleConflict()
     }
     Object.assign(campaign, {
       title: body!.title.trim(),
       description: body!.description ?? '',
-      status: body!.status,
       trackId: body!.trackId,
-      url: body!.url,
       budget: body!.budget,
       platformIds: [...new Set(body!.platformIds)],
     })

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Activity, ArrowRight, ExternalLink, Info, Megaphone, Pencil } from 'lucide-react'
+import { Activity, ArrowRight, Info, Megaphone, Pencil } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -11,6 +11,7 @@ import { useAccess } from '@/permissions/useAccess'
 import { useCampaign } from '../api/campaigns.queries'
 import { CampaignStatusBadge } from '../components/CampaignStatusBadge'
 import { CampaignStatusSelect } from '../components/CampaignStatusSelect'
+import { isCampaignEditable } from '../lib/campaignStatus'
 import { useBudgetFormatter } from '../lib/useBudgetFormatter'
 
 // يعرض كل ما يعيده GET /api/campaigns/{id} (CampaignDto).
@@ -55,7 +56,10 @@ export function CampaignDetailPage() {
 
   const campaign = campaignQuery.data
   const title = campaign.title || t('campaigns.untitled')
-  const canManage = access.can('campaigns.manage')
+  // التعديل (PUT) لمدير التسويق والإدارة وفقط في New أو NeedsModification،
+  // وتغيير الحالة (PATCH) لمدير الإدارة فقط
+  const canEdit = access.can('campaigns.manage') && isCampaignEditable(campaign.status)
+  const canChangeStatus = access.can('campaigns.changeStatus')
 
   return (
     <section className="space-y-5">
@@ -66,7 +70,7 @@ export function CampaignDetailPage() {
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <CampaignStatusBadge status={campaign.status} fallbackLabel={campaign.statusLabel} />
-            {canManage && (
+            {canEdit && (
               <Link
                 to={paths.campaignEdit(campaign.id)}
                 className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
@@ -91,24 +95,6 @@ export function CampaignDetailPage() {
             <DetailItem label={t('campaigns.budget')} value={formatBudget(campaign.budget)} ltr />
             <DetailItem label={t('campaigns.createdBy')} value={campaign.createdByUserFullName} />
             <DetailItem
-              label={t('campaigns.url')}
-              className="sm:col-span-2"
-              value={
-                campaign.url ? (
-                  <a
-                    href={campaign.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    dir="ltr"
-                    className="inline-flex max-w-full items-center gap-1.5 text-primary hover:underline"
-                  >
-                    <span className="truncate">{campaign.url}</span>
-                    <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
-                  </a>
-                ) : undefined
-              }
-            />
-            <DetailItem
               label={t('campaigns.description')}
               className="sm:col-span-2"
               value={
@@ -128,7 +114,7 @@ export function CampaignDetailPage() {
               <Activity aria-hidden="true" className="size-4 text-slate-400" />
               {t('campaigns.status')}
             </h2>
-            {canManage ? (
+            {canChangeStatus ? (
               <div className="mt-4 space-y-2">
                 <p className="text-xs leading-6 text-slate-500">
                   {t('campaigns.changeStatusHint')}

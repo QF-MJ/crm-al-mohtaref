@@ -35,15 +35,16 @@ export interface CampaignPlatform {
   name: string
 }
 
-/** CampaignDto كما يعيده GET /api/campaigns/{id} */
-export interface CampaignDetailsDto extends CampaignListItemDto {
+/**
+ * CampaignDto كما يعيده GET /api/campaigns/{id}.
+ * المسار يأتي ككائن { id, name } وليس trackName، والحالة بالاسم العربي فقط.
+ */
+export interface CampaignDetailsDto extends Omit<CampaignListItemDto, 'trackName'> {
   description: string | null
-  url: string | null
+  spreadsheetId: string | null
+  track: CampaignPlatform | null
   createdByUserFullName: string | null
-  platformsNames: string[] | null
-  // أضيفت في الباك لتعبئة فورم التعديل (قد تغيب في نسخ أقدم من الباك)
-  trackId?: string | null
-  status?: CampaignStatus | null
+  /** يُحذف من الرد إذا كان null (JsonIgnore WhenWritingNull) */
   platforms?: CampaignPlatform[] | null
 }
 
@@ -55,24 +56,24 @@ export interface CampaignsPageDto {
 
 /**
  * جسم POST /api/campaigns (CreateCampaignRequest).
- * لا حالة هنا: الباك ينشئ الحملة بحالة New (حقل StatusId في الـ request غير مستخدم).
+ * لا حالة هنا: الباك ينشئ الحملة بحالة New.
  */
 export interface CreateCampaignRequest {
   title: string
   description: string
   trackId: string
-  url: string
   budget: number
   platformIds: string[]
 }
 
-/** جسم PUT /api/campaigns/{id} (UpdateCampaignRequest) */
+/**
+ * جسم PUT /api/campaigns/{id} (UpdateCampaignRequest).
+ * لا حالة هنا: الحالة تتغير فقط عبر PATCH /api/campaigns/{id}/status.
+ */
 export interface UpdateCampaignRequest {
   title: string
   description: string
-  status: CampaignStatus
   trackId: string
-  url: string
   budget: number
   platformIds: string[]
 }
@@ -91,7 +92,6 @@ export interface CampaignListItem {
 
 export interface CampaignDetails extends CampaignListItem {
   description: string
-  url: string
   createdByUserFullName: string
   platformsNames: string[]
   /** '' إذا لم يرسله الباك */

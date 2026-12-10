@@ -62,7 +62,6 @@ export function CampaignCreatePage() {
         title: values.title,
         description: values.description,
         trackId: values.trackId,
-        url: values.url,
         budget: Number(values.budget),
         platformIds: values.platformIds,
       },
@@ -88,7 +87,6 @@ export function CampaignCreatePage() {
         platforms={platforms}
         isPending={createMutation.isPending}
         errorMessage={errorMessage}
-        showStatus={false}
         submitLabel={t('campaigns.create')}
         onSubmit={submit}
         onCancel={() => navigate(paths.campaigns)}
