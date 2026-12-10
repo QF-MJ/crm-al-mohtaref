@@ -210,6 +210,7 @@ public class TaskRepository(AppDbContext db)
                     && t.ParentTaskId != null
                     && (query.Type == null || t.ParentTask!.TaskType == query.Type))
                 .OrderByDescending(t => t.EndTime)
+                .ThenBy(t => t.Id)
                 .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
                 .Take(PaginationSettings.PageSize + 1)
                 .Select(t => new
@@ -260,6 +261,7 @@ public class TaskRepository(AppDbContext db)
             .Where(t => t.TaskType != TaskType.SubTask
                 && (query.Type == null || t.TaskType == query.Type))
             .OrderByDescending(t => t.EndTime)
+            .ThenBy(t => t.Id)
             .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
             .Take(PaginationSettings.PageSize + 1)
             .Select(t => new
