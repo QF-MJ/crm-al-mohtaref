@@ -14,7 +14,8 @@ internal sealed class QuestionMetadataSeeder
         new("Contact.FullName", "اسم ولي الأمر"),
         new("Contact.PhoneNumber", "رقم الهاتف"),
         new("Student.FullName", "اسم الطفل"),
-        new("CampaignLeads.LeadStatus", "حالة العميل")
+        new("Student.CampaignLeads.Status", "حالة العميل"),
+        new("Platform", "المنصة")
     };
 
     private readonly AppDbContext _db;
@@ -75,7 +76,9 @@ internal sealed class QuestionMetadataSeeder
         wanted.Add((QuestionType.Text, QuestionTarget.Contact, fields["Contact.FullName"].Id));
         wanted.Add((QuestionType.Text, QuestionTarget.Contact, fields["Contact.PhoneNumber"].Id));
         wanted.Add((QuestionType.Text, QuestionTarget.Student, fields["Student.FullName"].Id));
-        wanted.Add((QuestionType.Text, QuestionTarget.CampaignLead, fields["CampaignLeads.LeadStatus"].Id));
+        wanted.Add((QuestionType.Text, QuestionTarget.Student, fields["Student.CampaignLeads.Status"].Id));
+        wanted.Add((QuestionType.Text, QuestionTarget.Contact, fields["Student.CampaignLeads.Status"].Id));
+        wanted.Add((QuestionType.Text, QuestionTarget.None, fields["Platform"].Id));
 
         // Choice-like configurations are target-specific.
         foreach (var target in new[] { QuestionTarget.Student, QuestionTarget.Contact })
