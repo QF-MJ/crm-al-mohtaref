@@ -7,7 +7,8 @@ public record SheetQuestionDto(
     Guid Id,
     string Text,
     QuestionType Type,
-    QuestionTarget Target,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    QuestionTarget? Target,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] 
     Guid? FieldId,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]     

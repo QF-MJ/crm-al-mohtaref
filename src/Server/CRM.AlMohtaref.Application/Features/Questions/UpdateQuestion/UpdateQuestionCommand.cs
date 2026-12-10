@@ -14,7 +14,7 @@ public record UpdateQuestionCommand(
     Guid SheetId,
     Guid QuestionId,
     QuestionType Type,
-    QuestionTarget Target,
+    QuestionTarget? Target,
     Guid? FieldId,
     List<QuestionOptionCommand>? Options
 ) : IRequest;

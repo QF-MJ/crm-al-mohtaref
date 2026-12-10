@@ -13,7 +13,7 @@ public sealed class QuestionConfigurationConfiguration : IEntityTypeConfiguratio
         builder.HasKey(c => c.Id);
 
         builder.Property(c => c.Type).IsRequired();
-        builder.Property(c => c.Target).IsRequired();
+        builder.Property(c => c.Target);
 
         builder.HasOne(c => c.Field)
             .WithOne(f => f.Configuration)

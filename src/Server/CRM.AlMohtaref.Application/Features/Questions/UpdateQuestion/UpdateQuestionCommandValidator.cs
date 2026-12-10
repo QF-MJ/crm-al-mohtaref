@@ -18,7 +18,26 @@ public class UpdateQuestionCommandValidator : AbstractValidator<UpdateQuestionCo
             .IsInEnum().WithMessage("نوع السؤال غير صالح");
 
         RuleFor(x => x.Target)
-            .IsInEnum().WithMessage("الهدف غير صالح");
+            .IsInEnum().When(x => x.Target.HasValue)
+            .WithMessage("الهدف غير صالح");
+
+        When(x => x.Type == QuestionType.Skip, () =>
+        {
+            RuleFor(x => x.Target)
+                .Null().WithMessage("الهدف غير مسموح به لهذا النوع من الأسئلة");
+
+            RuleFor(x => x.FieldId)
+                .Empty().WithMessage("معرف الحقل غير مسموح به لهذا النوع من الأسئلة");
+
+            RuleFor(x => x.Options)
+                .Empty().WithMessage("هذا النوع من الأسئلة لا يجب أن يحتوي على خيارات");
+        });
+
+        When(x => x.Type != QuestionType.Skip, () =>
+        {
+            RuleFor(x => x.Target)
+                .NotNull().WithMessage("الهدف مطلوب");
+        });
 
         When(x => x.Type == QuestionType.Text, () =>
         {
@@ -30,7 +49,7 @@ public class UpdateQuestionCommandValidator : AbstractValidator<UpdateQuestionCo
                 .Empty().WithMessage("السؤال النصي لا يجب أن يحتوي على خيارات");
         });
 
-        When(x => x.Type != QuestionType.Text, () =>
+        When(x => x.Type != QuestionType.Text && x.Type != QuestionType.Skip, () =>
         {
             RuleFor(x => x.FieldId)
                 .Empty().WithMessage("معرف الحقل غير مسموح به لهذا النوع من الأسئلة");

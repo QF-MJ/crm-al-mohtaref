@@ -3,10 +3,10 @@ using CRM.AlMohtaref.Domain.Entities.Questions;
 
 namespace CRM.AlMohtaref.Api.Contracts.Questions;
 
-public record UpdateQuestionRequest(QuestionType Type, QuestionTarget Target, Guid? FieldId, List<QuestionOptionRequest>? Options)
+public record UpdateQuestionRequest(QuestionType Type, QuestionTarget? Target, Guid? FieldId, List<QuestionOptionRequest>? Options)
 {
-    public UpdateQuestionCommand ToCommand(Guid campaignId, Guid questionId) => new(
-        campaignId,
+    public UpdateQuestionCommand ToCommand(Guid sheetId, Guid questionId) => new(
+        sheetId,
         questionId,
         Type,
         Target,
