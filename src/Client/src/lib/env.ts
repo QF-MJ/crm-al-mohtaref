@@ -1,5 +1,5 @@
 // عنوان الـAPI: يفضّل تمرير الطلبات عبر Vite proxy (/api) لتفادي مشاكل شهادة HTTPS المحلية.
-// يمكن وضع عنوان كامل مثل https://localhost:7271 أو https://localhost:7271/api.
+// يمكن وضع عنوان كامل مثل https://localhost:7077 أو https://localhost:7077/api.
 export const env = {
   apiUrl: import.meta.env.VITE_API_URL ?? '/api',
   // المحاكاة تعمل في وضع التطوير فقط، حتى لا تصل للنسخة النهائية بالغلط
