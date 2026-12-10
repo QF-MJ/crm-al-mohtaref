@@ -415,7 +415,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Property<Guid?>("FieldId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("Target")
+                    b.Property<int?>("Target")
                         .HasColumnType("int");
 
                     b.Property<int>("Type")
