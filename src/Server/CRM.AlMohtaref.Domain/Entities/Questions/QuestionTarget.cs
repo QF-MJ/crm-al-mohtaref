@@ -4,6 +4,6 @@ public enum QuestionTarget
 {
     Student = 1,
     Contact = 2,
-    CampaignLead = 3
+    None = 3
 }
 
