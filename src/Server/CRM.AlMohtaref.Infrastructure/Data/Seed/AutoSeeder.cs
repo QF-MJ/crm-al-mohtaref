@@ -80,7 +80,9 @@ internal sealed class AutoSeeder
 
     private static bool IsSeedable(IEntityType et)
     {
-        return !et.IsOwned()
+        // QuestionMetadataSeeder exclusions
+        return et.ClrType.Name is not ("Field" or "QuestionConfiguration" or "Option" or "OptionSet" or "OptionSetItem" or "OptionTag" or "Question" or "Sheet" or "QuestionSheet")
+               && !et.IsOwned()
                && !et.ClrType.IsAbstract
                && et.BaseType == null
                && !et.HasSharedClrType

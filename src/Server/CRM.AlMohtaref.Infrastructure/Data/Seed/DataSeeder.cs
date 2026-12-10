@@ -23,7 +23,8 @@ public static class DataSeeder
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
             await new AutoSeeder(db, ct).RunAsync();
-            await new QuestionSeeder(db, services.GetRequiredService<IOptionSetHashService>(), ct).RunAsync();
+
+            await new QuestionMetadataSeeder(db, ct).RunAsync();
 
             await tx.CommitAsync(ct);
         });

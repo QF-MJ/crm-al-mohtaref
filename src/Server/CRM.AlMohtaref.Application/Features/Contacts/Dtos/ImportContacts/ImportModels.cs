@@ -1,4 +1,4 @@
-using CRM.AlMohtaref.Application.Common.Fields;
+﻿using CRM.AlMohtaref.Application.Common.Fields;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Questions;
 
@@ -25,7 +25,7 @@ public sealed class ColumnMapping
     // only for Text columns with a field path
     public FieldBinding? Binding { get; }
 
-    public QuestionTarget Target => Question.Target;
+    public QuestionTarget? Target => Question.Target;
 
     // option text -> tags to apply (built once per sheet, only for Options columns)
     public Dictionary<string, List<Guid>> OptionTags { get; }

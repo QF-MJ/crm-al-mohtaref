@@ -6,7 +6,7 @@ namespace CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
 public record QuestionMappingDto(
     string QuestionText,
     QuestionType Type,
-    QuestionTarget Target,
+    QuestionTarget? Target,
     string? FieldName,
     List<OptionMappingDto> Options
 );
