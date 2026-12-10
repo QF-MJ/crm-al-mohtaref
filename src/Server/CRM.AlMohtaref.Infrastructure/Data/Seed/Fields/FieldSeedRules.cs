@@ -1,3 +1,5 @@
+﻿using CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
+
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
 internal sealed record FieldRule(string DisplayName, string QuestionText);
@@ -13,8 +15,7 @@ internal static class FieldSeedRules
         ["Student.FullName"]    = new("اسم الطفل",      "اسم الطفل؟"),
         ["Student.CampaignLeads.Status"] = new("حالة العميل", "lead_status"),
 
-        ["Platform"] = new("المنصة", "platform"),
         // other branch: replace the "Platform" line above with this one
-        // [SpecialFields.Platform] = new("المنصة", "platform"),
+        [SpecialFields.Platform] = new("المنصة", "platform"),
     };
 }
