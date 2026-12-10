@@ -1,4 +1,4 @@
-namespace CRM.AlMohtaref.Application.Common.Fields;
+﻿namespace CRM.AlMohtaref.Application.Common.Fields;
 
 public enum FieldWriteMode
 {
@@ -37,6 +37,12 @@ public sealed class FieldBinding
     // Contact or Student: tells the caller which object to pass to Apply
     public Type EntityType { get; }
 
+    // Validates a raw value WITHOUT writing it: the import uses it at parse time to reject the row with a reason.
+    public bool TryParse(string? raw, out object? value)
+    {
+        value = null;
+        return !string.IsNullOrWhiteSpace(raw) && _parse(raw.Trim(), out value);
+    }
     public string PropertyName { get; }
 
     public bool AppliesTo(object entity)
@@ -51,7 +57,7 @@ public sealed class FieldBinding
             return false;
 
         if (!AppliesTo(entity))
-            throw new ArgumentException($"ط§ظ„ط­ظ‚ظ„ {Path} ظ„ط§ ظٹظ†ط·ط¨ظ‚ ط¹ظ„ظ‰ {entity.GetType().Name}", nameof(entity));
+            throw new ArgumentException($"الحقل '{Path}' لا ينتمي إلى النوع '{entity.GetType().Name}'", nameof(entity));
 
         if (mode == FieldWriteMode.OnlyIfEmpty && !IsEmpty(_get(entity)))
             return false;

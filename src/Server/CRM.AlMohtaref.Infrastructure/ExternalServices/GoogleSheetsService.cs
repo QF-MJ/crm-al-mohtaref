@@ -113,99 +113,9 @@ public class GoogleSheetsService : IGoogleSheetsService
         }
     }
 
-    // One Google request per spreadsheet: all the requested sheets are read together, from StartRow to the last row with data.
-    public async Task<Dictionary<string, Dictionary<string, List<List<string>>>>> GetRowsBatchAsync(
-        Dictionary<string, List<IGoogleSheetsService.SheetReadRequest>> requestsBySpreadsheet,
-        CancellationToken cancellationToken = default)
-    {
-        var result = new Dictionary<string, Dictionary<string, List<List<string>>>>();
-
-        foreach (var (spreadsheetId, requests) in requestsBySpreadsheet)
-        {
-            var sheets = new Dictionary<string, List<List<string>>>();
-            result[spreadsheetId] = sheets;
-
-            if (requests.Count == 0)
-                continue;
-
-            var request = _service.Spreadsheets.Values.BatchGet(spreadsheetId);
-            request.Ranges = requests
-                .Select(r => $"{QuoteSheetName(r.SheetName)}!A{r.StartRow}:ZZ")
-                .ToList();
-
-            try
-            {
-                var response = await request.ExecuteAsync(cancellationToken);
-
-                for (var i = 0; i < requests.Count; i++)
-                {
-                    var values = response.ValueRanges?.ElementAtOrDefault(i)?.Values;
-
-                    sheets[requests[i].SheetName] = values == null
-                        ? new List<List<string>>()
-                        : values.Select(row => row.Select(x => x?.ToString() ?? string.Empty).ToList()).ToList();
-                }
-            }
-            catch (GoogleApiException ex)
-            {
-                throw TranslateGoogleException(ex, spreadsheetId);
-            }
-        }
-
-        return result;
-    }
-
-    // Row count = number of rows in column A (trailing empty rows are not counted by the API).
-    public async Task<Dictionary<string, List<RemoteSheetInfo>>> GetSheetsInfoBatchAsync(IEnumerable<string> spreadsheetIds, CancellationToken ct = default)
-    {
-        var result = new Dictionary<string, List<RemoteSheetInfo>>();
-
-        foreach (var spreadsheetId in spreadsheetIds.Distinct())
-        {
-            try
-            {
-                var metaRequest = _service.Spreadsheets.Get(spreadsheetId);
-                metaRequest.Fields = "sheets.properties.title";
-                var meta = await metaRequest.ExecuteAsync(ct);
-
-                var names = meta.Sheets?
-                    .Select(s => s.Properties?.Title)
-                    .Where(t => !string.IsNullOrWhiteSpace(t))
-                    .Select(t => t!)
-                    .ToList() ?? new List<string>();
-
-                if (names.Count == 0)
-                {
-                    result[spreadsheetId] = new List<RemoteSheetInfo>();
-                    continue;
-                }
-
-                var request = _service.Spreadsheets.Values.BatchGet(spreadsheetId);
-                request.Ranges = names.Select(n => $"{QuoteSheetName(n)}!A:A").ToList();
-                var response = await request.ExecuteAsync(ct);
-
-                var infos = new List<RemoteSheetInfo>();
-                for (var i = 0; i < names.Count; i++)
-                {
-                    var rowCount = response.ValueRanges?.ElementAtOrDefault(i)?.Values?.Count ?? 0;
-                    infos.Add(new RemoteSheetInfo(names[i], rowCount));
-                }
-
-                result[spreadsheetId] = infos;
-            }
-            catch (GoogleApiException)
-            {
-                // unreachable spreadsheet: left out, the handler reports it as a campaign error
-            }
-        }
-
-        return result;
-    }
-
         // All the sheets of a spreadsheet are read with ONE BatchGet: for every sheet the header row and the rows from StartRow.
     // Different spreadsheets cannot share a request (Google limitation), so they are read in parallel.
-    public async Task<Dictionary<string, SpreadsheetData>> GetSheetsDataAsync(
-        Dictionary<string, List<IGoogleSheetsService.SheetReadRequest>> requestsBySpreadsheet,
+    public async Task<Dictionary<string, SpreadsheetData>> GetSheetsDataAsync(Dictionary<string, List<IGoogleSheetsService.SheetReadRequest>> requestsBySpreadsheet,
         CancellationToken ct = default)
     {
         var tasks = requestsBySpreadsheet
@@ -217,9 +127,7 @@ public class GoogleSheetsService : IGoogleSheetsService
         return results.ToDictionary(r => r.Id, r => r.Data);
     }
 
-    private async Task<SpreadsheetData> ReadSpreadsheetAsync(
-        string spreadsheetId,
-        List<IGoogleSheetsService.SheetReadRequest> requests,
+    private async Task<SpreadsheetData> ReadSpreadsheetAsync(string spreadsheetId, List<IGoogleSheetsService.SheetReadRequest> requests,
         CancellationToken ct)
     {
         var request = _service.Spreadsheets.Values.BatchGet(spreadsheetId);
@@ -255,6 +163,7 @@ public class GoogleSheetsService : IGoogleSheetsService
             return new SpreadsheetData(new Dictionary<string, SheetData>(), TranslateGoogleException(ex, spreadsheetId).Message);
         }
     }
+
     public string GetSpreadsheetId(string url)
     {
         return new Uri(url).AbsolutePath

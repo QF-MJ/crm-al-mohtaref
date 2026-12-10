@@ -76,6 +76,9 @@ public sealed record ParsedRow(
     IReadOnlyList<FieldValue> Fields
 )
 {
+    // Reasons found while parsing (invalid value, unknown option...). A row with errors is rejected with all of them.
+    public IReadOnlyList<string> Errors { get; init; } = Array.Empty<string>();
+
     public bool HasStudentData =>
         StudentName != null
         || StudentTagIds.Count > 0

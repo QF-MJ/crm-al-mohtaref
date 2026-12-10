@@ -6,10 +6,14 @@ using CRM.AlMohtaref.Domain.Entities.Questions;
 namespace CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
 
 // One row -> ParsedRow. No reflection here: field columns only carry a ready FieldBinding.
+// Nothing is dropped silently: an invalid value or an unknown option becomes a row error
+// (ParsedRow.Errors) and the row is rejected with it.
 public sealed class SheetRowParser : ISheetRowParser
 {
     private static readonly IReadOnlyList<FieldValue> NoFields = Array.Empty<FieldValue>();
-    private static readonly char[] Separators = { ',', '،', ';', '؛' };
+
+    // ',' Arabic comma ';' Arabic semicolon
+    private static readonly char[] Separators = { ',', '\u060C', ';', '\u061B' };
 
     public ParsedRow Parse(SheetMap map, IReadOnlyList<string> cells, int rowNumber)
     {
@@ -17,6 +21,7 @@ public sealed class SheetRowParser : ISheetRowParser
         var contactTags = new HashSet<Guid>();
         var studentTags = new HashSet<Guid>();
         List<FieldValue>? fields = null;
+        var errors = new List<string>();
 
         foreach (var column in map.Columns)
         {
@@ -27,24 +32,41 @@ public sealed class SheetRowParser : ISheetRowParser
             switch (column.Kind)
             {
                 case ColumnKind.Phone:
-                    rawPhone = cell.Trim();
-                    phone = ImportNormalizer.NormalizePhone(cell);
+                    if (rawPhone == null)
+                    {
+                        rawPhone = cell.Trim();
+                        phone = ImportNormalizer.NormalizePhone(cell);
+                    }
                     break;
 
                 case ColumnKind.ContactName:
-                    contactName = ImportNormalizer.CleanText(cell);
+                    contactName ??= ImportNormalizer.CleanText(cell);
                     break;
 
                 case ColumnKind.StudentName:
-                    studentName = ImportNormalizer.CleanText(cell);
+                    studentName ??= ImportNormalizer.CleanText(cell);
                     break;
 
                 case ColumnKind.Field:
-                    (fields ??= new List<FieldValue>()).Add(new FieldValue(column.Binding!, ImportNormalizer.CleanText(cell)));
+                    var value = ImportNormalizer.CleanText(cell);
+                    if (column.Binding!.TryParse(value, out _))
+                        (fields ??= new List<FieldValue>()).Add(new FieldValue(column.Binding, value));
+                    else
+                        errors.Add($"القيمة «{value}» غير صالحة لسؤال «{column.Question.QuestionText}»");
                     break;
 
                 case ColumnKind.Options:
-                    CollectTags(column, cell, column.Target == QuestionTarget.Contact ? contactTags : studentTags);
+                    var target = column.Target switch
+                    {
+                        QuestionTarget.Contact => contactTags,
+                        QuestionTarget.Student => studentTags,
+                        _ => null
+                    };
+
+                    if (target == null)
+                        errors.Add($"سؤال «{column.Question.QuestionText}» بدون مستهدف");
+                    else
+                        CollectTags(column, cell, target, errors);
                     break;
             }
         }
@@ -56,10 +78,13 @@ public sealed class SheetRowParser : ISheetRowParser
             platform = text.Length == 0 ? null : text;
         }
 
-        return new ParsedRow(rowNumber, rawPhone, phone, contactName, studentName, contactTags, studentTags, platform, fields ?? NoFields);
+        return new ParsedRow(rowNumber, rawPhone, phone, contactName, studentName, contactTags, studentTags, platform, fields ?? NoFields)
+        {
+            Errors = errors
+        };
     }
 
-    private static void CollectTags(ColumnMapping column, string cell, HashSet<Guid> target)
+    private static void CollectTags(ColumnMapping column, string cell, HashSet<Guid> target, List<string> errors)
     {
         var text = ImportNormalizer.CleanText(cell);
 
@@ -70,12 +95,65 @@ public sealed class SheetRowParser : ISheetRowParser
         }
 
         if (column.Question.Type != QuestionType.MultipleChoice)
-            return;
-
-        foreach (var part in text.Split(Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (column.OptionTags.TryGetValue(ImportNormalizer.CleanText(part), out var partTags))
-                target.UnionWith(partTags);
+            errors.Add($"الإجابة «{text}» ليست من خيارات سؤال «{column.Question.QuestionText}»");
+            return;
         }
+
+        // An option text may itself contain a separator, so a plain Split would break it:
+        // take the LONGEST run of adjacent segments that is a known option.
+        var segments = Segments(text);
+        var unknown = new List<string>();
+        var i = 0;
+
+        while (i < segments.Count)
+        {
+            var next = -1;
+
+            for (var j = segments.Count - 1; j >= i; j--)
+            {
+                var candidate = ImportNormalizer.CleanText(text[segments[i].Start..segments[j].End]);
+
+                if (candidate.Length > 0 && column.OptionTags.TryGetValue(candidate, out var partTags))
+                {
+                    target.UnionWith(partTags);
+                    next = j + 1;
+                    break;
+                }
+            }
+
+            if (next < 0)
+            {
+                var part = ImportNormalizer.CleanText(text[segments[i].Start..segments[i].End]);
+                if (part.Length > 0)
+                    unknown.Add(part);
+
+                next = i + 1;
+            }
+
+            i = next;
+        }
+
+        if (unknown.Count > 0)
+            errors.Add($"الإجابات «{string.Join("، ", unknown)}» ليست من خيارات سؤال «{column.Question.QuestionText}»");
+    }
+
+    private static List<(int Start, int End)> Segments(string text)
+    {
+        var result = new List<(int Start, int End)>();
+        var start = 0;
+
+        for (var k = 0; k <= text.Length; k++)
+        {
+            if (k < text.Length && Array.IndexOf(Separators, text[k]) < 0)
+                continue;
+
+            if (k > start)
+                result.Add((start, k));
+
+            start = k + 1;
+        }
+
+        return result;
     }
 }

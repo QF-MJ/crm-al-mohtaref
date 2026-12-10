@@ -1,4 +1,5 @@
-﻿using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
+﻿using CRM.AlMohtaref.Application.Common.Fields;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
 using CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
 using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
@@ -10,18 +11,16 @@ namespace CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
 
 // DB 1: mappings of all sheets | Google: 1 request per spreadsheet | DB 2: existing contacts |
 // DB 3: existing leads | DB 4: one SaveChanges. Everything in between is in memory.
+//
+// A sheet stops (nothing imported, LastImportedRow unchanged) when its configuration cannot work:
+// unmapped column, no phone column, no platform when the campaign has several platforms...
+// A row is never skipped silently: it is rejected with every reason found.
 public sealed class ContactsImportService(ISheetRepository sheetRepository, ICampaignRepository campaignRepository,
     IGoogleSheetsService googleSheets, ISheetMappingService mappingService,
     ISheetRowParser rowParser, IContactResolver contactResolver, ICurrentUserService currentUser,
     IUnitOfWork unitOfWork) : IContactsImportService
 {
     private const int FirstDataRow = 2; // row 1 = headers
-
-    private static readonly Dictionary<string, string> PlatformAliases = new()
-    {
-        [ImportNormalizer.NormalizeName("fb")] = ImportNormalizer.NormalizeName("facebook"),
-        [ImportNormalizer.NormalizeName("ig")] = ImportNormalizer.NormalizeName("instagram")
-    };
 
     public async Task<List<SheetImportSummaryDto>> ImportAsync(IReadOnlyCollection<Campaign> campaigns, ContactMatchMode matchMode, CancellationToken ct)
     {
@@ -86,7 +85,7 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
             return Fail(job, spreadsheet.Error);
 
         if (!spreadsheet.Sheets.TryGetValue(job.Sheet.Name, out var sheetData))
-            return Fail(job, "الورقة غير موجودة في ملف جدول البيانات");
+            return Fail(job, $"الورقة «{job.Sheet.Name}» غير موجودة في ملف جدول البيانات");
 
         if (sheetData.Rows.Count == 0)
             return null;
@@ -104,7 +103,15 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
         }
 
         if (!job.Map.HasPhone)
-            return Fail(job, "لا يوجد عمود مطابق لحقل رقم الهاتف في هذه الورقة");
+            return Fail(job, "لا يوجد عمود مرتبط بحقل رقم الهاتف في هذه الورقة");
+
+        var platformCount = job.Campaign.PlatformCampaigns.Count;
+
+        if (platformCount == 0)
+            return Fail(job, "الحملة غير مرتبطة بأي منصة، اربطها بمنصة واحدة على الأقل قبل الاستيراد");
+
+        if (platformCount > 1 && job.Map.PlatformColumnIndex < 0)
+            return Fail(job, "الحملة مرتبطة بأكثر من منصة ولا يوجد في الورقة عمود مرتبط بحقل المنصة، لذلك لا يمكن تحديد منصة كل صف. اربط سؤال المنصة بحقل «المنصة»");
 
         job.RowsRead = sheetData.Rows.Count;
 
@@ -132,33 +139,36 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
 
             foreach (var row in job.Rows)
             {
+                var reasons = new List<string>(row.Errors);
+
                 if (row.Phone == null)
                 {
-                    job.Reject(row, "رقم الهاتف غير صالح أو مفقود");
-                    continue;
+                    reasons.Add(row.RawPhone == null
+                        ? "رقم الهاتف مفقود"
+                        : $"رقم الهاتف «{row.RawPhone}» غير صالح");
                 }
 
-                var platform = platforms.Find(row.PlatformText);
+                var platform = platforms.Find(row.PlatformText, out var platformError);
                 if (platform == null)
-                {
-                    job.Reject(row, "تعذر تحديد المنصة لهذا الصف");
-                    continue;
-                }
+                    reasons.Add(platformError!);
 
                 if (!row.HasStudentData)
+                    reasons.Add("لا توجد أي بيانات للطفل في هذا الصف (الاسم أو الإجابات الخاصة به)");
+
+                if (reasons.Count > 0)
                 {
-                    job.Reject(row, "لا توجد بيانات للطفل في هذا الصف");
+                    job.Reject(row, string.Join(" | ", reasons));
                     continue;
                 }
 
                 var (_, student) = contactResolver.Resolve(row, userId);
                 if (student == null)
                 {
-                    job.Reject(row, "تعذر تحديد الطفل (يوجد أكثر من طفل لولي الأمر ولا يوجد اسم في الصف)");
+                    job.Reject(row, "تعذر تحديد الطفل: لولي الأمر أكثر من طفل ولا يوجد اسم الطفل في الصف");
                     continue;
                 }
 
-                pending.Add(new PendingLead(job, row, student, platform));
+                pending.Add(new PendingLead(job, row, student, platform!));
             }
         }
 
@@ -190,13 +200,32 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
 
             if (duplicate)
             {
-                p.Job.Reject(p.Row, "الطفل مسجل مسبقًا في هذه الحملة");
+                var name = p.Row.StudentName ?? p.Student.FullName;
+                p.Job.Reject(p.Row, string.IsNullOrWhiteSpace(name)
+                    ? "الطفل مسجل مسبقاً في هذه الحملة"
+                    : $"الطفل «{name}» مسجل مسبقاً في هذه الحملة");
                 continue;
             }
 
             p.Student.AddLead(campaignId, p.Platform.Id, LeadStatus.New);
+            ApplyLeadFields(p, campaignId);
             p.Job.Imported++;
         }
+    }
+
+    // fields of the lead itself ("Student.CampaignLeads.Status"...): already validated at parse time,
+    // written on the lead that was just created (overwrite: the lead only holds its defaults).
+    private static void ApplyLeadFields(PendingLead p, Guid campaignId)
+    {
+        var leadFields = p.Row.Fields.Where(f => f.Binding.EntityType == typeof(CampaignLead)).ToList();
+        if (leadFields.Count == 0)
+            return;
+
+        var lead = p.Student.CampaignLeads.LastOrDefault(l => l.CampaignId == campaignId)
+            ?? throw new InvalidOperationException("Import: the lead just added to the student was not found.");
+
+        foreach (var field in leadFields)
+            field.Binding.Apply(lead, field.Value, FieldWriteMode.Overwrite);
     }
 
     private static SheetImportSummaryDto Fail(SheetJob job, string message)
@@ -206,13 +235,7 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
 
     private static bool IsBlank(IReadOnlyList<string> cells)
     {
-        foreach (var cell in cells)
-        {
-            if (!string.IsNullOrWhiteSpace(cell))
-                return false;
-        }
-
-        return true;
+        return cells.All(string.IsNullOrWhiteSpace);
     }
 
     private sealed class SheetJob(Campaign campaign, Sheet sheet)
@@ -244,32 +267,60 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
     // platform text of a row ("fb", "Instagram"...) -> the PlatformCampaign of the campaign
     private sealed class PlatformLookup
     {
+        // every name of a group matches a platform whose name is in the same group (whatever its language)
+        private static readonly HashSet<string>[] AliasGroups = new[]
+        {
+            new[] { "facebook", "fb", "meta", "فيسبوك", "فيس بوك", "فيس" },
+            new[] { "instagram", "ig", "insta", "انستغرام", "انستقرام", "انستجرام", "انستا" },
+            new[] { "tiktok", "tik tok", "تيك توك", "تيكتوك" },
+            new[] { "whatsapp", "واتساب", "واتس اب", "واتس" },
+            new[] { "google", "غوغل", "جوجل" }
+        }
+        .Select(g => g.Select(ImportNormalizer.NormalizeName).ToHashSet())
+        .ToArray();
+
         private readonly Dictionary<string, PlatformCampaign> _byName = new();
         private readonly PlatformCampaign? _only;
+        private readonly string _names;
 
         public PlatformLookup(Campaign campaign)
         {
+            // exact names first, aliases after: an alias never hides a real platform name
             foreach (var pc in campaign.PlatformCampaigns)
                 _byName.TryAdd(ImportNormalizer.NormalizeName(pc.Platform.Name), pc);
 
-            _only = campaign.PlatformCampaigns.Count == 1 ? campaign.PlatformCampaigns.First() : null;
-        }
-
-        public PlatformCampaign? Find(string? text)
-        {
-            if (!string.IsNullOrWhiteSpace(text))
+            foreach (var pc in campaign.PlatformCampaigns)
             {
-                var key = ImportNormalizer.NormalizeName(text);
+                var key = ImportNormalizer.NormalizeName(pc.Platform.Name);
 
-                if (_byName.TryGetValue(key, out var found))
-                    return found;
-
-                if (PlatformAliases.TryGetValue(key, out var alias) && _byName.TryGetValue(alias, out found))
-                    return found;
+                foreach (var group in AliasGroups.Where(g => g.Contains(key)))
+                    foreach (var alias in group)
+                        _byName.TryAdd(alias, pc);
             }
 
-            // a single platform: no ambiguity
-            return _only;
+            _only = campaign.PlatformCampaigns.Count == 1 ? campaign.PlatformCampaigns.First() : null;
+            _names = string.Join("، ", campaign.PlatformCampaigns.Select(pc => pc.Platform.Name));
+        }
+
+        public PlatformCampaign? Find(string? text, out string? error)
+        {
+            error = null;
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                // no platform column, or an empty cell: only a single-platform campaign can decide
+                if (_only != null)
+                    return _only;
+
+                error = "خانة المنصة فارغة والحملة مرتبطة بأكثر من منصة";
+                return null;
+            }
+
+            if (_byName.TryGetValue(ImportNormalizer.NormalizeName(text), out var found))
+                return found;
+
+            error = $"المنصة «{text}» غير مرتبطة بهذه الحملة (المنصات المرتبطة: {_names})";
+            return null;
         }
     }
 }

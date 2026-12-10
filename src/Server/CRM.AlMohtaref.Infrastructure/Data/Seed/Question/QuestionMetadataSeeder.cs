@@ -1,10 +1,15 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Questions;
+using CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
 using Microsoft.EntityFrameworkCore;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
 // Seeds only the reusable Field definitions and their QuestionConfiguration records.
 // It is additive: existing records are preserved and only missing records are inserted.
+//
+// Field <-> QuestionConfiguration is one-to-one (unique FieldId): a field gets ONE configuration.
+// The import never reads the target of a Text question (the field path decides the entity),
+// so moving a field to another target later changes nothing in the import.
 internal sealed class QuestionMetadataSeeder
 {
     private sealed record FieldDefinition(string Name, string DisplayName);
@@ -15,7 +20,7 @@ internal sealed class QuestionMetadataSeeder
         new("Contact.PhoneNumber", "رقم الهاتف"),
         new("Student.FullName", "اسم الطفل"),
         new("Student.CampaignLeads.Status", "حالة العميل"),
-        new("Platform", "المنصة")
+        new(SpecialFields.Platform, "المنصة")
     };
 
     private readonly AppDbContext _db;
@@ -66,19 +71,25 @@ internal sealed class QuestionMetadataSeeder
     private async Task SeedQuestionConfigurationsAsync(Dictionary<string, Field> fields)
     {
         var existing = await _db.Set<QuestionConfiguration>().ToListAsync(_ct);
+
         var keys = existing
             .Select(x => (x.Type, x.Target, x.FieldId))
             .ToHashSet();
 
-        var wanted = new HashSet<(QuestionType Type, QuestionTarget? Target, Guid? FieldId)>();
+        var usedFieldIds = existing
+            .Where(x => x.FieldId != null)
+            .Select(x => x.FieldId!.Value)
+            .ToHashSet();
 
-        // Text answers are mapped to their actual destination fields.
-        wanted.Add((QuestionType.Text, QuestionTarget.Contact, fields["Contact.FullName"].Id));
-        wanted.Add((QuestionType.Text, QuestionTarget.Contact, fields["Contact.PhoneNumber"].Id));
-        wanted.Add((QuestionType.Text, QuestionTarget.Student, fields["Student.FullName"].Id));
-        wanted.Add((QuestionType.Text, QuestionTarget.Student, fields["Student.CampaignLeads.Status"].Id));
-        wanted.Add((QuestionType.Text, QuestionTarget.Contact, fields["Student.CampaignLeads.Status"].Id));
-        wanted.Add((QuestionType.Text, QuestionTarget.None, fields["Platform"].Id));
+        var wanted = new List<(QuestionType Type, QuestionTarget? Target, Guid? FieldId)>
+        {
+            // Text answers: one configuration per field
+            (QuestionType.Text, QuestionTarget.Contact, fields["Contact.FullName"].Id),
+            (QuestionType.Text, QuestionTarget.Contact, fields["Contact.PhoneNumber"].Id),
+            (QuestionType.Text, QuestionTarget.Student, fields["Student.FullName"].Id),
+            (QuestionType.Text, QuestionTarget.Student, fields["Student.CampaignLeads.Status"].Id),
+            (QuestionType.Text, QuestionTarget.None, fields[SpecialFields.Platform].Id)
+        };
 
         // Choice-like configurations are target-specific.
         foreach (var target in new[] { QuestionTarget.Student, QuestionTarget.Contact })
@@ -96,6 +107,12 @@ internal sealed class QuestionMetadataSeeder
         {
             if (!keys.Add(key))
                 continue;
+
+            if (key.FieldId is Guid fieldId && !usedFieldIds.Add(fieldId))
+            {
+                Console.WriteLine("[seed-question-metadata] skipped: field " + fieldId + " already has a configuration (one-to-one)");
+                continue;
+            }
 
             _db.Set<QuestionConfiguration>().Add(
                 new QuestionConfiguration(key.Type, key.Target, key.FieldId));
