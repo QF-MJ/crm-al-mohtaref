@@ -12,7 +12,7 @@ public class GetContactQueryHandlerTests
     private const string Admin = "الإدارة";
     private const string Sales = "المبيعات";
     private const string CustomerService = "خدمة العملاء";
-    private const string Academic = "التوجيه الاكاديمي";
+    private const string Academic = "التوجيه الأكاديمي";
 
     private readonly Mock<IContactRepository> _contactRepo = new();
     private readonly Mock<ICurrentUserService> _currentUser = new();

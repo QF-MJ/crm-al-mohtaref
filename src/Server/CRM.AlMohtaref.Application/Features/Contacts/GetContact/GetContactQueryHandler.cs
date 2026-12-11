@@ -42,12 +42,12 @@ public sealed class GetContactQueryHandler(IContactRepository contactRepository,
                 UnifiedProfileSection.ContactNotes =>
                     currentUser.HasDepartment("المبيعات") ||
                     currentUser.HasDepartment("خدمة العملاء") ||
-                    currentUser.HasDepartment("التوجيه الاكاديمي"),
+                    currentUser.HasDepartment("التوجيه الأكاديمي"),
 
                 UnifiedProfileSection.ContactTags or
                 UnifiedProfileSection.StudentTags =>
                     currentUser.HasDepartment("المبيعات") ||
-                    currentUser.HasDepartment("التوجيه الاكاديمي"),
+                    currentUser.HasDepartment("التوجيه الأكاديمي"),
 
                 UnifiedProfileSection.StudentCampaignLeads or
                 UnifiedProfileSection.StudentPayments =>
@@ -56,7 +56,7 @@ public sealed class GetContactQueryHandler(IContactRepository contactRepository,
                 UnifiedProfileSection.StudentEnrollments =>
                     currentUser.HasDepartment("المبيعات") ||
                     currentUser.HasDepartment("خدمة العملاء") ||
-                    currentUser.HasDepartment("التوجيه الاكاديمي"),
+                    currentUser.HasDepartment("التوجيه الأكاديمي"),
 
                 _ => false
             };
