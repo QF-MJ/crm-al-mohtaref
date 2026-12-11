@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ListChecks, Plus, Search } from 'lucide-react'
@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
-import { LoadMoreSentinel } from '@/components/common/LoadMoreSentinel'
+import { Pagination } from '@/components/common/Pagination'
 import { paths } from '@/app/router/paths'
 import { usePersistedSearchParams, toSearchParams } from '@/hooks/usePersistedSearchParams'
 import { useAccess } from '@/permissions/useAccess'
@@ -17,11 +17,10 @@ import type { Access } from '@/permissions/access'
 import { useAuthStore } from '@/stores/auth.store'
 import { useLookups, useManagedUsers, type LookupItem } from '@/features/lookups'
 import { cn } from '@/lib/utils'
-import { useInfiniteTasks } from '../api/tasks.queries'
+import { useTasks } from '../api/tasks.queries'
 import { TaskBoard } from '../components/TaskBoard'
 import { viewableTaskTypes } from '../lib/taskTypes'
 import { dayEnd, dayStart } from '../lib/dates'
-import { mergeGroups, mergeTasks } from '../lib/mergePages'
 import type { TaskFilters, TaskTypeValue } from '../types'
 
 type ViewMode = 'board' | 'grouped'
@@ -48,6 +47,12 @@ function departmentsFor(access: Access, departments: LookupItem[] | undefined | 
 
 const sameId = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
+/** رقم الصفحة من الرابط (?page=3)؛ أي قيمة غير صالحة = الصفحة الأولى */
+function pageFromParams(params: URLSearchParams) {
+  const page = Number(params.get('page'))
+  return Number.isInteger(page) && page > 1 ? page : 1
+}
+
 function draftFromParams(params: URLSearchParams, access: Access): DraftFilters {
   const allowedTypes: string[] = viewableTaskTypes(access)
   const type = params.get('type') ?? ''
@@ -70,6 +75,7 @@ export function TasksPage() {
   const [params, setParams] = usePersistedSearchParams(`tasks:${userId}`)
 
   const view: ViewMode = params.get('view') === 'grouped' ? 'grouped' : 'board'
+  const pageNumber = pageFromParams(params)
   const applied = useMemo(() => draftFromParams(params, access), [params, access])
 
   // المسودة تتبع الرابط: عند الرجوع للصفحة أو مسح الفلاتر تُعبّأ الحقول من الرابط من جديد
@@ -108,8 +114,9 @@ export function TasksPage() {
   const appliedDepartmentId = access.isManager ? resolveDepartment(applied.departmentId) : ''
   const appliedAssignee = access.isManager ? resolveAssignee(applied.assignee) : 'mine'
 
-  const filters = useMemo<Omit<TaskFilters, 'pageNumber'>>(
+  const filters = useMemo<TaskFilters>(
     () => ({
+      pageNumber,
       title: applied.title.trim() || undefined,
       type: (applied.type || undefined) as TaskTypeValue | undefined,
       // الفترة اختيارية: الحقل الفارغ لا يُرسل
@@ -121,7 +128,7 @@ export function TasksPage() {
       // طلب واحد فقط لكل عرض: اللوحة من القائمة المسطحة، والعرض المجمّع من groupBySubTask
       groupBySubTask: view === 'grouped',
     }),
-    [applied, appliedAssignee, appliedDepartmentId, userId, view],
+    [applied, appliedAssignee, appliedDepartmentId, userId, view, pageNumber],
   )
 
   // ننتظر القوائم اللازمة للتحقق من الفلاتر حتى لا نرسل طلباً سيُرفض أو يُعاد:
@@ -130,7 +137,7 @@ export function TasksPage() {
   const waitingForLookups =
     access.isManager &&
     ((!access.isAdmin && lookupsQuery.isLoading) || (pickedUser && managedUsersQuery.isLoading))
-  const tasksQuery = useInfiniteTasks(filters, Boolean(userId) && !waitingForLookups)
+  const tasksQuery = useTasks(filters, Boolean(userId) && !waitingForLookups)
 
   const assigneeOptions: SelectOption[] = useMemo(() => {
     const others = (managedUsersQuery.data ?? []).filter(
@@ -162,7 +169,8 @@ export function TasksPage() {
 
   const rangeInvalid = Boolean(draft.from && draft.to && draft.from > draft.to)
 
-  const save = (next: DraftFilters, nextView: ViewMode) =>
+  // أي تغيير في الفلاتر أو التبويب يرجع للصفحة الأولى (لا نرسل page)
+  const save = (next: DraftFilters, nextView: ViewMode, page = 1) =>
     setParams(
       toSearchParams({
         title: next.title.trim(),
@@ -173,6 +181,7 @@ export function TasksPage() {
         created: next.createdByMe,
         department: next.departmentId,
         view: nextView === 'grouped' ? 'grouped' : undefined,
+        page: page > 1 ? page : undefined,
       }),
     )
 
@@ -187,13 +196,25 @@ export function TasksPage() {
 
   const changeView = (next: ViewMode) => save(applied, next)
 
+  // التنقل بين الصفحات بضغطة صريحة فقط (لا تحميل تلقائي عند التمرير)،
+  // ثم نرجع لأعلى القائمة حتى يبدأ المستخدم من أول الصفحة الجديدة
+  const resultsRef = useRef<HTMLElement>(null)
+  const goToPage = (page: number) => {
+    save(applied, view, Math.max(1, page))
+    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const hasFilters = Boolean(
     filters.title || filters.type || filters.startTime || filters.endTime || applied.createdByMe,
   )
-  // الدمج يُحسب فقط عند وصول صفحة جديدة، وليس مع كل render
-  const pages = tasksQuery.data?.pages
-  const tasks = useMemo(() => (view === 'grouped' ? [] : mergeTasks(pages)), [pages, view])
-  const groups = useMemo(() => (view === 'grouped' ? mergeGroups(pages) : []), [pages, view])
+  // صفحة واحدة فقط معروضة: العرض المجمّع قد يُظهر نفس المهمة الأم في صفحتين
+  // (الباك يقسّم المهام الفرعية على الصفحات)، وكل صفحة تعرض مهامها الفرعية فقط
+  const data = tasksQuery.data
+  const tasks = useMemo(() => (view === 'grouped' ? [] : (data?.tasks ?? [])), [data, view])
+  const groups = useMemo(
+    () => (view === 'grouped' ? Object.entries(data?.groupTasks ?? {}) : []),
+    [data, view],
+  )
   const isEmpty = view === 'grouped' ? groups.length === 0 : tasks.length === 0
   // الباك يتحقق من الملكية لكل مهمة؛ الموظف غير المدير يُرفض دائماً (UpdateTaskCommand)
   const canChangeStatus = access.can('tasks.update')
@@ -316,7 +337,10 @@ export function TasksPage() {
         </div>
       </form>
 
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section
+        ref={resultsRef}
+        className="scroll-mt-4 rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
           <div>
             <h2 className="font-semibold text-slate-900">{t(`tasks.${view}Title`)}</h2>
@@ -349,19 +373,35 @@ export function TasksPage() {
             icon={ListChecks}
             title={hasFilters ? t('tasks.emptyFiltered') : t('tasks.empty')}
             description={hasFilters ? t('tasks.emptyFilteredHint') : t('tasks.emptyHint')}
+            action={
+              // صفحة فارغة بعد الأولى (مثلاً رابط قديم أو تغيّرت المهام): نسمح بالرجوع
+              pageNumber > 1 ? (
+                <Button type="button" size="sm" onClick={() => goToPage(pageNumber - 1)}>
+                  {t('pagination.previous')}
+                </Button>
+              ) : null
+            }
           />
         ) : (
           <>
-            <TaskBoard
-              tasks={tasks}
-              groups={groups}
-              canChangeStatus={canChangeStatus}
-              showAssignee={viewingOther}
-            />
-            <LoadMoreSentinel
-              hasNextPage={Boolean(tasksQuery.hasNextPage)}
-              isFetchingNextPage={tasksQuery.isFetchingNextPage}
-              onLoadMore={() => void tasksQuery.fetchNextPage()}
+            {/* الصفحة السابقة تبقى ظاهرة (باهتة) حتى تصل الصفحة المطلوبة */}
+            <div
+              aria-busy={tasksQuery.isPlaceholderData}
+              className={cn('transition-opacity', tasksQuery.isPlaceholderData && 'opacity-60')}
+            >
+              <TaskBoard
+                tasks={tasks}
+                groups={groups}
+                canChangeStatus={canChangeStatus}
+                showAssignee={viewingOther}
+              />
+            </div>
+            <Pagination
+              pageNumber={pageNumber}
+              hasNextPage={Boolean(data?.page?.hasNextPage)}
+              isFetching={tasksQuery.isFetching}
+              onPrevious={() => goToPage(pageNumber - 1)}
+              onNext={() => goToPage(pageNumber + 1)}
             />
           </>
         )}

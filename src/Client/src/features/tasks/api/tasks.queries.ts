@@ -1,10 +1,4 @@
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type InfiniteData,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createTask,
   deleteTask,
@@ -27,26 +21,16 @@ import type {
 
 export const tasksKey = ['tasks'] as const
 
+/**
+ * صفحة واحدة من GET /tasks (20 عنصراً). التنقل بأزرار السابق/التالي فقط، لأن الباك
+ * لا يرسل العدد الكلي. keepPreviousData: تبقى الصفحة الحالية ظاهرة حتى تصل التالية
+ * بدل ظهور هيكل التحميل مع كل ضغطة.
+ */
 export function useTasks(filters: TaskFilters, enabled = true) {
   return useQuery({
     queryKey: [...tasksKey, 'list', filters],
     queryFn: ({ signal }) => getTasks(filters, signal),
-    enabled,
-  })
-}
-
-/**
- * تمرير لا نهائي (مثل Jira): نفس GET /tasks لكن الصفحات تُجلب عند الحاجة فقط.
- * - الصفحة التالية تُطلب فقط إذا أرسل الباك hasNextPage = true.
- * - الصفحات المجلوبة تبقى في الكاش (staleTime) فلا يُعاد طلبها عند الرجوع للعرض نفسه.
- */
-export function useInfiniteTasks(filters: Omit<TaskFilters, 'pageNumber'>, enabled = true) {
-  return useInfiniteQuery({
-    queryKey: [...tasksKey, 'infinite', filters],
-    queryFn: ({ pageParam, signal }) => getTasks({ ...filters, pageNumber: pageParam }, signal),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage, _pages, lastPageParam) =>
-      lastPage.page?.hasNextPage ? lastPageParam + 1 : undefined,
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
     enabled,
   })
@@ -131,16 +115,12 @@ export function useChangeTaskStatus() {
       })
     },
     onSuccess: (_, { id, status }) => {
-      // أداء: نعدّل الحالة داخل الصفحات المحمّلة مباشرة بدل إعادة طلب كل الصفحات
+      // أداء: نعدّل الحالة داخل الصفحات المحفوظة مباشرة بدل إعادة طلبها
       const statusName = TASK_STATUSES.find((entry) => entry.value === status)?.backendName
       if (!statusName) return
-      queryClient.setQueriesData<InfiniteData<TasksPage>>(
-        { queryKey: [...tasksKey, 'infinite'] },
-        (data) =>
-          data && {
-            ...data,
-            pages: data.pages.map((page) => patchStatus(page, id, statusName)),
-          },
+      queryClient.setQueriesData<TasksPage>(
+        { queryKey: [...tasksKey, 'list'] },
+        (page) => page && patchStatus(page, id, statusName),
       )
     },
     onSettled: (_, __, { id }) => {
