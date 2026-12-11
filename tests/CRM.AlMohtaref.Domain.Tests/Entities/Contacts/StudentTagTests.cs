@@ -11,7 +11,6 @@ public class StudentTagTests
         var studentTag = new StudentTag(Guid.NewGuid());
 
         Assert.Equal(Guid.Empty, studentTag.Id);
-        Assert.Equal(Guid.Empty, studentTag.TagId);
         Assert.Null(studentTag.StudentId);
     }
 

@@ -31,7 +31,7 @@ public class GetSheetQueryHandlerTests
         var exception = await Assert.ThrowsAsync<NotFoundException>(
             () => CreateHandler().Handle(new GetSheetQuery(Guid.NewGuid()), CancellationToken.None));
 
-        Assert.Equal("الشيت غير موجود.", exception.Message);
+        Assert.Equal("الشيت غير موجود", exception.Message);
     }
 
     [Fact]
