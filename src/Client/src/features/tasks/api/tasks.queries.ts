@@ -7,9 +7,10 @@ import {
   getTasks,
   updateLeadStatus,
   updateTask,
+  updateTaskStatus,
 } from './tasks.api'
 import type { LeadStatusValue } from '../leadStatuses'
-import { statusFromName, TASK_STATUSES } from '../taskEnums'
+import { TASK_STATUSES } from '../taskEnums'
 import type {
   TaskCreateInput,
   TaskFilters,
@@ -91,29 +92,15 @@ export function useDeleteTask() {
 }
 
 /**
- * تغيير الحالة فقط (من القائمة أو اللوحة).
- * الباك لا يملك endpoint للحالة بعد، و PUT يستبدل كل الحقول،
- * لذلك نجلب التفاصيل أولاً ونعيد إرسالها كما هي مع الحالة الجديدة.
+ * تغيير الحالة فقط (من اللوحة أو ترويسة المجموعة أو صفحة التفاصيل) عبر
+ * PATCH /tasks/{id}/status. طلب واحد بدل (جلب التفاصيل + PUT لكل الحقول) كما كان سابقاً.
+ * المستدعي لا يرسل إلا إذا تغيّرت الحالة فعلاً.
  */
 export function useChangeTaskStatus() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, status }: { id: TaskId; status: TaskStatusValue }) => {
-      const task = await queryClient.fetchQuery({
-        queryKey: [...tasksKey, 'detail', id],
-        queryFn: ({ signal }) => getTask(id, signal),
-        staleTime: 0,
-      })
-      if (statusFromName(task.statusName) === status) return
-      await updateTask(id, {
-        title: task.title,
-        description: task.description,
-        status,
-        startTime: task.startTime,
-        endTime: task.endTime,
-        assignedToUserId: task.assignedToUser?.id ?? task.createdByUser.id,
-      })
-    },
+    mutationFn: ({ id, status }: { id: TaskId; status: TaskStatusValue }) =>
+      updateTaskStatus(id, status),
     onSuccess: (_, { id, status }) => {
       // أداء: نعدّل الحالة داخل الصفحات المحفوظة مباشرة بدل إعادة طلبها
       const statusName = TASK_STATUSES.find((entry) => entry.value === status)?.backendName
