@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   Info,
   LockKeyhole,
+  Pencil,
   StickyNote,
 } from 'lucide-react'
 import { describeApiError, toApiError } from '@/api/errors'
@@ -27,6 +28,7 @@ import type {
 } from '../types'
 import { useContactProfile } from '../api/contacts.profile.queries'
 import { useCreateNote } from '../api/contacts.queries'
+import { useAccess } from '@/permissions/useAccess'
 import { NoteForm } from '../components/NoteForm'
 import type { NoteFormValues } from '../schemas/note.schema'
 
@@ -127,6 +129,8 @@ export function CustomerProfilePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { studentId } = useParams<{ studentId: string }>()
+  const access = useAccess()
+  const canEdit = access.can('contacts.edit')
   const [searchParams, setSearchParams] = useSearchParams()
   const profileQuery = useContactProfile(studentId)
   const profile = useMemo(
@@ -179,7 +183,20 @@ export function CustomerProfilePage() {
       }
       title={t('contacts.profile.title')}
       description={t('contacts.profile.subtitle')}
-      actions={<Badge variant="info">{t('contacts.profile.readOnly')}</Badge>}
+      actions={
+        canEdit && profile && studentId ? (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => navigate(paths.studentProfileEdit(studentId))}
+          >
+            <Pencil aria-hidden="true" />
+            {t('actions.edit')}
+          </Button>
+        ) : (
+          <Badge variant="info">{t('contacts.profile.readOnly')}</Badge>
+        )
+      }
     />
   )
 
@@ -418,8 +435,12 @@ export function CustomerProfilePage() {
         </div>
 
       <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-        <LockKeyhole aria-hidden="true" className="size-4" />
-        <span>{t('contacts.profile.readOnlyHint')}</span>
+        {canEdit ? (
+          <Info aria-hidden="true" className="size-4 text-primary" />
+        ) : (
+          <LockKeyhole aria-hidden="true" className="size-4" />
+        )}
+        <span>{canEdit ? t('contacts.profile.editHint') : t('contacts.profile.readOnlyHint')}</span>
       </div>
 
       <BackLink />

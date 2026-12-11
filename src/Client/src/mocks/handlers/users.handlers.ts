@@ -178,6 +178,16 @@ function createContacts(): Contact[] {
 
 const contacts = createContacts()
 
+// تعديل بيانات العميل يحفظ الهاتف والوسوم في الذاكرة حتى تنعكس على الملف الموحد.
+const contactPhones = new Map<string, string>()
+const contactTagIds = new Map<string, string[]>()
+// رقم افتراضي فريد لكل جهة تواصل بصيغة الباك (+?[0-9]{7,15}) حتى يمكن تجربة تعارض الأرقام (409)
+const contactPhone = (contactId: string) =>
+  contactPhones.get(contactId) ?? `+96655${contactId.replace(/\D/g, '').slice(-7).padStart(7, '0')}`
+
+const contactTagIdsFor = (contactId: string) =>
+  contactTagIds.get(contactId) ?? [tags[0].id, tags[2].id]
+
 const listItem = (user: MockUser): UserListItem => {
   const { id, accountName, fullName, email, isActive } = user
   return { id, accountName, fullName, email, isActive }
@@ -359,7 +369,7 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
         ? {
             id: contact.id,
             fullName: contact.name,
-            phoneNumber: '+966 55 123 4567',
+            phoneNumber: contactPhone(contact.id),
             createdByUserName: 'مدير النظام',
           }
         : undefined,
@@ -367,7 +377,10 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
         ? seededContactNotes(contact.id, contact.name)
         : undefined,
       tags: wants('ContactTags')
-        ? [tags[0], tags[2]].map((tag) => ({ id: tag.id, name: tag.name }))
+        ? contactTagIdsFor(contact.id).flatMap((tagId) => {
+            const tag = tags.find((item) => item.id === tagId)
+            return tag ? [{ id: tag.id, name: tag.name }] : []
+          })
         : undefined,
       students: wants('ContactStudents')
         ? contact.students.map((item) => ({ id: item.id, name: item.name }))
@@ -456,6 +469,57 @@ export const contactsHandlers = [
       return HttpResponse.json({ status: 404, message: 'Student not found' }, { status: 404 })
     }
     return HttpResponse.json(body)
+  }),
+
+  // يعكس PUT /api/contacts/{contactId} بجسم { fullName, phoneNumber, tagIds }:
+  // UpdateContactCommandValidator (400) ثم UpdateContactCommandHandler (404 / 409) ثم 204
+  http.put(`${env.apiUrl}/contacts/:contactId`, async ({ params, request }) => {
+    await delay(250)
+    const contactId = String(params.contactId ?? '')
+    const body = (await request.json().catch(() => null)) as {
+      fullName?: unknown
+      phoneNumber?: unknown
+      tagIds?: unknown
+    } | null
+
+    const fullName = typeof body?.fullName === 'string' ? body.fullName : ''
+    const phoneNumber = typeof body?.phoneNumber === 'string' ? body.phoneNumber : ''
+    const tagIds = Array.isArray(body?.tagIds) ? body.tagIds.map(String) : null
+
+    const validationErrors = [
+      !fullName.trim() && "'Full Name' must not be empty.",
+      fullName.length > 200 && "The length of 'Full Name' must be 200 characters or fewer.",
+      !/^\+?[0-9]{7,15}$/.test(phoneNumber) && 'رقم الهاتف غير صالح',
+      tagIds && tagIds.length > 50 && 'لا يمكن إضافة أكثر من 50 تاغ',
+      tagIds && new Set(tagIds).size !== tagIds.length && 'التاغز مكررة',
+    ].filter(Boolean)
+    if (validationErrors.length > 0) {
+      return HttpResponse.json(
+        { status: 400, message: validationErrors.join(' ') },
+        { status: 400 },
+      )
+    }
+
+    const contact = contacts.find((item) => item.id === contactId)
+    if (!contact) {
+      return HttpResponse.json({ status: 404, message: 'جهة الاتصال غير موجودة' }, { status: 404 })
+    }
+    if (contacts.some((item) => item.id !== contactId && contactPhone(item.id) === phoneNumber)) {
+      return HttpResponse.json({ status: 409, message: 'رقم الهاتف مستخدم مسبقاً' }, { status: 409 })
+    }
+    if (tagIds?.some((tagId) => !tags.some((tag) => tag.id === tagId))) {
+      return HttpResponse.json(
+        { status: 404, message: 'واحد أو أكثر من التاغز غير موجود' },
+        { status: 404 },
+      )
+    }
+
+    contact.name = fullName
+    contactPhones.set(contactId, phoneNumber)
+    // الباك يزامن الوسوم دائماً: غياب tagIds يعني مسح وسوم جهة التواصل
+    contactTagIds.set(contactId, tagIds ?? [])
+
+    return new HttpResponse(null, { status: 204 })
   }),
 
   // يعكس عقد الباك: POST /api/contacts/{contactId}/notes بجسم { text } ويرجع Guid

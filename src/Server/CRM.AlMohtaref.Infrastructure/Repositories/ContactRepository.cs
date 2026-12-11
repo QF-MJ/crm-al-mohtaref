@@ -7,6 +7,7 @@ using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail.StudentSec
 using CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
 using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Entities.Academy;
+using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
@@ -200,6 +201,14 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
 
             return result;
         }
+
+        public Task<Contact?> GetByIdAsync(Guid id, CancellationToken ct) =>
+          db.Contacts
+           .Include(c => c.ContactTags)
+           .FirstOrDefaultAsync(c => c.Id == id, ct);
+
+        public Task<bool> PhoneExistsAsync(Guid id, string phoneNumber, CancellationToken ct) =>
+            db.Contacts.AnyAsync(c => c.PhoneNumber == phoneNumber && c.Id != id, ct);
 
     }
 }

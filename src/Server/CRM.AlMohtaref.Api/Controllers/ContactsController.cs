@@ -12,7 +12,7 @@ namespace CRM.AlMohtaref.Api.Controllers
     [Route("api/contacts")]
     [ApiController]
     [Authorize]
-    public class ContactsController(ISender sender) 
+    public class ContactsController(ISender sender)
         : ControllerBase
     {
         [HttpGet]
@@ -34,5 +34,12 @@ namespace CRM.AlMohtaref.Api.Controllers
             return Ok(noteId);
         }
 
+        [HttpPut("{contactId:guid}")]
+        public async Task<ActionResult> UpdateContact([FromRoute] Guid contactId, [FromBody] UpdateContactRequest request, CancellationToken ct)
+        {
+            await sender.Send(request.ToCommand(contactId), ct);
+            return NoContent();
+
+        }
     }
 }

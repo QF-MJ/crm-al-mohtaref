@@ -10,8 +10,8 @@ namespace CRM.AlMohtaref.Application.Features.Contacts;
 [AuthorizePermisions(Role = Role.Manager, Department = "المبيعات")]
 [AuthorizePermisions(Role = Role.Employee, Department = "خدمة العملاء")]
 [AuthorizePermisions(Role = Role.Manager, Department = "خدمة العملاء")]
-[AuthorizePermisions(Role = Role.Employee, Department = "التوجيه الاكاديمي")]
-[AuthorizePermisions(Role = Role.Manager, Department = "التوجيه الاكاديمي")]
+[AuthorizePermisions(Role = Role.Employee, Department = "التوجيه الأكاديمي")]
+[AuthorizePermisions(Role = Role.Manager, Department = "التوجيه الأكاديمي")]
 public sealed record GetContactQuery(
     Guid StudentId,
     List<UnifiedProfileSection> Sections

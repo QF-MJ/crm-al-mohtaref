@@ -30,4 +30,28 @@ public class Contact : Person
         PersonId = personId;
         PhoneNumber = phoneNumber;
     }
+
+
+    public void UpdateProfile(string fullName, string phoneNumber)
+    {
+        FullName = fullName;
+        PhoneNumber = phoneNumber;
+    }
+
+    public void SynchronizeTags(IEnumerable<Guid> tagIds)
+    {
+        var requestedTagIds = tagIds.Distinct().ToHashSet();
+
+
+        foreach (var existingTag in ContactTags.ToList())
+        {
+            if (!requestedTagIds.Remove(existingTag.TagId))
+                ContactTags.Remove(existingTag);
+        }
+
+        foreach (var tagId in requestedTagIds)
+        {
+            ContactTags.Add(new ContactTag(Guid.NewGuid(), Id, tagId));
+        }
+    }
 }
