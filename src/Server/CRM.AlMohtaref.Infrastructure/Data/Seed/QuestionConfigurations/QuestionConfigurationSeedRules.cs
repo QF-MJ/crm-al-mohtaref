@@ -1,4 +1,4 @@
-using CRM.AlMohtaref.Domain.Entities.Questions;
+﻿using CRM.AlMohtaref.Domain.Entities.Questions;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
@@ -24,9 +24,19 @@ internal static class QuestionConfigurationSeedRules
         // "Platform" is not Contact / Student, so its Target is null (none); in the other branch it is QuestionTarget.None.
         foreach (var key in FieldSeedRules.Fields.Keys)
         {
-            QuestionTarget? target = Enum.TryParse<QuestionTarget>(key.Split('.')[0], out var parsed) ? parsed : null;
-            rules.Add(new QuestionConfigurationRule(QuestionType.Text, target, key));
+            if (string.Equals(key, "Platform", StringComparison.OrdinalIgnoreCase))
+            {
+                rules.Add(new QuestionConfigurationRule(QuestionType.Text, QuestionTarget.None, key));
+            }
+            else
+            {
+                QuestionTarget? target = Enum.TryParse<QuestionTarget>(key.Split('.')[0], out var parsed)
+                    ? parsed
+                    : null;
+                rules.Add(new QuestionConfigurationRule(QuestionType.Text, target, key));
+            }
         }
+
 
         // Choice-like configurations are target-specific.
         foreach (var target in new[] { QuestionTarget.Student, QuestionTarget.Contact })

@@ -1,4 +1,4 @@
-using CRM.AlMohtaref.Domain.Entities.Questions;
+﻿using CRM.AlMohtaref.Domain.Entities.Questions;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
@@ -221,11 +221,15 @@ internal static class QuestionSeedRules
 
     // a free-text answer written into a field; the Target comes from the field name ("Contact.FullName" -> Contact),
     // a field that is not a Contact / Student column has no Target
-    private static QuestionRule Text(string text, string fieldKey)
+    private static QuestionRule Text(string text, string field)
     {
-        QuestionTarget? target = Enum.TryParse<QuestionTarget>(fieldKey.Split('.')[0], out var parsed) ? parsed : null;
-        return new QuestionRule(text, QuestionType.Text, target, fieldKey, Array.Empty<OptionRule>());
+        QuestionTarget? target = string.Equals(field, "Platform", StringComparison.OrdinalIgnoreCase)
+            ? QuestionTarget.None
+            : Enum.TryParse<QuestionTarget>(field.Split('.')[0], out var parsed) ? parsed : null;
+
+        return new QuestionRule(text, QuestionType.Text, target, field, Array.Empty<OptionRule>());
     }
+
 
     private static QuestionRule Skip(string text)
     {

@@ -21,14 +21,14 @@ namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreadsheet
                 throw new NotFoundException($"الحملة ذات المعرّف '{request.CampaignId}' غير موجودة");
             }
 
-            if (campaign.CampaignStatus != CampaignStatus.Approved)
-            {
-                throw new BadRequestException("لا يمكن تحديث رابط الحملة لأن الحملة لم تتم الموافقة عليها بعد");
-            }
-
             if (campaign.Sheets != null && campaign.Sheets.Count > 0)
             {
                 throw new ConflictException("لا يمكن تعديل الرابط لأن الحملة مرتبطة بملفات غوغل شيت بالفعل");
+            }
+
+            if (campaign.CampaignStatus != CampaignStatus.Approved && campaign.CampaignStatus != CampaignStatus.InProgress)
+            {
+                throw new BadRequestException("لا يمكن تحديث رابط الحملة لأن الحملة لم تتم الموافقة عليها بعد");
             }
 
             string spreadsheetId = googleSheetsService.GetSpreadsheetId(request.Url);
