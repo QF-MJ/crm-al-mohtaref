@@ -117,7 +117,7 @@ export function QuestionEditor({ sheetId, question, tags, fields, onClose }: Que
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-teal-100 bg-teal-50/30 p-4">
+    <div className="space-y-4 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
           <span id={typeLabelId} className="block text-xs font-medium text-slate-500">
@@ -282,7 +282,7 @@ function OptionRow({
               className={cn(
                 'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                 selected
-                  ? 'bg-teal-50 text-teal-800 ring-teal-300'
+                  ? 'bg-teal-50 text-teal-800 ring-teal-200'
                   : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50',
               )}
             >

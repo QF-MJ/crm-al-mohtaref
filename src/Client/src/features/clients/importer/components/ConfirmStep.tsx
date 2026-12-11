@@ -22,7 +22,7 @@ export function ConfirmStep({ campaign, onBack, onImport, isImporting, error }: 
     <div className="space-y-5">
       <p className="text-sm text-slate-600">{t('contacts.import.confirm.description')}</p>
 
-      <dl className="divide-y divide-slate-100 rounded-xl bg-rose-50/50 px-4 text-sm">
+      <dl className="divide-y divide-slate-100 rounded-xl bg-slate-50/60 px-4 text-sm">
         <SummaryRow label={t('contacts.import.confirm.campaign')} value={campaign.title} />
         <SummaryRow
           label={t('contacts.import.confirm.status')}

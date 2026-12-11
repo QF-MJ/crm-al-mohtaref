@@ -45,7 +45,7 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
           {t('contacts.import.result.title', { count: result.importedCount })}
         </h2>
 
-        <dl className="mt-2 w-full divide-y divide-slate-100 rounded-xl bg-rose-50/50 px-4 text-start text-sm">
+        <dl className="mt-2 w-full divide-y divide-slate-100 rounded-xl bg-slate-50/60 px-4 text-start text-sm">
           <SummaryRow label={t('contacts.import.result.campaign')} value={campaignName} />
           <SummaryRow
             label={t('contacts.import.result.sheets')}
@@ -151,7 +151,7 @@ function SheetResult({ sheet }: { sheet: SheetImportSummary }) {
       {sheet.rowErrors.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[480px] text-start text-sm">
-            <thead className="bg-rose-50/70 text-xs font-semibold text-slate-600">
+            <thead className="bg-slate-50/70 text-xs font-semibold text-slate-600">
               <tr>
                 <th scope="col" className="px-4 py-2.5 text-start">
                   {t('contacts.import.result.columns.row')}
