@@ -5,9 +5,9 @@ import { cn } from '@/lib/utils'
 export type ImportStep = 1 | 2 | 3 | 4
 
 const STEPS: Array<{ step: ImportStep; labelKey: string }> = [
-  { step: 1, labelKey: 'contacts.import.steps.source' },
+  { step: 1, labelKey: 'contacts.import.steps.campaign' },
   { step: 2, labelKey: 'contacts.import.steps.mapping' },
-  { step: 3, labelKey: 'contacts.import.steps.review' },
+  { step: 3, labelKey: 'contacts.import.steps.import' },
   { step: 4, labelKey: 'contacts.import.steps.done' },
 ]
 

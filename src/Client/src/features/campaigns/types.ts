@@ -45,6 +45,16 @@ export interface CampaignDetailsDto extends CampaignListItemDto {
   trackId?: string | null
   status?: CampaignStatus | null
   platforms?: CampaignPlatform[] | null
+  /** معرّف ملف Google Sheets المربوط بالحملة (PATCH /campaigns/{id}/spreadsheet) */
+  spreadsheetId?: string | null
+  /** تبويبات الملف بعد المزامنة (POST /campaigns/{id}/sheets/sync)، null قبلها */
+  sheets?: CampaignSheet[] | null
+}
+
+/** CampaignSheetDto: تبويب من ملف Google Sheets المربوط بالحملة */
+export interface CampaignSheet {
+  id: string
+  name: string
 }
 
 /** GET /api/campaigns → CampaignsPageDto */
@@ -97,6 +107,9 @@ export interface CampaignDetails extends CampaignListItem {
   /** '' إذا لم يرسله الباك */
   trackId: string
   platforms: CampaignPlatform[]
+  /** '' إذا لم يُربط ملف بعد */
+  spreadsheetId: string
+  sheets: CampaignSheet[]
 }
 
 export interface CampaignsPage {

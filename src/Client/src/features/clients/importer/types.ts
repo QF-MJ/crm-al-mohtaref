@@ -1,80 +1,151 @@
-// عقد استيراد العملاء كما يتوقعه الباك:
-// 1) inspect  → يقرأ الملف/الرابط ويعيد الأعمدة والاقتراح التلقائي للمطابقة.
-// 2) review   → يفحص الصفوف بعد المطابقة (تكرار/أخطاء/جاهز) دون إضافة شيء.
-// 3) import   → ينفّذ الاستيراد ويعيد الملخص النهائي.
+import type { LookupItem } from '@/features/lookups'
 
-export type ImportSource = 'file' | 'sheet'
+// عقد استيراد العملاء كما ينفّذه الباك فعلياً (الاستيراد من Google Sheets المربوط بالحملة):
+// 1) PATCH /campaigns/{id}/spreadsheet { url }  → ربط ملف Google Sheets بالحملة (حملة معتمدة فقط)
+// 2) POST  /campaigns/{id}/sheets/sync          → قراءة تبويبات الملف وأسئلتها (الصف الأول)
+// 3) GET   /sheets/{id}                          → أسئلة التبويب وطريقة التعامل مع كل سؤال
+//    PUT   /sheets/{sheetId}/questions/{id}      → ربط السؤال: نوعه، الجهة، الحقل أو الخيارات والوسوم
+// 4) POST  /contacts/import?campaignId={id}      → استيراد الصفوف الجديدة (حملة قيد التنفيذ فقط)
 
-/** حقول النظام التي يمكن ربط أعمدة الملف بها */
-export type ImportFieldKey = 'fullName' | 'phone' | 'interest' | 'students' | 'notes'
+/** QuestionType في الباك (JsonStringEnumConverter: يُرسل ويُستقبل بالاسم) */
+export const QUESTION_TYPES = ['Text', 'Choice', 'MultipleChoice', 'Boolean', 'Skip'] as const
+export type QuestionType = (typeof QUESTION_TYPES)[number]
 
-/** عمود قادم من الملف أو من Google Sheets */
-export interface ImportColumn {
+/** QuestionTarget: على من تُحفظ الإجابة. None = عام (ليس جهة اتصال ولا طالب) */
+export const QUESTION_TARGETS = ['Contact', 'Student', 'None'] as const
+export type QuestionTarget = (typeof QUESTION_TARGETS)[number]
+
+// ---------- GET /sheets/{id} ----------
+
+export interface SheetOptionTagDto {
   id: string
-  label: string
-  sample: string
+  name: string | null
 }
 
-export interface ImportFileMeta {
+export interface SheetQuestionOptionDto {
+  id: string
+  optionText: string | null
+  tags: SheetOptionTagDto[] | null
+}
+
+/** الحقول الاختيارية تغيب من الرد إذا لم يُربط السؤال بعد (JsonIgnore WhenWritingNull) */
+export interface SheetQuestionDto {
+  id: string
+  text: string | null
+  type?: QuestionType | null
+  target?: QuestionTarget | null
+  fieldId?: string | null
+  fieldDisplayName?: string | null
+  options?: SheetQuestionOptionDto[] | null
+}
+
+export interface SheetDetailsDto {
+  id: string
+  name: string | null
+  questions: SheetQuestionDto[] | null
+}
+
+export interface QuestionOption {
+  id: string
+  text: string
+  tags: LookupItem[]
+}
+
+/** طريقة التعامل مع السؤال بعد ربطه */
+export interface QuestionConfig {
+  type: QuestionType
+  target: QuestionTarget | null
+  fieldId: string
+  fieldName: string
+  options: QuestionOption[]
+}
+
+export interface SheetQuestion {
+  id: string
+  text: string
+  /** null: السؤال لم يُربط بعد، ويتجاهله الاستيراد */
+  config: QuestionConfig | null
+}
+
+export interface SheetDetails {
+  id: string
   name: string
-  size: number
+  questions: SheetQuestion[]
 }
 
-export interface ImportSheetMeta {
-  url: string
-  title?: string
+// ---------- PUT /sheets/{sheetId}/questions/{questionId} ----------
+
+export interface QuestionOptionRequest {
+  optionText: string
+  tagIds: string[]
 }
 
-export interface ImportInspectResult {
-  /** رمز الجلسة التي يعيدها الباك بعد قراءة المصدر، يُستخدم في review/import */
-  token: string
-  source: ImportSource
-  totalRows: number
-  columns: ImportColumn[]
-  /** مطابقة أولية يقترحها الباك: حقل النظام → معرّف العمود */
-  suggestedMapping: Partial<Record<ImportFieldKey, string>>
-  file?: ImportFileMeta
-  sheet?: ImportSheetMeta
+/**
+ * UpdateQuestionRequest. قواعد الباك (UpdateQuestionCommandValidator):
+ * - Skip: بلا جهة ولا حقل ولا خيارات
+ * - غير Skip: الجهة مطلوبة
+ * - Text: الحقل مطلوب وبلا خيارات
+ * - Choice/MultipleChoice/Boolean: بلا حقل، وخيارات فريدة لكل منها وسم واحد على الأقل (Boolean: خيار أو خياران)
+ */
+export interface UpdateSheetQuestionRequest {
+  type: QuestionType
+  target: QuestionTarget | null
+  fieldId: string | null
+  options: QuestionOptionRequest[] | null
 }
 
-/** قيمة كل حقل = معرّف العمود، أو '' للتجاهل */
-export type ImportMapping = Record<ImportFieldKey, string>
+// ---------- POST /contacts/import ----------
 
-export interface ImportDuplicateRow {
-  row: number
-  name: string
-  reason: string
+export interface CampaignErrorDto {
+  campaignId: string
+  campaignTitle: string | null
+  errorMessage: string | null
 }
 
-export interface ImportErrorRow {
-  row: number
-  issue: string
+export interface ImportRowErrorDto {
+  rowNumber: number
+  identifier: string | null
+  errorMessage: string | null
 }
 
-export interface ImportReviewResult {
-  totalRows: number
-  readyCount: number
-  duplicateCount: number
-  errorCount: number
-  duplicates: ImportDuplicateRow[]
-  errors: ImportErrorRow[]
+export interface SheetImportSummaryDto {
+  sheetId: string
+  sheetName: string | null
+  isSuccess: boolean
+  sheetErrorMessage: string | null
+  importedCount: number
+  failedCount: number
+  rowErrors: ImportRowErrorDto[] | null
+}
+
+export interface ImportContactsResultDto {
+  totalSheetsProcessed: number
+  totalImportedContacts: number
+  totalFailedContacts: number
+  campaignErrors: CampaignErrorDto[] | null
+  sheetResults: SheetImportSummaryDto[] | null
+}
+
+export interface ImportRowError {
+  rowNumber: number
+  identifier: string
+  message: string
+}
+
+export interface SheetImportSummary {
+  sheetId: string
+  sheetName: string
+  isSuccess: boolean
+  errorMessage: string
+  importedCount: number
+  failedCount: number
+  rowErrors: ImportRowError[]
 }
 
 export interface ImportResult {
+  sheetsProcessed: number
   importedCount: number
-  duplicateCount: number
-  errorCount: number
-  errors: ImportErrorRow[]
+  failedCount: number
+  campaignErrors: Array<{ campaignId: string; campaignTitle: string; message: string }>
+  sheets: SheetImportSummary[]
 }
-
-export type InspectInput =
-  | { source: 'file'; file: File; campaignId?: string }
-  | { source: 'sheet'; sheetUrl: string; campaignId?: string }
-
-export interface ReviewImportInput {
-  token: string
-  mapping: ImportMapping
-  campaignId?: string
-}
-
-export type ImportCustomersInput = ReviewImportInput

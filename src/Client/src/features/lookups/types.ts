@@ -17,6 +17,8 @@ export interface LookupsResponse {
   // غير مدعومة في الباك بعد (LookupType فيه Departments و Tracks و Tags و Campaigns): متوفرة في الـ mock فقط
   campaignStatuses?: LookupItem[] | null
   platforms?: LookupItem[] | null
+  /** حقول النظام التي تُكتب فيها إجابات الأسئلة النصية (Field.DisplayName) */
+  fields?: LookupItem[] | null
 }
 
 // CampaignStatuses غير مدعومة في الباك (حالات الحملة enum ثابت في الواجهة)؛ Platforms مدعومة
@@ -29,3 +31,4 @@ export type LookupType =
   | 'Campaigns'
   | 'CampaignStatuses'
   | 'Platforms'
+  | 'Fields'

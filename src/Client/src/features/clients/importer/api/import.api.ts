@@ -1,47 +1,124 @@
 import { api } from '@/api/client'
 import type {
-  ImportCustomersInput,
-  ImportInspectResult,
+  ImportContactsResultDto,
   ImportResult,
-  ImportReviewResult,
-  InspectInput,
-  ReviewImportInput,
+  QuestionConfig,
+  SheetDetails,
+  SheetDetailsDto,
+  SheetQuestionDto,
+  UpdateSheetQuestionRequest,
 } from '../types'
 
-// قراءة مصدر البيانات (ملف أو رابط Google Sheets) وإرجاع الأعمدة
-export async function inspectImport(
-  input: InspectInput,
-  signal?: AbortSignal,
-): Promise<ImportInspectResult> {
-  if (input.source === 'file') {
-    const form = new FormData()
-    form.append('file', input.file)
-    if (input.campaignId) form.append('campaignId', input.campaignId)
-    // لا نضبط Content-Type يدوياً: المتصفح يضيف boundary الصحيح
-    const { data } = await api.post<ImportInspectResult>('/contacts/import/inspect', form, {
-      signal,
-      // نمنع axios من تحويل FormData إلى JSON بسبب الـheader الافتراضي application/json
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-    return data
+// PATCH /api/campaigns/{id}/spreadsheet { url } → 204
+// مدير التسويق أو مدير الإدارة؛ الحملة يجب أن تكون معتمدة (Approved)،
+// و409 إذا كانت تبويبات الملف قد زُومنت مسبقاً (لا يمكن تغيير الرابط بعدها)
+export function linkSpreadsheet(campaignId: string, url: string) {
+  return api
+    .patch<void>(`/campaigns/${encodeURIComponent(campaignId)}/spreadsheet`, { url })
+    .then(() => undefined)
+}
+
+// POST /api/campaigns/{id}/sheets/sync → 204
+// يضيف التبويبات الجديدة فقط مع أسئلتها؛ السؤال الذي سبق ربطه يحتفظ بإعداده
+export function syncSheets(campaignId: string) {
+  return api
+    .post<void>(`/campaigns/${encodeURIComponent(campaignId)}/sheets/sync`)
+    .then(() => undefined)
+}
+
+// GET /api/sheets/{id} → SheetDetailsDto
+export function getSheet(sheetId: string, signal?: AbortSignal) {
+  return api
+    .get<SheetDetailsDto>(`/sheets/${encodeURIComponent(sheetId)}`, { signal })
+    .then((response) => toSheetDetails(response.data))
+}
+
+// PUT /api/sheets/{sheetId}/questions/{questionId} (UpdateQuestionRequest) → 204
+export function updateSheetQuestion(
+  sheetId: string,
+  questionId: string,
+  body: UpdateSheetQuestionRequest,
+) {
+  return api
+    .put<void>(
+      `/sheets/${encodeURIComponent(sheetId)}/questions/${encodeURIComponent(questionId)}`,
+      body,
+    )
+    .then(() => undefined)
+}
+
+// POST /api/contacts/import?campaignId={id} → ImportContactsResultDto
+// مدير الإدارة أو مدير المبيعات؛ الحملة يجب أن تكون قيد التنفيذ (InProgress) وإلا 404
+export function importContacts(campaignId: string) {
+  return api
+    .post<ImportContactsResultDto>('/contacts/import', null, { params: { campaignId } })
+    .then((response) => toImportResult(response.data))
+}
+
+function toQuestionConfig(dto: SheetQuestionDto): QuestionConfig | null {
+  if (!dto?.type) return null
+  return {
+    type: dto.type,
+    target: dto.target ?? null,
+    fieldId: dto.fieldId ? String(dto.fieldId) : '',
+    fieldName: dto.fieldDisplayName?.trim() ?? '',
+    options: Array.isArray(dto.options)
+      ? dto.options.map((option) => ({
+          id: String(option?.id ?? ''),
+          text: option?.optionText?.trim() ?? '',
+          tags: Array.isArray(option?.tags)
+            ? option.tags
+                .filter((tag) => tag?.id)
+                .map((tag) => ({ id: String(tag.id), name: tag.name?.trim() ?? '' }))
+            : [],
+        }))
+      : [],
   }
-
-  const { data } = await api.post<ImportInspectResult>(
-    '/contacts/import/inspect',
-    { sheetUrl: input.sheetUrl, campaignId: input.campaignId },
-    { signal },
-  )
-  return data
 }
 
-// فحص الصفوف بعد المطابقة دون إضافة أي بيانات
-export async function reviewImport(input: ReviewImportInput): Promise<ImportReviewResult> {
-  const { data } = await api.post<ImportReviewResult>('/contacts/import/review', input)
-  return data
+function toSheetDetails(dto: SheetDetailsDto): SheetDetails {
+  return {
+    id: String(dto?.id ?? ''),
+    name: dto?.name?.trim() ?? '',
+    questions: Array.isArray(dto?.questions)
+      ? dto.questions
+          .filter((question) => question?.id)
+          .map((question) => ({
+            id: String(question.id),
+            text: question.text?.trim() ?? '',
+            config: toQuestionConfig(question),
+          }))
+      : [],
+  }
 }
 
-// تنفيذ الاستيراد
-export async function importCustomers(input: ImportCustomersInput): Promise<ImportResult> {
-  const { data } = await api.post<ImportResult>('/contacts/import', input)
-  return data
+function toImportResult(dto: ImportContactsResultDto): ImportResult {
+  const sheets = Array.isArray(dto?.sheetResults) ? dto.sheetResults : []
+  return {
+    sheetsProcessed: dto?.totalSheetsProcessed ?? sheets.length,
+    importedCount: dto?.totalImportedContacts ?? 0,
+    failedCount: dto?.totalFailedContacts ?? 0,
+    campaignErrors: Array.isArray(dto?.campaignErrors)
+      ? dto.campaignErrors.map((error) => ({
+          campaignId: String(error?.campaignId ?? ''),
+          campaignTitle: error?.campaignTitle?.trim() ?? '',
+          message: error?.errorMessage?.trim() ?? '',
+        }))
+      : [],
+    sheets: sheets.map((sheet) => ({
+      sheetId: String(sheet?.sheetId ?? ''),
+      sheetName: sheet?.sheetName?.trim() ?? '',
+      isSuccess: Boolean(sheet?.isSuccess),
+      errorMessage: sheet?.sheetErrorMessage?.trim() ?? '',
+      importedCount: sheet?.importedCount ?? 0,
+      failedCount: sheet?.failedCount ?? 0,
+      rowErrors: Array.isArray(sheet?.rowErrors)
+        ? sheet.rowErrors.map((error) => ({
+            rowNumber: error?.rowNumber ?? 0,
+            identifier: error?.identifier?.trim() ?? '',
+            message: error?.errorMessage?.trim() ?? '',
+          }))
+        : [],
+    })),
+  }
 }

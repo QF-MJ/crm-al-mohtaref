@@ -1,178 +1,214 @@
-import { useMemo } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, AlertTriangle, Loader2 } from 'lucide-react'
+import { Loader2, Pencil } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Select, type SelectOption } from '@/components/ui/select'
-import { IMPORT_FIELDS } from '../constants'
-import type { ImportFieldKey, ImportInspectResult, ImportMapping } from '../types'
-import { StepFooter } from './SourceStep'
+import { describeApiError } from '@/api/errors'
+import { cn } from '@/lib/utils'
+import type { CampaignSheet } from '@/features/campaigns'
+import type { LookupItem } from '@/features/lookups'
+import { useSheet } from '../api/import.queries'
+import type { QuestionConfig, SheetQuestion } from '../types'
+import { QuestionEditor } from './QuestionEditor'
+import { Notice, StepFooter } from './StepParts'
 
 interface MappingStepProps {
-  inspected: ImportInspectResult
-  mapping: ImportMapping
-  onChange: (field: ImportFieldKey, columnId: string) => void
+  sheets: CampaignSheet[]
+  tags: LookupItem[]
+  fields: LookupItem[]
+  /** تعديل ربط الأسئلة: مدير التسويق أو مدير الإدارة فقط */
+  canManage: boolean
   onBack: () => void
   onNext: () => void
-  isBusy: boolean
-  error: string
 }
 
 export function MappingStep({
-  inspected,
-  mapping,
-  onChange,
+  sheets,
+  tags,
+  fields,
+  canManage,
   onBack,
   onNext,
-  isBusy,
-  error,
 }: MappingStepProps) {
   const { t } = useTranslation()
+  const [activeSheetId, setActiveSheetId] = useState(sheets[0]?.id ?? '')
+  const [editingId, setEditingId] = useState<string | null>(null)
+  // GET /sheets/{id} نفسه مقصور على مدير التسويق أو الإدارة (GetSheetQuery)، فلا نطلبه لغيرهم
+  const sheetQuery = useSheet(canManage && activeSheetId ? activeSheetId : undefined)
+  const questions = sheetQuery.data?.questions ?? []
 
-  const columnById = useMemo(
-    () => new Map(inspected.columns.map((column) => [column.id, column])),
-    [inspected.columns],
-  )
+  if (!canManage) {
+    return (
+      <div className="space-y-5">
+        <Notice tone="info">{t('contacts.import.mapping.readOnly')}</Notice>
+        <StepFooter>
+          <Button type="button" variant="outline" onClick={onBack}>
+            {t('contacts.import.back')}
+          </Button>
+          <Button type="button" onClick={onNext}>
+            {t('contacts.import.nextImport')}
+          </Button>
+        </StepFooter>
+      </div>
+    )
+  }
 
-  const usedColumns = IMPORT_FIELDS.map((field) => mapping[field.key]).filter(Boolean)
-  const duplicateColumns = usedColumns.filter(
-    (columnId, index) => usedColumns.indexOf(columnId) !== index,
-  )
-  const missingRequired = IMPORT_FIELDS.filter((field) => field.required && !mapping[field.key])
-  const isValid = duplicateColumns.length === 0 && missingRequired.length === 0
+  const mapped = questions.filter((question) => question.config && question.config.type !== 'Skip')
+  const unmapped = questions.filter((question) => !question.config)
 
-  const optionsFor = (field: ImportFieldKey): SelectOption[] => [
-    { value: '', label: t('contacts.import.mapping.ignore') },
-    ...inspected.columns.map((column) => ({
-      value: column.id,
-      label: column.label,
-      disabled: IMPORT_FIELDS.some(
-        (other) => other.key !== field && mapping[other.key] === column.id,
-      ),
-    })),
-  ]
+  const selectSheet = (sheetId: string) => {
+    setActiveSheetId(sheetId)
+    setEditingId(null)
+  }
 
   return (
     <div className="space-y-5">
-      <div className="space-y-1">
-        <p className="text-sm text-slate-600">{t('contacts.import.mapping.description')}</p>
+      <p className="text-sm text-slate-600">{t('contacts.import.mapping.description')}</p>
+
+      <div
+        role="tablist"
+        aria-label={t('contacts.import.mapping.sheetsLabel')}
+        className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1"
+      >
+        {sheets.map((sheet) => {
+          const active = sheet.id === activeSheetId
+          return (
+            <button
+              key={sheet.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => selectSheet(sheet.id)}
+              className={cn(
+                'rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700',
+              )}
+              dir="auto"
+            >
+              {sheet.name}
+            </button>
+          )
+        })}
       </div>
 
-      <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        <p className="leading-6">{t('contacts.import.mapping.requiredNote')}</p>
-      </div>
+      <div role="tabpanel" className="space-y-4">
+        {sheetQuery.isPending && (
+          <p className="flex items-center gap-2 text-sm text-slate-500">
+            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            {t('contacts.import.mapping.loading')}
+          </p>
+        )}
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200">
-        <table className="w-full min-w-[640px] text-start text-sm">
-          <thead className="bg-rose-50/70 text-xs font-semibold text-slate-600">
-            <tr>
-              <th scope="col" className="px-4 py-3 text-start">
-                {t('contacts.import.mapping.column')}
-              </th>
-              <th scope="col" className="px-4 py-3 text-start">
-                {t('contacts.import.mapping.sample')}
-              </th>
-              <th scope="col" className="px-4 py-3 text-start">
-                {t('contacts.import.mapping.field')}
-              </th>
-              <th scope="col" className="px-4 py-3 text-start">
-                {t('contacts.import.mapping.status')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
-            {IMPORT_FIELDS.map((field) => {
-              const columnId = mapping[field.key]
-              const column = columnId ? columnById.get(columnId) : undefined
-              const isDuplicate = Boolean(columnId) && duplicateColumns.includes(columnId)
-              const status = isDuplicate
-                ? 'duplicate'
-                : columnId
-                  ? 'matched'
-                  : field.required
-                    ? 'missing'
-                    : 'ignored'
+        {sheetQuery.isError && (
+          <Notice tone="error">
+            {describeApiError(sheetQuery.error, t, 'contacts.import.errors.sheet')}
+          </Notice>
+        )}
 
-              return (
-                <tr key={field.key} className="align-middle">
-                  <td className="px-4 py-3">
-                    <Select
-                      value={columnId}
-                      options={optionsFor(field.key)}
-                      onValueChange={(value) => onChange(field.key, value)}
-                      className="min-w-[160px]"
-                      aria-label={t('contacts.import.mapping.column')}
+        {sheetQuery.isSuccess && questions.length === 0 && (
+          <Notice tone="info">{t('contacts.import.mapping.noQuestions')}</Notice>
+        )}
+
+        {sheetQuery.isSuccess && questions.length > 0 && (
+          <>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <Badge variant="success">
+                {t('contacts.import.mapping.mappedCount', { count: mapped.length })}
+              </Badge>
+              {unmapped.length > 0 && (
+                <Badge variant="warning">
+                  {t('contacts.import.mapping.unmappedCount', { count: unmapped.length })}
+                </Badge>
+              )}
+            </div>
+
+            {unmapped.length > 0 && (
+              <Notice tone="warning">{t('contacts.import.mapping.unmappedNote')}</Notice>
+            )}
+
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+              {questions.map((question) => (
+                <li key={question.id} className="space-y-3 px-4 py-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="font-medium text-slate-800" dir="auto">
+                        {question.text}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        <ConfigSummary config={question.config} />
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <QuestionStatus question={question} />
+                      {editingId !== question.id && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setEditingId(question.id)}
+                        >
+                          <Pencil aria-hidden="true" />
+                          {question.config
+                            ? t('contacts.import.mapping.edit')
+                            : t('contacts.import.mapping.map')}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {editingId === question.id && (
+                    <QuestionEditor
+                      sheetId={activeSheetId}
+                      question={question}
+                      tags={tags}
+                      fields={fields}
+                      onClose={() => setEditingId(null)}
                     />
-                  </td>
-                  <td className="px-4 py-3 text-slate-500" dir="auto">
-                    {column?.sample || '—'}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="font-medium text-slate-800">
-                      {t(`contacts.import.mapping.fields.${field.key}`)}
-                    </span>
-                    {field.required && (
-                      <span className="ms-1 text-rose-600" aria-hidden="true">
-                        *
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <MappingStatus status={status} />
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+                  )}
+                </li>
+              ))}
+            </ul>
 
-      {duplicateColumns.length > 0 && (
-        <p role="alert" className="flex items-start gap-2 text-sm text-rose-700">
-          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {t('contacts.import.mapping.duplicate')}
-        </p>
-      )}
-      {missingRequired.length > 0 && (
-        <p role="alert" className="flex items-start gap-2 text-sm text-amber-700">
-          <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {t('contacts.import.mapping.missingRequired')}
-        </p>
-      )}
-      {error && (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
-        >
-          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {error}
-        </p>
-      )}
+            <Notice tone="info">{t('contacts.import.mapping.phoneNote')}</Notice>
+          </>
+        )}
+      </div>
 
       <StepFooter>
-        <Button type="button" variant="outline" onClick={onBack} disabled={isBusy}>
+        <Button type="button" variant="outline" onClick={onBack}>
           {t('contacts.import.back')}
         </Button>
-        <Button type="button" onClick={onNext} disabled={!isValid || isBusy}>
-          {isBusy && <Loader2 aria-hidden="true" className="animate-spin" />}
-          {t('contacts.import.nextReview')}
+        <Button type="button" onClick={onNext}>
+          {t('contacts.import.nextImport')}
         </Button>
       </StepFooter>
     </div>
   )
 }
 
-function MappingStatus({ status }: { status: 'matched' | 'ignored' | 'missing' | 'duplicate' }) {
+function ConfigSummary({ config }: { config: QuestionConfig | null }) {
   const { t } = useTranslation()
-  if (status === 'matched') {
-    return <Badge variant="success">{t('contacts.import.mapping.matched')}</Badge>
+  if (!config) return <>{t('contacts.import.mapping.notMappedHint')}</>
+  if (config.type === 'Skip') return <>{t('contacts.import.mapping.skipHint')}</>
+
+  const parts = [
+    t(`contacts.import.mapping.types.${config.type}`),
+    config.target ? t(`contacts.import.mapping.targets.${config.target}`) : '',
+    config.type === 'Text'
+      ? config.fieldName
+      : t('contacts.import.mapping.optionsCount', { count: config.options.length }),
+  ].filter(Boolean)
+
+  return <>{parts.join(' · ')}</>
+}
+
+function QuestionStatus({ question }: { question: SheetQuestion }) {
+  const { t } = useTranslation()
+  if (!question.config) {
+    return <Badge variant="warning">{t('contacts.import.mapping.status.unmapped')}</Badge>
   }
-  if (status === 'missing') {
-    return <Badge variant="danger">{t('contacts.import.mapping.required')}</Badge>
+  if (question.config.type === 'Skip') {
+    return <Badge variant="neutral">{t('contacts.import.mapping.status.skipped')}</Badge>
   }
-  if (status === 'duplicate') {
-    return <Badge variant="danger">{t('contacts.import.mapping.duplicateStatus')}</Badge>
-  }
-  return <Badge variant="neutral">{t('contacts.import.mapping.ignored')}</Badge>
+  return <Badge variant="success">{t('contacts.import.mapping.status.mapped')}</Badge>
 }

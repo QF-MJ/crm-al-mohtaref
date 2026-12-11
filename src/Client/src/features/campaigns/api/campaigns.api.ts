@@ -98,5 +98,11 @@ function toDetails(dto: CampaignDetailsDto): CampaignDetails {
     platformsNames: Array.isArray(dto?.platformsNames)
       ? dto.platformsNames.filter((name): name is string => Boolean(name?.trim()))
       : [],
+    spreadsheetId: dto?.spreadsheetId?.trim() ?? '',
+    sheets: Array.isArray(dto?.sheets)
+      ? dto.sheets
+          .filter((sheet) => sheet?.id)
+          .map((sheet) => ({ id: String(sheet.id), name: sheet.name?.trim() ?? '' }))
+      : [],
   }
 }

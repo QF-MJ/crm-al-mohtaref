@@ -1,158 +1,159 @@
 import { delay, http, HttpResponse } from 'msw'
 import { env } from '@/lib/env'
 import type {
-  ImportColumn,
-  ImportDuplicateRow,
-  ImportErrorRow,
-  ImportInspectResult,
-  ImportMapping,
-  ImportResult,
-  ImportReviewResult,
-  ImportSource,
+  ImportContactsResultDto,
+  SheetImportSummaryDto,
+  UpdateSheetQuestionRequest,
 } from '@/features/clients/importer/types'
+import { canManage, findMockCampaign } from './campaigns.handlers'
+import {
+  campaignSheets,
+  findSheet,
+  sheetDetails,
+  sheetHasPhone,
+  sheetHasQuestion,
+  updateQuestionConfig,
+} from './sheets.store'
 
-// محاكاة عقد استيراد العملاء (IN-02) حتى ينفّذه الباك:
-//   POST /api/contacts/import/inspect  → أعمدة المصدر + مطابقة أولية
-//   POST /api/contacts/import/review   → فحص الصفوف (تكرار/أخطاء/جاهز)
-//   POST /api/contacts/import          → تنفيذ الاستيراد + الملخص
-
-const columns: ImportColumn[] = [
-  { id: 'col-name', label: 'الاسم', sample: 'رنا الحمصي' },
-  { id: 'col-phone', label: 'رقم الموبايل', sample: '09•• ••• •••' },
-  { id: 'col-interest', label: 'الاهتمام', sample: 'برمجة' },
-  { id: 'col-notes', label: 'ملاحظات', sample: 'يفضّل مساءً' },
-  { id: 'col-date', label: 'تاريخ التسجيل', sample: '12/10/2026' },
-]
-
-const duplicates: ImportDuplicateRow[] = [
-  { row: 9, name: 'سلمى ديب', reason: 'الهاتف موجود لدى عميل مسجّل' },
-  { row: 31, name: 'يوسف عيسى', reason: 'الهاتف موجود لدى عميل مسجّل' },
-  { row: 44, name: 'ليان حداد', reason: 'الهاتف موجود لدى عميل مسجّل' },
-  { row: 52, name: 'عمر الخطيب', reason: 'الهاتف موجود لدى عميل مسجّل' },
-  { row: 67, name: 'نور النجار', reason: 'الهاتف موجود لدى عميل مسجّل' },
-  { row: 81, name: 'كريم الحمصي', reason: 'الهاتف موجود لدى عميل مسجّل' },
-  { row: 103, name: 'مايا عيسى', reason: 'الهاتف موجود لدى عميل مسجّل' },
-  { row: 118, name: 'زياد ديب', reason: 'الهاتف موجود لدى عميل مسجّل' },
-]
-
-const errors: ImportErrorRow[] = [
-  { row: 17, issue: 'رقم الهاتف غير صالح' },
-  { row: 53, issue: 'المادة المهتم بها فارغة' },
-  { row: 78, issue: 'رقم الهاتف غير صالح' },
-  { row: 96, issue: 'المادة المهتم بها فارغة' },
-]
-
-interface MockImportSession {
-  source: ImportSource
-  totalRows: number
-  fileName?: string
-  sheetUrl?: string
-}
-
-const sessions = new Map<string, MockImportSession>()
-let sessionSeq = 0
+// محاكاة عقد الباك الفعلي لاستيراد العملاء:
+//   GET  /api/sheets/{id}                          → أسئلة التبويب وإعداد كل سؤال
+//   PUT  /api/sheets/{sheetId}/questions/{id}      → ربط السؤال (UpdateQuestionCommandValidator)
+//   POST /api/contacts/import?campaignId={id}      → الاستيراد (حملة قيد التنفيذ فقط)
+// ربط الملف ومزامنة التبويبات في campaigns.handlers.
 
 const errorResponse = (status: number, message: string) =>
   HttpResponse.json({ status, message }, { status })
 
-function readMapping(value: unknown): ImportMapping | undefined {
-  if (!value || typeof value !== 'object') return undefined
-  const mapping = value as Record<string, unknown>
-  return {
-    fullName: String(mapping.fullName ?? ''),
-    phone: String(mapping.phone ?? ''),
-    interest: String(mapping.interest ?? ''),
-    students: String(mapping.students ?? ''),
-    notes: String(mapping.notes ?? ''),
+const forbidden = () => errorResponse(403, 'ليس لديك صلاحية')
+
+// نفس رسائل UpdateQuestionCommandValidator
+function validateQuestion(body: UpdateSheetQuestionRequest | null): string | null {
+  if (!body?.type) return 'نوع السؤال غير صالح'
+  if (body.type === 'Skip') {
+    if (body.target) return 'الهدف غير مسموح به لهذا النوع من الأسئلة'
+    if (body.fieldId) return 'معرف الحقل غير مسموح به لهذا النوع من الأسئلة'
+    if (body.options?.length) return 'هذا النوع من الأسئلة لا يجب أن يحتوي على خيارات'
+    return null
   }
+  if (!body.target) return 'الهدف مطلوب'
+  if (body.type === 'Text') {
+    if (!body.fieldId) return 'معرف الحقل مطلوب للسؤال النصي'
+    if (body.options?.length) return 'السؤال النصي لا يجب أن يحتوي على خيارات'
+    return null
+  }
+  if (body.fieldId) return 'معرف الحقل غير مسموح به لهذا النوع من الأسئلة'
+  const options = body.options ?? []
+  if (options.length === 0) return 'يجب إضافة خيارات لهذا النوع من الأسئلة'
+  const texts = options.map((option) => option.optionText.trim().toLowerCase())
+  if (new Set(texts).size !== texts.length) return 'يوجد خيار مكرر في الطلب'
+  if (texts.some((text) => !text)) return 'نص الخيار مطلوب'
+  if (options.some((option) => !option.tagIds?.length)) {
+    return 'يجب تحديد وسم (Tag) واحد على الأقل لكل خيار'
+  }
+  if (body.type === 'Boolean' && options.length > 2) {
+    return 'السؤال المنطقي يجب أن يحتوي على خيارين على الأكثر وخيار على الأقل'
+  }
+  return null
 }
 
 export const importHandlers = [
-  http.post(`${env.apiUrl}/contacts/import/inspect`, async ({ request }) => {
-    await delay(500)
-    const contentType = request.headers.get('content-type') ?? ''
-    let source: ImportSource = 'sheet'
-    let fileName: string | undefined
-    let sheetUrl: string | undefined
-
-    if (contentType.includes('multipart/form-data')) {
-      const form = await request.formData()
-      const file = form.get('file')
-      if (!file || typeof file === 'string' || !('name' in file)) {
-        return errorResponse(400, 'لم يتم إرسال ملف صالح')
-      }
-      source = 'file'
-      fileName = file.name
-    } else {
-      const body = (await request.json()) as { sheetUrl?: string }
-      sheetUrl = String(body?.sheetUrl ?? '').trim()
-      if (!sheetUrl.includes('docs.google.com/spreadsheets')) {
-        return errorResponse(400, 'رابط Google Sheets غير صالح')
-      }
-    }
-
-    const token = `mock-import-${++sessionSeq}`
-    sessions.set(token, { source, totalRows: 124, fileName, sheetUrl })
-
-    const body: ImportInspectResult = {
-      token,
-      source,
-      totalRows: 124,
-      columns,
-      suggestedMapping: {
-        fullName: 'col-name',
-        phone: 'col-phone',
-        interest: 'col-interest',
-        notes: 'col-notes',
-      },
-      file: fileName ? { name: fileName, size: 248_320 } : undefined,
-      sheet: sheetUrl ? { url: sheetUrl, title: 'عملاء حملة البرمجة للأطفال' } : undefined,
-    }
-    return HttpResponse.json(body)
+  // GetSheetQuery: مدير التسويق أو مدير الإدارة فقط
+  http.get(`${env.apiUrl}/sheets/:sheetId`, async ({ params, request }) => {
+    await delay(250)
+    if (!canManage(request)) return forbidden()
+    const sheet = findSheet(String(params.sheetId))
+    if (!sheet) return errorResponse(404, 'الشيت غير موجود')
+    return HttpResponse.json(sheetDetails(sheet))
   }),
 
-  http.post(`${env.apiUrl}/contacts/import/review`, async ({ request }) => {
-    await delay(600)
-    const payload = (await request.json()) as { token?: string; mapping?: unknown }
-    const session = payload?.token ? sessions.get(payload.token) : undefined
-    if (!session) {
-      return errorResponse(404, 'انتهت صلاحية جلسة الاستيراد. أعد رفع الملف.')
-    }
+  http.put(
+    `${env.apiUrl}/sheets/:sheetId/questions/:questionId`,
+    async ({ params, request }) => {
+      await delay(300)
+      if (!canManage(request)) return forbidden()
+      const sheet = findSheet(String(params.sheetId))
+      const questionId = String(params.questionId)
+      if (!sheet || !sheetHasQuestion(sheet, questionId)) {
+        return errorResponse(404, 'السؤال غير موجود في هذا الشيت')
+      }
+      const body = (await request.json().catch(() => null)) as UpdateSheetQuestionRequest | null
+      const problem = validateQuestion(body)
+      if (problem) return errorResponse(400, problem)
+      updateQuestionConfig(questionId, {
+        type: body!.type,
+        target: body!.target,
+        fieldId: body!.fieldId,
+        options: (body!.options ?? []).map((option) => ({
+          id: crypto.randomUUID(),
+          optionText: option.optionText.trim(),
+          tagIds: option.tagIds,
+        })),
+      })
+      return new HttpResponse(null, { status: 204 })
+    },
+  ),
 
-    const mapping = readMapping(payload.mapping)
-    if (!mapping?.phone || !mapping.interest) {
-      return errorResponse(400, 'طابِق رقم الهاتف والمادة المهتم بها قبل المراجعة')
-    }
-
-    const body: ImportReviewResult = {
-      totalRows: session.totalRows,
-      readyCount: session.totalRows - duplicates.length - errors.length,
-      duplicateCount: duplicates.length,
-      errorCount: errors.length,
-      duplicates,
-      errors,
-    }
-    return HttpResponse.json(body)
-  }),
-
+  // نفس ImportContactsCommandHandler: الحملة النشطة فقط، وأخطاء لكل تبويب ولكل صف
   http.post(`${env.apiUrl}/contacts/import`, async ({ request }) => {
     await delay(900)
-    const payload = (await request.json()) as { token?: string; mapping?: unknown }
-    const session = payload?.token ? sessions.get(payload.token) : undefined
-    if (!session) {
-      return errorResponse(404, 'انتهت صلاحية جلسة الاستيراد. أعد رفع الملف.')
+    const campaignId = new URL(request.url).searchParams.get('campaignId')
+    const campaign = findMockCampaign(campaignId)
+    if (!campaign || campaign.status !== 'InProgress') {
+      return errorResponse(404, 'الحملة المطلوبة غير موجودة أو غير نشطة')
     }
 
-    const mapping = readMapping(payload.mapping)
-    if (!mapping?.phone || !mapping.interest) {
-      return errorResponse(400, 'طابِق رقم الهاتف والمادة المهتم بها قبل الاستيراد')
+    if (!campaign.spreadsheetId) {
+      const body: ImportContactsResultDto = {
+        totalSheetsProcessed: 0,
+        totalImportedContacts: 0,
+        totalFailedContacts: 0,
+        campaignErrors: [
+          {
+            campaignId: campaign.id,
+            campaignTitle: campaign.title,
+            errorMessage: 'لم يتم ربط الحملة بملف جدول بيانات (Google Sheet)',
+          },
+        ],
+        sheetResults: [],
+      }
+      return HttpResponse.json(body)
     }
 
-    const body: ImportResult = {
-      importedCount: session.totalRows - duplicates.length - errors.length,
-      duplicateCount: duplicates.length,
-      errorCount: errors.length,
-      errors,
+    const sheetResults: SheetImportSummaryDto[] = campaignSheets(campaign.id).map(
+      (sheet, index) => {
+        if (!sheetHasPhone(sheet)) {
+          return {
+            sheetId: sheet.id,
+            sheetName: sheet.name,
+            isSuccess: false,
+            sheetErrorMessage: 'لا يوجد عمود مربوط برقم الهاتف في هذا الشيت',
+            importedCount: 0,
+            failedCount: 0,
+            rowErrors: [],
+          }
+        }
+        const rowErrors = [
+          { rowNumber: 7 + index, identifier: '09••••12', errorMessage: 'رقم الهاتف غير صالح' },
+          { rowNumber: 15 + index, identifier: 'سلمى ديب', errorMessage: 'رقم الهاتف مطلوب' },
+        ]
+        return {
+          sheetId: sheet.id,
+          sheetName: sheet.name,
+          isSuccess: true,
+          sheetErrorMessage: null,
+          importedCount: 18 + index * 7,
+          failedCount: rowErrors.length,
+          rowErrors,
+        }
+      },
+    )
+
+    const body: ImportContactsResultDto = {
+      totalSheetsProcessed: sheetResults.length,
+      totalImportedContacts: sheetResults.reduce((sum, sheet) => sum + sheet.importedCount, 0),
+      totalFailedContacts: sheetResults.reduce((sum, sheet) => sum + sheet.failedCount, 0),
+      campaignErrors: [],
+      sheetResults,
     }
     return HttpResponse.json(body)
   }),

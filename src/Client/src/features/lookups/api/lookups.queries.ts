@@ -4,6 +4,8 @@ import { getLookups } from './lookups.api'
 
 // حالات الحملة enum ثابت في الواجهة (الباك لا يعيدها في lookups)
 const campaignLookupTypes: LookupType[] = ['Tracks', 'Platforms']
+// استيراد العملاء: الحملات للاختيار، والوسوم والحقول لربط أسئلة الشيت
+const importLookupTypes: LookupType[] = ['Campaigns', 'Tags', 'Fields']
 const departmentLookupTypes: LookupType[] = ['Departments']
 const emptyLookupTypes: LookupType[] = []
 
@@ -58,4 +60,8 @@ export function useContactLookups(enabled = true) {
 // الحملات: المسارات للفلاتر وفورم التعديل، والمنصات لفورم التعديل
 export function useCampaignLookups(enabled = true) {
   return useLookups(campaignLookupTypes, enabled)
+}
+
+export function useImportLookups(enabled = true) {
+  return useLookups(importLookupTypes, enabled)
 }

@@ -1,57 +1,113 @@
-import type { ImportErrorRow, ImportFieldKey, ImportMapping } from './types'
+import type {
+  QuestionConfig,
+  QuestionType,
+  SheetImportSummary,
+  UpdateSheetQuestionRequest,
+} from './types'
 
-export interface SystemField {
-  key: ImportFieldKey
-  required: boolean
-}
-
-// ترتيب الحقول كما في تصميم الشاشة
-export const IMPORT_FIELDS: SystemField[] = [
-  { key: 'fullName', required: false },
-  { key: 'phone', required: true },
-  { key: 'interest', required: true },
-  { key: 'students', required: false },
-  { key: 'notes', required: false },
-]
-
-export const EMPTY_MAPPING: ImportMapping = {
-  fullName: '',
-  phone: '',
-  interest: '',
-  students: '',
-  notes: '',
-}
-
-export const MAX_FILE_SIZE = 10 * 1024 * 1024
-export const ACCEPTED_FILE_EXTENSIONS = ['.csv', '.xlsx', '.xls']
-
-export function fileExtension(name: string): string {
-  const index = name.lastIndexOf('.')
-  return index >= 0 ? name.slice(index).toLocaleLowerCase() : ''
-}
-
-export function isAcceptedFile(file: File): boolean {
-  return ACCEPTED_FILE_EXTENSIONS.includes(fileExtension(file.name))
-}
+// نفس شروط UpdateSpreadsheetCommandValidator في الباك:
+// رابط https على docs.google.com يحتوي /spreadsheets/d/{id} بطول 20 حرفاً على الأقل
+const SPREADSHEET_PATH = /^\/spreadsheets\/(u\/\d+\/)?d\/[a-zA-Z0-9_-]{20,}(\/|$)/
 
 export function isGoogleSheetUrl(value: string): boolean {
   try {
     const url = new URL(value.trim())
-    const isGoogleHost =
-      url.hostname === 'docs.google.com' || url.hostname === 'spreadsheets.google.com'
-    return url.protocol === 'https:' && isGoogleHost && url.pathname.includes('/spreadsheets/')
+    return (
+      url.protocol === 'https:' &&
+      url.hostname.toLowerCase() === 'docs.google.com' &&
+      SPREADSHEET_PATH.test(url.pathname)
+    )
   } catch {
     return false
   }
 }
 
-export function formatFileSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB'
-  const units = ['B', 'KB', 'MB', 'GB']
-  const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
-  const value = bytes / 1024 ** exponent
-  const formatted = exponent === 0 ? String(bytes) : value.toFixed(value >= 10 ? 0 : 1)
-  return `${formatted} ${units[exponent]}`
+export const spreadsheetUrl = (spreadsheetId: string) =>
+  `https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}`
+
+/** الأنواع التي تُحوَّل إجابتها إلى وسوم عبر الخيارات */
+export const OPTION_TYPES: readonly QuestionType[] = ['Choice', 'MultipleChoice', 'Boolean']
+
+export const MAX_OPTION_TEXT = 300
+
+export interface OptionDraft {
+  key: string
+  text: string
+  tagIds: string[]
+}
+
+/** حالة محرر السؤال قبل الحفظ */
+export interface QuestionDraft {
+  type: QuestionType
+  target: string
+  fieldId: string
+  options: OptionDraft[]
+}
+
+let optionSeq = 0
+export const newOptionDraft = (text = '', tagIds: string[] = []): OptionDraft => ({
+  key: `option-${++optionSeq}`,
+  text,
+  tagIds,
+})
+
+export function draftFromConfig(config: QuestionConfig | null): QuestionDraft {
+  if (!config) return { type: 'Text', target: '', fieldId: '', options: [] }
+  return {
+    type: config.type,
+    target: config.target ?? '',
+    fieldId: config.fieldId,
+    options: config.options.map((option) =>
+      newOptionDraft(
+        option.text,
+        option.tags.map((tag) => tag.id),
+      ),
+    ),
+  }
+}
+
+export type DraftError =
+  | 'targetRequired'
+  | 'fieldRequired'
+  | 'optionsRequired'
+  | 'optionText'
+  | 'optionTags'
+  | 'optionDuplicate'
+  | 'booleanOptions'
+
+// نفس قواعد UpdateQuestionCommandValidator حتى لا نرسل طلباً سيرفضه الباك
+export function validateDraft(draft: QuestionDraft): DraftError | null {
+  if (draft.type === 'Skip') return null
+  if (!draft.target) return 'targetRequired'
+  if (draft.type === 'Text') return draft.fieldId ? null : 'fieldRequired'
+
+  if (draft.options.length === 0) return 'optionsRequired'
+  if (draft.type === 'Boolean' && draft.options.length > 2) return 'booleanOptions'
+  const texts = draft.options.map((option) => option.text.trim())
+  if (texts.some((text) => !text || text.length > MAX_OPTION_TEXT)) return 'optionText'
+  if (draft.options.some((option) => option.tagIds.length === 0)) return 'optionTags'
+  const normalized = texts.map((text) => text.toLocaleLowerCase())
+  if (new Set(normalized).size !== normalized.length) return 'optionDuplicate'
+  return null
+}
+
+export function toUpdateRequest(draft: QuestionDraft): UpdateSheetQuestionRequest {
+  if (draft.type === 'Skip') {
+    return { type: 'Skip', target: null, fieldId: null, options: null }
+  }
+  const target = draft.target as UpdateSheetQuestionRequest['target']
+  if (draft.type === 'Text') {
+    return { type: 'Text', target, fieldId: draft.fieldId, options: null }
+  }
+  return {
+    type: draft.type,
+    target,
+    fieldId: null,
+    options: draft.options.map((option) => ({
+      optionText: option.text.trim(),
+      tagIds: [...new Set(option.tagIds)],
+    })),
+  }
 }
 
 // ملف CSV بترميز UTF-8 مع BOM حتى تظهر العربية بشكل صحيح في Excel
@@ -61,7 +117,7 @@ export function downloadCsv(filename: string, rows: Array<Array<string | number>
     return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
   }
   const content = rows.map((row) => row.map(escape).join(',')).join('\r\n')
-  const blob = new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8;' })
+  const blob = new Blob([`﻿${content}`], { type: 'text/csv;charset=utf-8;' })
   const href = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = href
@@ -70,18 +126,20 @@ export function downloadCsv(filename: string, rows: Array<Array<string | number>
   URL.revokeObjectURL(href)
 }
 
-// قالب الملف المطلوب: نفس أعمدة النظام بالترتيب الصحيح
-export function downloadImportTemplate() {
-  downloadCsv('نموذج-استيراد-العملاء.csv', [
-    ['الاسم الكامل', 'رقم الهاتف', 'المادة المهتم بها', 'أسماء الأطفال', 'ملاحظات'],
-    ['رنا الحمصي', '0912345678', 'برمجة', 'سلمى', 'يفضّل مساءً'],
-  ])
-}
-
-// عند وجود صفوف مرفوضة يتيح النظام تنزيلها لتصحيحها وإعادة رفعها
-export function downloadErrorRows(errors: ImportErrorRow[]) {
+// الصفوف المرفوضة من كل التبويبات في ملف واحد لمراجعتها وتصحيحها
+export function downloadErrorRows(
+  sheets: SheetImportSummary[],
+  headers: [string, string, string, string],
+) {
   downloadCsv('الصفوف-الخاطئة.csv', [
-    ['الصف', 'المشكلة'],
-    ...errors.map((error) => [error.row, error.issue]),
+    headers,
+    ...sheets.flatMap((sheet) =>
+      sheet.rowErrors.map((error) => [
+        sheet.sheetName,
+        error.rowNumber,
+        error.identifier,
+        error.message,
+      ]),
+    ),
   ])
 }
