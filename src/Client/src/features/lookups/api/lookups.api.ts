@@ -17,6 +17,9 @@ function normalizeLookups(data: LookupsResponse): LookupsResponse {
     tracks: data.tracks ?? firstArray(raw, ['Tracks']),
     tags: data.tags ?? firstArray(raw, ['Tags', 'tagList', 'tagsList']),
     campaigns: data.campaigns ?? firstArray(raw, ['Campaigns']),
+    campaignStatuses: data.campaignStatuses ?? firstArray(raw, ['CampaignStatuses']),
+    platforms: data.platforms ?? firstArray(raw, ['Platforms']),
+    fields: data.fields ?? firstArray(raw, ['Fields']),
   }
 }
 

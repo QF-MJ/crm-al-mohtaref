@@ -70,3 +70,9 @@ export interface UserCreateInput {
   password: string
   permissions?: UserPermissionInput[]
 }
+
+/** جسم POST /api/auth/reset-password؛ userId يُضاف من مسار الصفحة */
+export interface ResetUserPasswordInput {
+  newPassword: string
+  confirmPassword: string
+}

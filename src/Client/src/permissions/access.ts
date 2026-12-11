@@ -37,6 +37,8 @@ export type Capability =
   // POST /api/users و PUT /api/users/{id}: مدير الإدارة فقط
   | 'users.create'
   | 'users.update'
+  // POST /api/auth/reset-password: مدير الإدارة فقط (ResetPasswordCommand)
+  | 'users.resetPassword'
   // GET /api/contacts: مدير الإدارة أو مدير المبيعات فقط
   | 'contacts.view'
   | 'contacts.filter'
@@ -45,10 +47,17 @@ export type Capability =
   // وتُفتح من قائمة العملاء؛ فنقصرها على من يملك الثلاثة معاً: مدير الإدارة ومدير المبيعات.
   // (إرسال الطلب دون قراءة الوسوم الحالية يمسحها، لأن الباك يزامن tagIds كما هي)
   | 'contacts.edit'
+  // استيراد العملاء: مدير الإدارة أو مدير المبيعات (IN-02)
+  | 'contacts.import'
   // المهام: كل مدير قسم (والإدارة ضمنهم)
   | 'tasks.view'
-  // الحملات الإعلانية: مدير الإدارة فقط حالياً
+  // الحملات الإعلانية: مدير الإدارة ومدير التسويق (من يدير الحملات يجب أن يراها)
   | 'campaigns.view'
+  // POST /api/campaigns: مدير التسويق أو مدير الإدارة (CreateCampaignCommand)
+  | 'campaigns.create'
+  // PATCH /api/campaigns/{id}/status و PUT: مدير التسويق أو مدير الإدارة
+  // (UpdateCampaignStatusCommand و UpdateCampaignCommand)
+  | 'campaigns.manage'
   // وحدات لم تُطلق في الباك بعد: تبقى صفحاتها التوضيحية متاحة بدل 403
   | 'modules.preview'
 
@@ -96,16 +105,20 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
         return isManager
       case 'users.create':
       case 'users.update':
+      case 'users.resetPassword':
         return isAdmin
       case 'contacts.view':
       case 'contacts.filter':
       case 'contacts.edit':
+      case 'contacts.import':
         return isAdmin || isSalesManager
       case 'tasks.view':
         // كل مدير قسم يرى المهام، وليس الأدمن فقط
         return isManager
       case 'campaigns.view':
-        return isAdmin
+      case 'campaigns.create':
+      case 'campaigns.manage':
+        return isAdmin || managerDepartments.includes(DEPARTMENT.marketing)
       default:
         return false
     }

@@ -1,6 +1,7 @@
 export { usersRoutes } from './routes'
 export type {
   PageInfo,
+  ResetUserPasswordInput,
   UserCreateInput,
   UserDetail,
   UserFilters,

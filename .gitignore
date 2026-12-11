@@ -61,3 +61,9 @@ nunit-*.xml
 **/node_modules/
 */*secrets*
 src/Server/CRM.AlMohtaref.Api/secrets/
+secrets/
+*credentials*.json
+*credentials*
+
+# Playwright CLI artifacts
+.playwright-cli/

@@ -13,6 +13,7 @@ export const VALIDATION = {
   passwordLower: 'validation.passwordLower',
   passwordDigit: 'validation.passwordDigit',
   passwordSpecial: 'validation.passwordSpecial',
+  passwordMismatch: 'validation.passwordMismatch',
   permissionRequired: 'validation.permissionRequired',
   duplicatePermission: 'validation.duplicatePermission',
 } as const
@@ -28,8 +29,8 @@ const fullNameSchema = z.string().trim().min(3, VALIDATION.minLength).max(100, V
 
 const emailSchema = z.string().trim().min(1, VALIDATION.required).email(VALIDATION.email)
 
-// نفس قواعد CreateUserCommandValidator في الباك
-const passwordSchema = z
+// نفس قواعد CreateUserCommandValidator في الباك — تُعاد في إعادة تعيين كلمة المرور أيضاً
+export const passwordSchema = z
   .string()
   .min(8, VALIDATION.passwordMin)
   .max(100, VALIDATION.passwordMax)

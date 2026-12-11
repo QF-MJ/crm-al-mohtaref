@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, Info, Search, StickyNote, UsersRound, X } from 'lucide-react'
-import { paths } from '@/app/router/paths'
+import { Check, Info, Search, StickyNote, Upload, UsersRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +11,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
+import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
 import { useContactLookups } from '@/features/lookups'
 import { useContacts } from '../api/contacts.queries'
@@ -43,9 +43,18 @@ export function ContactsPage() {
   const navigate = useNavigate()
   const access = useAccess()
   const canFilter = access.can('contacts.filter')
+  const [searchParams] = useSearchParams()
+  // بعد الاستيراد نعود لصفحة العملاء مع تصفية الحملة تلقائياً
+  const initialCampaignId = searchParams.get('campaignId') ?? ''
 
-  const [draft, setDraft] = useState<DraftFilters>(EMPTY_DRAFT)
-  const [filters, setFilters] = useState<ContactFilters>({ pageNumber: 1 })
+  const [draft, setDraft] = useState<DraftFilters>(() => ({
+    ...EMPTY_DRAFT,
+    campaignId: initialCampaignId,
+  }))
+  const [filters, setFilters] = useState<ContactFilters>({
+    pageNumber: 1,
+    campaignId: initialCampaignId || undefined,
+  })
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [tagQuery, setTagQuery] = useState('')
 
@@ -165,6 +174,17 @@ export function ContactsPage() {
         breadcrumb={t('contacts.breadcrumb')}
         title={t('contacts.title')}
         description={t('contacts.subtitle')}
+        actions={
+          access.can('contacts.import') ? (
+            <Link
+              to={paths.clientsImport}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <Upload aria-hidden="true" className="size-4" />
+              {t('contacts.importAction')}
+            </Link>
+          ) : null
+        }
       />
 
       <div className="flex items-start gap-3 rounded-lg border border-s-4 border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
