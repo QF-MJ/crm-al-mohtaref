@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch, type FieldError } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, Check, Info, Search, UsersRound, X } from 'lucide-react'
@@ -25,6 +25,8 @@ interface ContactEditFormProps {
   createdByUserName?: string
   isPending: boolean
   errorMessage?: string
+  /** رسالة من الخادم تخص رقم الهاتف (409: الرقم مستخدم لجهة تواصل أخرى) */
+  phoneServerError?: string
   onSubmit: (values: ContactEditFormValues) => void
   onCancel: () => void
 }
@@ -38,6 +40,7 @@ export function ContactEditForm({
   createdByUserName,
   isPending,
   errorMessage,
+  phoneServerError,
   onSubmit,
   onCancel,
 }: ContactEditFormProps) {
@@ -49,7 +52,8 @@ export function ContactEditForm({
     control,
     handleSubmit,
     reset,
-    formState: { errors },
+    setError,
+    formState: { errors, isDirty },
   } = useForm<ContactEditFormValues>({
     resolver: zodResolver(contactEditSchema),
     defaultValues,
@@ -60,6 +64,17 @@ export function ContactEditForm({
   useEffect(() => {
     reset(defaultValues)
   }, [defaultValues, reset])
+
+  // خطأ الخادم يظهر تحت حقل الهاتف نفسه، ويزول عند تعديل الرقم (إعادة التحقق onChange)
+  useEffect(() => {
+    if (phoneServerError) {
+      setError('phoneNumber', { type: 'server', message: phoneServerError }, { shouldFocus: true })
+    }
+  }, [phoneServerError, setError])
+
+  // رسائل التحقق المحلية مفاتيح ترجمة، أما رسائل الخادم فنص جاهز
+  const fieldError = (error?: FieldError) =>
+    error?.message ? (error.type === 'server' ? error.message : t(error.message)) : undefined
 
   const fullName = useWatch({ control, name: 'fullName' })
   const selectedTagIds = useWatch({ control, name: 'tagIds' }) ?? []
@@ -105,7 +120,7 @@ export function ContactEditForm({
               label={t('contacts.edit.fullName')}
               htmlFor="contact-full-name"
               hint={t('contacts.edit.fullNameHint')}
-              error={errors.fullName?.message}
+              error={fieldError(errors.fullName)}
             >
               <Input
                 id="contact-full-name"
@@ -121,7 +136,7 @@ export function ContactEditForm({
               label={t('contacts.edit.phone')}
               htmlFor="contact-phone"
               hint={t('contacts.edit.phoneHint')}
-              error={errors.phoneNumber?.message}
+              error={fieldError(errors.phoneNumber)}
             >
               <Input
                 id="contact-phone"
@@ -182,6 +197,11 @@ export function ContactEditForm({
 
               return (
                 <div className="mt-4 space-y-3">
+                  {errors.tagIds && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {fieldError(errors.tagIds as FieldError)}
+                    </p>
+                  )}
                   {selectedTags.length > 0 && (
                     <div>
                       <p className="mb-1.5 text-[11px] font-medium text-slate-500">
@@ -280,7 +300,7 @@ export function ContactEditForm({
         </section>
 
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" disabled={isPending || !isDirty}>
             {isPending ? t('contacts.edit.saving') : t('contacts.edit.save')}
           </Button>
           <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>
@@ -360,7 +380,6 @@ function Field({
   error?: string
   children: ReactNode
 }) {
-  const { t } = useTranslation()
   return (
     <div className="space-y-1.5">
       <Label htmlFor={htmlFor}>{label}</Label>
@@ -368,7 +387,7 @@ function Field({
       {hint && !error && <p className="text-xs leading-5 text-slate-400">{hint}</p>}
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          {t(error)}
+          {error}
         </p>
       )}
     </div>

@@ -68,21 +68,23 @@ export function useUpdateContact() {
       )
 
       // الاسم في جدول العملاء المحمّل مسبقاً، دون إعادة جلب الصفحة
-      queryClient.setQueriesData<ContactsPage>(
-        {
-          queryKey: contactsKey,
-          predicate: (query) => Array.isArray((query.state.data as ContactsPage | undefined)?.items),
-        },
-        (page) =>
-          page
-            ? {
-                ...page,
-                items: page.items.map((contact) =>
-                  contact.id === contactId ? { ...contact, name: input.fullName } : contact,
-                ),
-              }
-            : page,
+      const listQueries = {
+        queryKey: contactsKey,
+        predicate: (query: { state: { data: unknown } }) =>
+          Array.isArray((query.state.data as ContactsPage | undefined)?.items),
+      }
+      queryClient.setQueriesData<ContactsPage>(listQueries, (page) =>
+        page
+          ? {
+              ...page,
+              items: page.items.map((contact) =>
+                contact.id === contactId ? { ...contact, name: input.fullName } : contact,
+              ),
+            }
+          : page,
       )
+      // نتائج التصفية بالوسوم/الهاتف قد تتغير: نعلّم القوائم كقديمة فتُجلب عند العودة إليها فقط
+      void queryClient.invalidateQueries({ ...listQueries, refetchType: 'none' })
     },
   })
 }

@@ -279,7 +279,9 @@
       "notFoundHint": "The contact details couldn't be found. Go back to the unified profile and try again.",
       "accessDenied": "You can't edit this customer",
       "accessDeniedHint": "Your permissions don't cover editing this customer's details.",
-      "backToList": "Back to the client list"
+      "backToList": "Back to the client list",
+      "phoneTaken": "This phone number is already used by another contact.",
+      "tooManyTags": "You can select up to 50 tags."
     },
     "actions": "Actions",
     "addNote": "Add note",

@@ -181,10 +181,9 @@ const contacts = createContacts()
 // تعديل بيانات العميل يحفظ الهاتف والوسوم في الذاكرة حتى تنعكس على الملف الموحد.
 const contactPhones = new Map<string, string>()
 const contactTagIds = new Map<string, string[]>()
-const DEFAULT_CONTACT_PHONE = '+966 55 123 4567'
-
+// رقم افتراضي فريد لكل جهة تواصل بصيغة الباك (+?[0-9]{7,15}) حتى يمكن تجربة تعارض الأرقام (409)
 const contactPhone = (contactId: string) =>
-  contactPhones.get(contactId) ?? DEFAULT_CONTACT_PHONE
+  contactPhones.get(contactId) ?? `+96655${contactId.replace(/\D/g, '').slice(-7).padStart(7, '0')}`
 
 const contactTagIdsFor = (contactId: string) =>
   contactTagIds.get(contactId) ?? [tags[0].id, tags[2].id]
@@ -472,43 +471,53 @@ export const contactsHandlers = [
     return HttpResponse.json(body)
   }),
 
-  // يعكس عقد التعديل المتوقع: PUT /api/contacts/{contactId} بجسم { fullName, phoneNumber, tagIds }
+  // يعكس PUT /api/contacts/{contactId} بجسم { fullName, phoneNumber, tagIds }:
+  // UpdateContactCommandValidator (400) ثم UpdateContactCommandHandler (404 / 409) ثم 204
   http.put(`${env.apiUrl}/contacts/:contactId`, async ({ params, request }) => {
     await delay(250)
     const contactId = String(params.contactId ?? '')
-    const contact = contacts.find((item) => item.id === contactId)
-    if (!contact) {
-      return HttpResponse.json(
-        { status: 404, message: 'العميل غير موجود.' },
-        { status: 404 },
-      )
-    }
-
     const body = (await request.json().catch(() => null)) as {
       fullName?: unknown
       phoneNumber?: unknown
       tagIds?: unknown
     } | null
 
-    const fullName = typeof body?.fullName === 'string' ? body.fullName.trim() : ''
-    const phoneNumber = typeof body?.phoneNumber === 'string' ? body.phoneNumber.trim() : ''
+    const fullName = typeof body?.fullName === 'string' ? body.fullName : ''
+    const phoneNumber = typeof body?.phoneNumber === 'string' ? body.phoneNumber : ''
+    const tagIds = Array.isArray(body?.tagIds) ? body.tagIds.map(String) : null
 
-    if (!fullName || !phoneNumber) {
+    const validationErrors = [
+      !fullName.trim() && "'Full Name' must not be empty.",
+      fullName.length > 200 && "The length of 'Full Name' must be 200 characters or fewer.",
+      !/^\+?[0-9]{7,15}$/.test(phoneNumber) && 'رقم الهاتف غير صالح',
+      tagIds && tagIds.length > 50 && 'لا يمكن إضافة أكثر من 50 تاغ',
+      tagIds && new Set(tagIds).size !== tagIds.length && 'التاغز مكررة',
+    ].filter(Boolean)
+    if (validationErrors.length > 0) {
       return HttpResponse.json(
-        { status: 400, message: 'الاسم ورقم الهاتف مطلوبان.' },
+        { status: 400, message: validationErrors.join(' ') },
         { status: 400 },
+      )
+    }
+
+    const contact = contacts.find((item) => item.id === contactId)
+    if (!contact) {
+      return HttpResponse.json({ status: 404, message: 'جهة الاتصال غير موجودة' }, { status: 404 })
+    }
+    if (contacts.some((item) => item.id !== contactId && contactPhone(item.id) === phoneNumber)) {
+      return HttpResponse.json({ status: 409, message: 'رقم الهاتف مستخدم مسبقاً' }, { status: 409 })
+    }
+    if (tagIds?.some((tagId) => !tags.some((tag) => tag.id === tagId))) {
+      return HttpResponse.json(
+        { status: 404, message: 'واحد أو أكثر من التاغز غير موجود' },
+        { status: 404 },
       )
     }
 
     contact.name = fullName
     contactPhones.set(contactId, phoneNumber)
-
-    if (Array.isArray(body?.tagIds)) {
-      const validTagIds = body.tagIds
-        .map((tagId) => String(tagId))
-        .filter((tagId) => tags.some((tag) => tag.id === tagId))
-      contactTagIds.set(contactId, validTagIds)
-    }
+    // الباك يزامن الوسوم دائماً: غياب tagIds يعني مسح وسوم جهة التواصل
+    contactTagIds.set(contactId, tagIds ?? [])
 
     return new HttpResponse(null, { status: 204 })
   }),

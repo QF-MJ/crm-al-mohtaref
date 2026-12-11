@@ -3,13 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
-import { describeApiError, toApiError } from '@/api/errors'
+import { describeApiError, isHumanMessage, toApiError } from '@/api/errors'
 import { ErrorState } from '@/components/common/ErrorState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
 import { useContactLookups } from '@/features/lookups'
-import type { ContactEditFormValues } from '../schemas/contact.schema'
+import { toUpdateContactInput, type ContactEditFormValues } from '../schemas/contact.schema'
 import { useContactProfile } from '../api/contacts.profile.queries'
 import { useUpdateContact } from '../api/contacts.queries'
 import { ContactEditForm } from '../components/ContactEditForm'
@@ -25,6 +25,7 @@ export function CustomerEditPage() {
   const lookupsQuery = useContactLookups()
   const updateMutation = useUpdateContact()
   const [errorMessage, setErrorMessage] = useState('')
+  const [phoneServerError, setPhoneServerError] = useState('')
 
   const contact = profileQuery.data?.contact
   const contactId = contact?.mainInfo?.id
@@ -153,23 +154,37 @@ export function CustomerEditPage() {
 
   const submit = (values: ContactEditFormValues) => {
     setErrorMessage('')
-    // نمرّر أسماء الوسوم المختارة مع الطلب حتى يُحدّث الكاش محلياً بلا إعادة جلب
-    const tagNames = new Map(
-      (lookupsQuery.data?.tags ?? []).map((tag) => [String(tag.id), tag.name]),
-    )
-    const tags = values.tagIds.flatMap((tagId) => {
+    setPhoneServerError('')
+    const input = toUpdateContactInput(values)
+    // نمرّر أسماء الوسوم المختارة مع الطلب حتى يُحدّث الكاش محلياً بلا إعادة جلب.
+    // وسوم العميل الحالية مصدر احتياطي للأسماء إن تعذّر تحميل قائمة الوسوم.
+    const tagNames = new Map<string, string>([
+      ...(contact?.tags ?? []).map((tag) => [tag.id, tag.name] as const),
+      ...(lookupsQuery.data?.tags ?? []).map((tag) => [String(tag.id), tag.name] as const),
+    ])
+    const tags = input.tagIds.flatMap((tagId) => {
       const name = tagNames.get(tagId)
       return name ? [{ id: tagId, name }] : []
     })
     updateMutation.mutate(
-      { contactId, input: values, tags },
+      { contactId, input, tags },
       {
         onSuccess: () => {
           toast.success(t('contacts.edit.updateSuccess'))
           navigate(paths.studentProfile(studentId))
         },
         onError: (error) => {
-          setErrorMessage(describeApiError(error, t))
+          const { status, message } = toApiError(error)
+          // 409 في UpdateContactCommandHandler تعني فقط أن الرقم مستخدم لجهة تواصل أخرى
+          if (status === 409) {
+            setPhoneServerError(
+              isHumanMessage(message) ? message : t('contacts.edit.phoneTaken'),
+            )
+          } else if (status === 403) {
+            setErrorMessage(t('contacts.edit.accessDeniedHint'))
+          } else {
+            setErrorMessage(describeApiError(error, t))
+          }
           toast.error(t('contacts.edit.updateFailed'))
         },
       },
@@ -188,6 +203,7 @@ export function CustomerEditPage() {
         createdByUserName={contact?.mainInfo?.createdByUserName}
         isPending={updateMutation.isPending}
         errorMessage={errorMessage || undefined}
+        phoneServerError={phoneServerError || undefined}
         onSubmit={submit}
         onCancel={() => navigate(paths.studentProfile(studentId))}
       />
