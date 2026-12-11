@@ -46,6 +46,14 @@ export interface CampaignDetailsDto extends Omit<CampaignListItemDto, 'trackName
   createdByUserFullName: string | null
   /** يُحذف من الرد إذا كان null (JsonIgnore WhenWritingNull) */
   platforms?: CampaignPlatform[] | null
+  /** الشيتات المرتبطة بعد المزامنة (CampaignSheetDto)؛ تُحذف من الرد إذا كانت null */
+  sheets?: CampaignSheet[] | null
+}
+
+/** CampaignSheetDto: تبويب (Sheet) من ملف غوغل شيت بعد المزامنة */
+export interface CampaignSheet {
+  id: string
+  name: string
 }
 
 /** GET /api/campaigns → CampaignsPageDto */
@@ -97,6 +105,9 @@ export interface CampaignDetails extends CampaignListItem {
   /** '' إذا لم يرسله الباك */
   trackId: string
   platforms: CampaignPlatform[]
+  /** معرّف ملف غوغل شيت فقط ('' إن لم يُربط)؛ الرابط الكامل تبنيه الواجهة */
+  spreadsheetId: string
+  sheets: CampaignSheet[]
 }
 
 export interface CampaignsPage {

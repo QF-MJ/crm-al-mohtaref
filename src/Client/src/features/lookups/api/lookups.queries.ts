@@ -5,6 +5,7 @@ import { getLookups } from './lookups.api'
 // حالات الحملة enum ثابت في الواجهة (الباك لا يعيدها في lookups)
 const campaignLookupTypes: LookupType[] = ['Tracks', 'Platforms']
 const departmentLookupTypes: LookupType[] = ['Departments']
+const questionLookupTypes: LookupType[] = ['Tags', 'Fields']
 const emptyLookupTypes: LookupType[] = []
 
 // include ثابتة لكل مجموعة حتى لا تتغير queryKey مع كل render
@@ -58,4 +59,9 @@ export function useContactLookups(enabled = true) {
 // الحملات: المسارات للفلاتر وفورم التعديل، والمنصات لفورم التعديل
 export function useCampaignLookups(enabled = true) {
   return useLookups(campaignLookupTypes, enabled)
+}
+
+// إعداد أسئلة الشيت: الوسوم لخيارات الأسئلة، والحقول للأسئلة النصية
+export function useQuestionLookups(enabled = true) {
+  return useLookups(questionLookupTypes, enabled)
 }

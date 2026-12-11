@@ -19,6 +19,8 @@ export const paths = {
   campaignsNew: '/campaigns/new',
   campaign: (id: string) => `/campaigns/${encodeURIComponent(id)}`,
   campaignEdit: (id: number | string) => `/campaigns/${id}/edit`,
+  campaignSheet: (campaignId: string, sheetId: string) =>
+    `/campaigns/${encodeURIComponent(campaignId)}/sheets/${encodeURIComponent(sheetId)}`,
   campaignsReports: '/campaigns/reports',
   academicSubscribed: '/academic/subscribed-clients',
   academicRecord: (studentId: string) => `/academic/records/${studentId}`,

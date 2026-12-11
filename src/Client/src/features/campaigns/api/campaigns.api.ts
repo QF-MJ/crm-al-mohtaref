@@ -66,6 +66,24 @@ export function updateCampaignStatus(campaignId: string, status: CampaignStatus)
     .then(() => undefined)
 }
 
+// PATCH /api/campaigns/{id}/spreadsheet { url } → 204 (UpdateSpreadsheetCommand)
+// مدير التسويق أو الإدارة، والحملة "معتمدة" فقط. الباك يستخرج المعرّف من الرابط ويتأكد أن الملف
+// موجود ومشارك مع حساب الخدمة، ثم يحوّل الحالة تلقائياً إلى "قيد التنفيذ".
+// 400 إذا لم تكن معتمدة، 409 إذا كانت مرتبطة بشيتات، 404/403 من غوغل (الملف غير موجود/غير مشارك).
+export function updateCampaignSpreadsheet(campaignId: string, url: string) {
+  return api
+    .patch<void>(`/campaigns/${encodeURIComponent(campaignId)}/spreadsheet`, { url })
+    .then(() => undefined)
+}
+
+// POST /api/campaigns/{id}/sheets/sync → 204 (SyncSheetsCommand)
+// يضيف التبويبات الجديدة فقط من الملف (الموجودة سابقاً لا تتكرر)، مع أسئلتها (أسماء الأعمدة).
+export function syncCampaignSheets(campaignId: string) {
+  return api
+    .post<void>(`/campaigns/${encodeURIComponent(campaignId)}/sheets/sync`)
+    .then(() => undefined)
+}
+
 function toListItem(dto: CampaignListItemDto): CampaignListItem {
   return {
     id: String(dto?.id ?? ''),
@@ -90,5 +108,11 @@ function toDetails(dto: CampaignDetailsDto): CampaignDetails {
     description: dto?.description?.trim() ?? '',
     createdByUserFullName: dto?.createdByUserFullName?.trim() ?? '',
     platformsNames: platforms.map((platform) => platform.name).filter(Boolean),
+    spreadsheetId: dto?.spreadsheetId?.trim() ?? '',
+    sheets: Array.isArray(dto?.sheets)
+      ? dto.sheets
+          .filter((sheet) => sheet?.id)
+          .map((sheet) => ({ id: String(sheet.id), name: sheet.name?.trim() ?? '' }))
+      : [],
   }
 }

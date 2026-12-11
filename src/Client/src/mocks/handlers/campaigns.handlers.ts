@@ -1,5 +1,6 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
+import { ensureSheet, MOCK_SPREADSHEET_TABS } from './sheets.handlers'
 import {
   CAMPAIGN_STATUSES,
   type CampaignDetailsDto,
@@ -16,6 +17,9 @@ import {
 // - POST /campaigns ينشئ حملة بحالة New ويعيد معرّفها
 // - PATCH /campaigns/{id}/status لمدير الإدارة فقط، وهو الطريقة الوحيدة لتغيير الحالة
 // - PUT /campaigns/{id} بلا حالة، ويُرفض (409) إلا إذا كانت الحملة New أو NeedsModification
+// - PATCH /campaigns/{id}/spreadsheet { url }: "معتمدة" فقط، ثم "قيد التنفيذ" (UpdateSpreadsheetCommandHandler)
+//   الرابط الذي يحتوي "not-shared" يحاكي ملفاً غير مشارك مع حساب الخدمة (403 من غوغل)
+// - POST /campaigns/{id}/sheets/sync يضيف التبويبات الجديدة فقط (MOCK_SPREADSHEET_TABS)
 
 const guid = (suffix: number) => `00000000-0000-0000-0000-${String(suffix).padStart(12, '0')}`
 const PAGE_SIZE = 20
@@ -55,6 +59,9 @@ interface MockCampaign {
   trackId: string
   status: CampaignStatus
   platformIds: string[]
+  spreadsheetId?: string | null
+  /** أسماء التبويبات بعد المزامنة (الشيتات نفسها في sheets.handlers) */
+  sheetNames?: string[]
 }
 
 // 26 حملة لتجربة الانتقال للصفحة الثانية، بنفس نمط عناوين الباك "المسار_السنة_الشهر_اليوم"
@@ -105,6 +112,18 @@ campaigns.unshift(...readCreated())
 for (const [id, edits] of Object.entries(readSavedEdits())) {
   const campaign = campaigns.find((item) => item.id === id)
   if (campaign) Object.assign(campaign, edits)
+}
+
+// حملة "قيد التنفيذ" جاهزة بملف وشيت، حتى تُجرّب صفحة الشيت مباشرة في وضع الـ mock
+const demo = campaigns.find((item) => item.id === guid(902))
+if (demo && demo.spreadsheetId === undefined) {
+  demo.spreadsheetId = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_demo'
+  demo.sheetNames = ['Programming_Leads']
+}
+
+// الشيتات تعيش في الذاكرة: نعيد إنشاءها (بنفس المعرّفات) لكل حملة تمت مزامنتها
+for (const campaign of campaigns) {
+  for (const name of campaign.sheetNames ?? []) ensureSheet(campaign.id, name)
 }
 
 function saveEdits(campaign: MockCampaign) {
@@ -227,7 +246,8 @@ export const campaignsHandlers = [
     const body: CampaignDetailsDto = {
       ...listItem,
       description: campaign.description,
-      spreadsheetId: null,
+      spreadsheetId: campaign.spreadsheetId ?? null,
+      sheets: (campaign.sheetNames ?? []).map((name) => ensureSheet(campaign.id, name)),
       track: { id: campaign.trackId, name: trackName(campaign.trackId) ?? '' },
       createdByUserFullName: 'أمجد عاشور',
       platforms: platforms.filter((platform) => campaign.platformIds.includes(platform.id)),
@@ -270,6 +290,66 @@ export const campaignsHandlers = [
       platformIds: [...new Set(body!.platformIds)],
     })
     saveEdits(campaign)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.patch(`${env.apiUrl}/campaigns/:campaignId/spreadsheet`, async ({ params, request }) => {
+    await delay(400)
+    if (!canManage(request)) return forbidden()
+    const campaign = campaigns.find((item) => item.id === params.campaignId)
+    if (!campaign) return notFound()
+    const body = (await request.json().catch(() => null)) as { url?: string } | null
+    const url = body?.url?.trim() ?? ''
+    // UpdateSpreadsheetCommandValidator
+    if (!url) return invalid('رابط غوغل شيت مطلوب')
+    const match =
+      /^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{20,})(?:\/|$|\?|#)/i.exec(
+        url,
+      )
+    if (!/^https:\/\/docs\.google\.com\//i.test(url)) {
+      return invalid('رابط غوغل شيت يجب أن يكون رابط https://docs.google.com صالح')
+    }
+    if (!match) return invalid('رابط غوغل شيت يجب أن يحتوي على معرّف شيت (Spreadsheet ID) صالح')
+    // UpdateSpreadsheetCommandHandler
+    if (campaign.status !== 'Approved') {
+      return invalid('لا يمكن تحديث رابط الحملة لأن الحملة لم تتم الموافقة عليها بعد')
+    }
+    if (campaign.sheetNames?.length) {
+      return HttpResponse.json(
+        { status: 409, message: 'لا يمكن تعديل الرابط لأن الحملة مرتبطة بملفات غوغل شيت بالفعل' },
+        { status: 409 },
+      )
+    }
+    if (url.includes('not-shared')) {
+      return HttpResponse.json(
+        {
+          status: 403,
+          message:
+            'لا توجد صلاحية للوصول إلى الملف. تأكد من مشاركته مع بريد حساب الخدمة (Service Account)',
+        },
+        { status: 403 },
+      )
+    }
+    campaign.spreadsheetId = match[1]
+    campaign.status = 'InProgress'
+    saveEdits(campaign)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.post(`${env.apiUrl}/campaigns/:campaignId/sheets/sync`, async ({ params, request }) => {
+    await delay(700)
+    if (!canManage(request)) return forbidden()
+    const campaign = campaigns.find((item) => item.id === params.campaignId)
+    if (!campaign) return notFound()
+    if (!campaign.spreadsheetId) return invalid('معرّف ملف Google Sheets غير مرتبط بهذه الحملة')
+    // SyncSheetsCommandHandler: التبويبات الموجودة لا تتكرر
+    const existing = new Set(campaign.sheetNames ?? [])
+    const added = MOCK_SPREADSHEET_TABS.filter((name) => !existing.has(name))
+    if (added.length) {
+      campaign.sheetNames = [...existing, ...added]
+      for (const name of added) ensureSheet(campaign.id, name)
+      saveEdits(campaign)
+    }
     return new HttpResponse(null, { status: 204 })
   }),
 ]

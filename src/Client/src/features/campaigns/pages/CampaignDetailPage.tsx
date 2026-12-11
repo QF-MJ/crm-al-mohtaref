@@ -11,6 +11,7 @@ import { useAccess } from '@/permissions/useAccess'
 import { useCampaign } from '../api/campaigns.queries'
 import { CampaignStatusBadge } from '../components/CampaignStatusBadge'
 import { CampaignStatusSelect } from '../components/CampaignStatusSelect'
+import { CampaignSheetsSection } from '../components/CampaignSheetsSection'
 import { isCampaignEditable } from '../lib/campaignStatus'
 import { useBudgetFormatter } from '../lib/useBudgetFormatter'
 
@@ -60,6 +61,8 @@ export function CampaignDetailPage() {
   // وتغيير الحالة (PATCH) لمدير الإدارة فقط
   const canEdit = access.can('campaigns.manage') && isCampaignEditable(campaign.status)
   const canChangeStatus = access.can('campaigns.changeStatus')
+  // ملف غوغل شيت والمزامنة والأسئلة: نفس صلاحية الإدارة (مدير التسويق أو الإدارة)
+  const canManageSheets = access.can('campaigns.manage')
 
   return (
     <section className="space-y-5">
@@ -137,6 +140,8 @@ export function CampaignDetailPage() {
               </div>
             )}
           </section>
+
+          {canManageSheets && <CampaignSheetsSection campaign={campaign} />}
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <h2 className="flex items-center gap-2 font-semibold text-slate-900">
