@@ -3,7 +3,6 @@ using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Domain.Entities.Questions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
-using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using CRM.AlMohtaref.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;

@@ -42,7 +42,7 @@ public class UpdateQuestionCommandHandler(IQuestionSheetRepository questionCampa
         Guid? newOptionSetId = null;
 
         // Resolve or create the option set for non-text questions
-        if (request.Type != QuestionType.Text)
+        if (request.Type != QuestionType.Text && request.Type != QuestionType.Skip)
         {
             newOptionSetId = await ResolveOptionSetIdAsync(request.Options, link, cancellationToken);
         }
