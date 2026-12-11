@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Questions;
+using CRM.AlMohtaref.Domain.Entities.Questions;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
@@ -21,22 +21,12 @@ internal static class QuestionConfigurationSeedRules
 
         // every stored field has the configuration of its type: Text answers are written into that field.
         // The Target is the first part of the field name (Contact.* -> Contact, Student.* -> Student).
-        // "Platform" is not Contact / Student, so its Target is null (none); in the other branch it is QuestionTarget.None.
+        // "Platform" is not Contact / Student, so its Target is QuestionTarget.None.
         foreach (var key in FieldSeedRules.Fields.Keys)
         {
-            if (string.Equals(key, "Platform", StringComparison.OrdinalIgnoreCase))
-            {
-                rules.Add(new QuestionConfigurationRule(QuestionType.Text, QuestionTarget.None, key));
-            }
-            else
-            {
-                QuestionTarget? target = Enum.TryParse<QuestionTarget>(key.Split('.')[0], out var parsed)
-                    ? parsed
-                    : null;
-                rules.Add(new QuestionConfigurationRule(QuestionType.Text, target, key));
-            }
+            QuestionTarget target = Enum.TryParse<QuestionTarget>(key.Split('.')[0], out var parsed) ? parsed : QuestionTarget.None;
+            rules.Add(new QuestionConfigurationRule(QuestionType.Text, target, key));
         }
-
 
         // Choice-like configurations are target-specific.
         foreach (var target in new[] { QuestionTarget.Student, QuestionTarget.Contact })
@@ -46,7 +36,7 @@ internal static class QuestionConfigurationSeedRules
             rules.Add(new QuestionConfigurationRule(QuestionType.Boolean, target, null));
         }
 
-        // Skip is a global configuration and has no target (the column is not imported).
+        // Skip is the only configuration without a Target (null): the column is not imported.
         rules.Add(new QuestionConfigurationRule(QuestionType.Skip, null, null));
 
         return rules.ToArray();
