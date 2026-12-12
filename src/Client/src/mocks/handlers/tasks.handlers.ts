@@ -317,6 +317,13 @@ function canUpdate(me: MockAccount, task: MockTask) {
   return Boolean(assignee && isManagerOf(me, assignee))
 }
 
+/** UpdateTaskStatusCommandHandler.IsOwnerAsync: المنفذ نفسه، أو مدير الإدارة، أو مدير في أحد أقسام المنفذ */
+function canChangeStatus(me: MockAccount, task: MockTask) {
+  if (sameId(task.assignedToId, me.userId) || isAdminManager(me)) return true
+  const assignee = findAccount(task.assignedToId)
+  return Boolean(assignee && isManagerOf(me, assignee))
+}
+
 const SALES_DEPARTMENT = 'المبيعات'
 const EMPLOYEE = 'موظف'
 
@@ -598,6 +605,35 @@ export const tasksHandlers = [
             assignedToId: body.assignedToUserId!,
           }
         : item,
+    )
+    const saved = tasks.find((item) => item.id === task.id)
+    if (saved) {
+      saveTaskChanges((current) => ({
+        ...current,
+        updated: { ...current.updated, [saved.id]: saved },
+      }))
+    }
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // PATCH /tasks/{id}/status { taskStatus } → 204، كما في UpdateTaskStatusCommandHandler:
+  // validator (400) ثم 404 ثم IsOwnerAsync: المنفذ نفسه، أو مدير الإدارة، أو مدير في أحد أقسام المنفذ
+  http.patch(`${env.apiUrl}/tasks/:taskId/status`, async ({ request, params }) => {
+    await delay(250)
+    const me = mockSessionAccount(request)
+    if (!me) return error(401, 'Unauthorized')
+
+    const body = (await request.json().catch(() => null)) as { taskStatus?: Status } | null
+    if (!body?.taskStatus || !(body.taskStatus in STATUS_NAMES)) {
+      return error(400, 'حالة المهمة غير صالحة')
+    }
+
+    const task = tasks.find((item) => sameId(item.id, String(params.taskId)))
+    if (!task) return error(404, 'المهمة غير موجودة')
+    if (!canChangeStatus(me, task)) return error(403, 'ليس لديك صلاحية لتحديث حالة المهمة')
+
+    tasks = tasks.map((item) =>
+      item.id === task.id ? { ...item, status: body.taskStatus! } : item,
     )
     const saved = tasks.find((item) => item.id === task.id)
     if (saved) {

@@ -30,6 +30,23 @@ export function canEditTask(
 }
 
 /**
+ * نفس قواعد UpdateTaskStatusCommandHandler (PATCH /api/tasks/{id}/status):
+ * لا يوجد شرط "مدير" على الأمر، ثم IsOwnerAsync: المنفذ نفسه (ولو كان موظفاً)،
+ * أو مدير الإدارة، أو مدير في أحد أقسام المنفذ (/lookups/managers/{me}/users).
+ * منشئ المهمة وحده لا يكفي هنا، بخلاف canEditTask.
+ */
+export function canChangeTaskStatus(
+  task: TaskDetail,
+  access: Access,
+  currentUserId: string | undefined,
+  managedUsers: LookupItem[] | undefined,
+): boolean {
+  if (!task.assignedToUser) return access.isAdmin
+  if (sameId(task.assignedToUser.id, currentUserId) || access.isAdmin) return true
+  return Boolean(managedUsers?.some((user) => sameId(user.id, task.assignedToUser?.id)))
+}
+
+/**
  * هل يظهر اسم الموظف كرابط لصفحته؟ نفس قواعد GET /api/users/{id} و users.view:
  * مدير الإدارة يرى الجميع، ومدير القسم يرى نفسه وموظفي أقسامه، والموظف لا يرى صفحات الموظفين.
  */

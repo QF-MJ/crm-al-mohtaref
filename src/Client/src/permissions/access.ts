@@ -46,6 +46,9 @@ export type Capability =
   // الملكية لكل مهمة (المنشئ/مدير الإدارة/مدير قسم المنفذ) يفرضها الباك وتفحصها الصفحة.
   | 'tasks.create'
   | 'tasks.update'
+  // PATCH /api/tasks/{id}/status: بلا شرط دور على الأمر؛ الملكية (المنفذ نفسه أو مدير الإدارة
+  // أو مدير قسم المنفذ) يفرضها الباك، وهي نفس نطاق المهام التي يراها المستخدم في قائمته.
+  | 'tasks.changeStatus'
   // DELETE /api/tasks/{id}: مدير الإدارة فقط (DeleteTaskCommand)
   | 'tasks.delete'
   // PATCH /api/campaigns/leads/{id}/status: مدير الإدارة أو مدير/موظف المبيعات.
@@ -105,7 +108,8 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
       case 'contacts.filter':
         return isAdmin || isSalesManager
       case 'tasks.view':
-        // كل مستخدم مسجّل يرى مهامه؛ الباك يفرض النطاق (نفسه أو موظفي أقسامه إن كان مديراً)
+      case 'tasks.changeStatus':
+        // كل مستخدم مسجّل يرى مهامه ويغيّر حالتها؛ الباك يفرض النطاق (نفسه أو موظفي أقسامه إن كان مديراً)
         return true
       case 'tasks.create':
       case 'tasks.update':

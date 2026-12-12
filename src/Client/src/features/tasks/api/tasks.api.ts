@@ -6,6 +6,7 @@ import type {
   TaskFilters,
   TaskId,
   TasksPage,
+  TaskStatusValue,
   TaskSummary,
   TaskUpdateInput,
 } from '../types'
@@ -48,6 +49,13 @@ export const createTask = (body: TaskCreateInput) =>
 // الباك يستبدل كل الحقول (PUT) ويرجّع 204
 export const updateTask = (id: TaskId, body: TaskUpdateInput) =>
   api.put<void>(`/tasks/${encodeURIComponent(id)}`, body).then(() => undefined)
+
+// PATCH /api/tasks/{id}/status { taskStatus } → 204. تغيير الحالة فقط بدون باقي الحقول.
+// الصلاحية في الباك: مدير أي قسم (UpdateTaskStatusCommand). القيمة تُرسل بالاسم (JsonStringEnumConverter).
+export const updateTaskStatus = (id: TaskId, status: TaskStatusValue) =>
+  api
+    .patch<void>(`/tasks/${encodeURIComponent(id)}/status`, { taskStatus: status })
+    .then(() => undefined)
 
 // DELETE /api/tasks/{id} → 204. مدير الإدارة فقط (DeleteTaskCommand)،
 // و 409 إذا كانت المهمة فرعية أو لها مهام فرعية
