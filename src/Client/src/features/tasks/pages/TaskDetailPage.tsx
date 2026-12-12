@@ -13,13 +13,18 @@ import { describeApiError, toApiError } from '@/api/errors'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useManagedUsers } from '@/features/lookups'
-import { useTask, useUpdateTask } from '../api/tasks.queries'
+import { useChangeTaskStatus, useTask } from '../api/tasks.queries'
 import { TASK_STATUSES, statusFromName } from '../taskEnums'
 import { TaskStatusBadge } from '../components/TaskLabels'
 import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
 import { TaskContactsList } from '../components/TaskContactsList'
 import { DeleteTaskButton } from '../components/DeleteTaskDialog'
-import { canChangeLeadStatus, canEditTask, canOpenUser } from '../lib/taskAccess'
+import {
+  canChangeLeadStatus,
+  canChangeTaskStatus,
+  canEditTask,
+  canOpenUser,
+} from '../lib/taskAccess'
 import { formatDateTime } from '../lib/dates'
 import type { TaskDetail, TaskStatusValue, TaskUser } from '../types'
 
@@ -70,6 +75,7 @@ export function TaskDetailPage() {
 
   const task = taskQuery.data
   const canEdit = canEditTask(task, access, userId, managedUsersQuery.data)
+  const canChangeStatus = canChangeTaskStatus(task, access, userId, managedUsersQuery.data)
   const canDelete = access.can('tasks.delete')
   const canChangeLead = canChangeLeadStatus(task, access, userId)
   const locale = i18n.language
@@ -80,7 +86,7 @@ export function TaskDetailPage() {
     />
   )
   const hasSideCards = Boolean(task.contacts || task.subTasks)
-  const statusCard = <StatusCard task={task} canEdit={canEdit} />
+  const statusCard = <StatusCard task={task} canChange={canChangeStatus} />
 
   return (
     <section className="space-y-5">
@@ -215,13 +221,13 @@ export function TaskDetailPage() {
   )
 }
 
-// تغيير الحالة (TM-02) عبر PUT نفسه: نرسل باقي الحقول كما هي ونغيّر الحالة فقط.
-// الباك يسمح بالتعديل للمنشئ ومدير الإدارة ومدير قسم المنفذ فقط، لا للمنفذ نفسه.
-function StatusCard({ task, canEdit }: { task: TaskDetail; canEdit: boolean }) {
+// تغيير الحالة (TM-02) عبر PATCH /tasks/{id}/status: الحالة وحدها دون إعادة إرسال باقي الحقول.
+// الباك يسمح للمنفذ نفسه ولمدير الإدارة ولمدير قسم المنفذ (canChangeTaskStatus).
+function StatusCard({ task, canChange }: { task: TaskDetail; canChange: boolean }) {
   const { t } = useTranslation()
   const currentStatus = statusFromName(task.statusName)
   const [status, setStatus] = useState<TaskStatusValue | ''>(currentStatus ?? '')
-  const updateMutation = useUpdateTask(task.id)
+  const updateMutation = useChangeTaskStatus()
 
   const statusOptions = TASK_STATUSES.map((item) => ({
     value: item.value,
@@ -229,16 +235,9 @@ function StatusCard({ task, canEdit }: { task: TaskDetail; canEdit: boolean }) {
   }))
 
   const save = () => {
-    if (!status || !task.assignedToUser) return
+    if (!status || status === currentStatus) return
     updateMutation.mutate(
-      {
-        title: task.title,
-        description: task.description?.trim() || undefined,
-        status,
-        startTime: task.startTime,
-        endTime: task.endTime,
-        assignedToUserId: task.assignedToUser.id,
-      },
+      { id: task.id, status },
       {
         onSuccess: () => toast.success(t('tasks.statusUpdated')),
         onError: (error) => toast.error(describeApiError(error, t)),
@@ -253,7 +252,7 @@ function StatusCard({ task, canEdit }: { task: TaskDetail; canEdit: boolean }) {
           <span className="text-slate-500">{t('tasks.currentStatus')}</span>
           <TaskStatusBadge statusName={task.statusName} />
         </div>
-        {canEdit ? (
+        {canChange ? (
           <>
             <label className="block space-y-1.5 text-xs font-medium text-slate-500">
               <span>{t('tasks.newStatus')}</span>

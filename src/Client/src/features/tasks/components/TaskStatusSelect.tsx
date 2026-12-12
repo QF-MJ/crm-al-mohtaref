@@ -9,7 +9,8 @@ import { TASK_STATUSES, statusFromName } from '../taskEnums'
 import type { TaskId, TaskStatusValue } from '../types'
 
 // تغيير حالة المهمة مباشرة من القائمة أو من بطاقة اللوحة (TM-02).
-// يظهر للمدراء فقط؛ الباك يتحقق من الملكية ويرفض بـ 403 إن لم يحق للمستخدم.
+// يظهر لكل من يرى المهمة؛ الباك يتحقق من الملكية (المنفذ أو مدير الإدارة أو مدير قسم المنفذ)
+// ويرفض بـ 403 إن لم يحق للمستخدم.
 export function TaskStatusSelect({
   taskId,
   taskTitle,

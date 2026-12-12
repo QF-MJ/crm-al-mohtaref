@@ -216,8 +216,9 @@ export function TasksPage() {
     [data, view],
   )
   const isEmpty = view === 'grouped' ? groups.length === 0 : tasks.length === 0
-  // PATCH /tasks/{id}/status للمدراء فقط (UpdateTaskStatusCommand)؛ الموظف يُرفض دائماً بـ 403
-  const canChangeStatus = access.can('tasks.update')
+  // PATCH /tasks/{id}/status: القائمة لا تعرض إلا مهام المستخدم أو موظفي أقسامه،
+  // وهو نفس نطاق الملكية في UpdateTaskStatusCommandHandler؛ فالموظف يغيّر حالة مهامه أيضاً.
+  const canChangeStatus = access.can('tasks.changeStatus')
   // اسم المنفذ يظهر عندما لا تكون كل المهام مسندة إليّ
   const viewingOther = filters.assignedToUserId !== userId
 

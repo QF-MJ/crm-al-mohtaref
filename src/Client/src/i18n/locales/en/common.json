@@ -297,7 +297,7 @@
     "newStatus": "New status",
     "saveStatus": "Save status",
     "statusUpdated": "Task status updated",
-    "statusReadOnly": "Only the task creator, the administration manager or the assignee's department manager can change the status.",
+    "statusReadOnly": "Only the assignee, the administration manager or the assignee's department manager can change the status.",
     "edit": "Edit task",
     "editTitle": "Edit task",
     "formTitle": "Task data",
