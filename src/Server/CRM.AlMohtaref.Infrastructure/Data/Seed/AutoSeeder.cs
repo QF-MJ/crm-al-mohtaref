@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Bogus;
 using CRM.AlMohtaref.Domain.Entities.Users;
@@ -7,13 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-// aliases only: importing the whole Tasks namespace would clash with System.Threading.Tasks.Task / TaskStatus
-using DomainTask = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
-using StudentTask = CRM.AlMohtaref.Domain.Entities.Tasks.StudentTask;
-using TaskState = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
-using TaskType = CRM.AlMohtaref.Domain.Entities.Tasks.TaskType;
-using IssueEntity = CRM.AlMohtaref.Domain.Entities.Issues.Issue;
-using IssueState = CRM.AlMohtaref.Domain.Entities.Issues.IssueStatus;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
@@ -33,9 +26,8 @@ namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 // - UserPermission: row 0 = admin (manager + administration). For the other users, the first user found in each
 //   department (except administration) is a Manager of it, everybody else is an Employee. The first users also get
 //   a second permission (Employee) in the next department; a manager skips it.
-// - Task / StudentTask are NOT random: they are built from the lead status of every student (see "tasks" below)
-// - Campaign.TaskId is filled after the tasks exist (Campaign must be seeded before Task, because the leads
-//   need it), so every Campaign points to its own Campaign task
+// - Task / StudentTask / Issue are NOT generated here: they have their own folders (Tasks, StudentTasks, Issues)
+//   with <Entity>Seeder + <Entity>SeedRules, run by DataSeeder after this seeder
 internal sealed class AutoSeeder
 {
     private sealed class Row : Dictionary<string, object?> { }
@@ -80,7 +72,7 @@ internal sealed class AutoSeeder
                 continue;
             }
 
-            var created = IsTaskEntity(et) ? await FillTaskEntityAsync(et) : await FillAsync(et);
+            var created = await FillAsync(et);
             _rows[et] = created;
             _db.ChangeTracker.Clear();
 
@@ -99,7 +91,9 @@ internal sealed class AutoSeeder
 
     private static bool IsSeedable(IEntityType et)
     {
-        return !et.IsOwned()
+        // Task / StudentTask / Issue have their own seeders (Tasks, StudentTasks, Issues folders)
+        return et.ClrType.Name is not ("Task" or "StudentTask" or "Issue")
+               && !et.IsOwned()
                && !et.ClrType.IsAbstract
                && et.BaseType == null
                && !et.HasSharedClrType
@@ -149,20 +143,6 @@ internal sealed class AutoSeeder
             foreach (var fk in e.GetForeignKeys())
                 if (fk.IsRequired && !_backEdges.Contains(fk) && fk.PrincipalEntityType != e && all.Contains(fk.PrincipalEntityType))
                     deps[e].Add(fk.PrincipalEntityType);
-
-        // Task is built from users / their permissions and departments / students / contacts / campaigns / leads:
-        // they must be seeded first.
-        // Added BEFORE the optional edges below, so an optional edge can never close a cycle through Task
-        // (this is also why Campaign.TaskId is filled afterwards, see LinkCampaignsAsync).
-        foreach (var e in all.Where(x => x.ClrType.Name == "Task"))
-            foreach (var d in all.Where(x => x.ClrType.Name is "User" or "UserPermission" or "Department" or "Student" or "Contact" or "Campaign" or "CampaignLead"))
-                deps[e].Add(d);
-
-        // Issue is built from the Task rows, so Task must always come first (also guaranteed by its required FK,
-        // but stated explicitly so it never depends on the model).
-        foreach (var e in all.Where(x => x.ClrType == typeof(IssueEntity)))
-            foreach (var d in all.Where(x => x.ClrType == typeof(DomainTask)))
-                deps[e].Add(d);
 
         bool DependsOn(IEntityType from, IEntityType target, HashSet<IEntityType> visited)
         {
@@ -693,486 +673,11 @@ internal sealed class AutoSeeder
         return null; // complex types: left to the entity default
     }
 
-    // ---------------------------------------------------------------- tasks
-    // Tasks are generated FROM the lead status, so the data is always consistent.
-    //
-    // Hierarchy (matches the API):
-    //   Campaign task            one per Campaign row; Campaign.TaskId points to it (see LinkCampaignsAsync).
-    //                            Its children are ONLY the stage tasks below (it never has SubTask children).
-    //     Contact / FollowUp / Confirmation / Placement task     ParentTaskId = the Campaign task (always)
-    //       SubTask            one per contact; ParentTaskId = the stage task; linked to that contact's students
-    //   Normal                 standalone, no sub-tasks
-    //   Issue                  holds sub-tasks (contacts only, no students are shown for an issue)
-    //                          AND is linked to exactly one Issue row (Issues.TaskId, see AddIssues)
-    //
-    // Which stage tasks a student gets, from the lead status of the student IN THAT CAMPAIGN:
-    //   New        -> nothing, or a Contact task still pending
-    //   Contacting -> Contact in progress
-    //   ContactFailed / Responded -> Contact done (Responded also has a FollowUp pending)
-    //   FollowingUp -> FollowUp in progress, FollowUpFailed -> FollowUp done
-    //   Confirming -> Confirmation in progress, Confirmed -> done (+ Placement pending)
-    //   Assigning -> Placement in progress, Assigned -> done
-    // The Campaign task itself: Completed when all its stage tasks are done, Pending when all are pending,
-    // otherwise InProgress; its dates cover its stage tasks.
-    //
-    // Who creates / executes what (departments and roles come from the seeded UserPermission rows):
-    //   Campaign task                              created by a manager who is NOT a sales manager,
-    //                                              executed by a Marketing employee
-    //   Contact / FollowUp / Confirmation /        created by a Sales manager (a sales manager never creates a
-    //     Placement tasks and their sub-tasks      Campaign task), executed by a Sales employee
-    //   Issue tasks and their sub-tasks            created by a Customer-service manager,
-    //                                              executed by a Customer-service employee
-    //   Normal                                     created by any manager, executed by employees of every department;
-    //                                              Administration / Academic guidance employees only get these
-    // A sub-task always has the same creator and executor as its parent. The admin never creates or executes tasks.
-    //
-    // Within each pool the task goes to whoever has the fewest tasks so far. Workflow tasks cannot be multiplied
-    // (they mirror the lead statuses), so extra Normal / Issue tasks are added until every employee is assigned at
-    // least SeedRules.MinTasksPerEmployee tasks (a parent and each of its sub-tasks count as one each).
-    // AssignedToUserId is non-nullable, so EVERY task (including pending ones) gets an executor.
-
-    private sealed record PlanTask(Guid Id, Guid? ParentId, string Title, string? Description, TaskType Type,
-        TaskState Status, DateTime Start, DateTime End, Guid CreatedBy, Guid ExecutedBy);
-
-    private List<PlanTask>? _taskPlan;
-    private readonly List<(Guid Task, Guid Student)> _studentTaskPlan = new();
-    private readonly List<(Guid Campaign, Guid Task)> _campaignTaskPlan = new();
-
-    private static bool IsTaskEntity(IEntityType et)
-    {
-        return et.ClrType == typeof(DomainTask) || et.ClrType == typeof(StudentTask) || et.ClrType == typeof(IssueEntity);
-    }
-
-    private async Task<List<Row>> FillTaskEntityAsync(IEntityType et)
-    {
-        var entries = new List<EntityEntry>();
-
-        if (et.ClrType == typeof(IssueEntity))
-        {
-            // built from the Task rows (just seeded, or already in the database)
-            AddIssues(entries);
-        }
-        else if (et.ClrType == typeof(DomainTask))
-        {
-            _taskPlan ??= BuildTaskPlan();
-
-            foreach (var t in _taskPlan)
-                entries.Add(_db.Add(new DomainTask
-                {
-                    Id = t.Id,
-                    ParentTaskId = t.ParentId,
-                    Title = t.Title,
-                    Description = t.Description,
-                    TaskType = t.Type,
-                    TaskStatus = t.Status,
-                    StartTime = t.Start,
-                    EndTime = t.End,
-                    CreatedByUserId = t.CreatedBy,
-                    AssignedToUserId = t.ExecutedBy
-                }));
-        }
-        else
-        {
-            _taskPlan ??= BuildTaskPlan();
-
-            foreach (var (taskId, studentId) in _studentTaskPlan)
-            {
-                var entry = _db.Add(new StudentTask
-                {
-                    Id = StableGuid("StudentTask", entries.Count),
-                    TaskId = taskId,
-                    StudentId = studentId
-                });
-                entry.Property("TaskType").CurrentValue = TaskType.SubTask;
-                entries.Add(entry);
-            }
-        }
-
-        if (entries.Count == 0) return new List<Row>();
-
-        await _db.SaveChangesAsync(_ct);
-
-        if (et.ClrType == typeof(DomainTask))
-            await LinkCampaignsAsync();
-
-        return entries.Select(Snapshot).ToList();
-    }
-
-    // One Issue per Task of type Issue (CK_Issues_TaskType_IssueOnly + FK (TaskId, TaskType) -> Tasks (Id, TaskType)).
-    // The shadow property TaskType must be Issue, and the Issue is created by the same employee who created the task.
-    // Title / description are the task's, the status follows the task's status.
-    private void AddIssues(List<EntityEntry> entries)
-    {
-        var issueTasks = RowsOf("Task")
-            .Where(r => r.TryGetValue("TaskType", out var tt) && tt is TaskType ty && ty == TaskType.Issue)
-            .ToList();
-
-        foreach (var r in issueTasks)
-        {
-            var taskId = (Guid)r["Id"]!;
-            var createdBy = (Guid)r["CreatedByUserId"]!;
-            var title = r.TryGetValue("Title", out var ti) && ti is string tis && tis.Length > 0 ? tis : SeedRules.TaskTitles["Issue"];
-            var description = r.TryGetValue("Description", out var de) && de is string des ? des : SeedRules.SampleText;
-            var taskStatus = r.TryGetValue("TaskStatus", out var ts) && ts is TaskState tst ? tst : TaskState.Pending;
-
-            var issue = IssueEntity.Create(title, description, taskId, createdBy, IssueStateOf(taskStatus, entries.Count));
-            issue.Id = StableGuid("Issue", entries.Count);
-
-            var entry = _db.Add(issue);
-            entry.Property("TaskType").CurrentValue = TaskType.Issue;
-            entries.Add(entry);
-        }
-    }
-
-    private static IssueState IssueStateOf(TaskState status, int index)
-    {
-        return status switch
-        {
-            TaskState.Pending => IssueState.Open,
-            TaskState.InProgress => IssueState.InProgress,
-            TaskState.Completed => index % 2 == 0 ? IssueState.Resolved : IssueState.Closed,
-            TaskState.Cancelled => IssueState.Closed,
-            TaskState.OnHold => IssueState.Open,
-            _ => IssueState.Open
-        };
-    }
-
-    // Campaign.TaskId (optional FK) cannot be filled while the campaigns are inserted: the tasks do not exist yet
-    // (they are built from the leads, which need the campaigns). So it is filled here, once the tasks are saved.
-    private async Task LinkCampaignsAsync()
-    {
-        var campaign = _seedable.FirstOrDefault(e => e.ClrType.Name == "Campaign");
-        var taskIdProp = campaign?.FindProperty("TaskId");
-        if (campaign == null || taskIdProp == null || _campaignTaskPlan.Count == 0) return;
-
-        var store = StoreObjectIdentifier.Table(campaign.GetTableName()!, campaign.GetSchema());
-        var table = Table(campaign);
-        var taskColumn = taskIdProp.GetColumnName(store);
-        var idColumn = campaign.FindPrimaryKey()!.Properties[0].GetColumnName(store);
-        var campaignRows = RowsOf("Campaign");
-
-        foreach (var (campaignId, taskId) in _campaignTaskPlan)
-        {
-            await _db.Database.ExecuteSqlRawAsync(
-                "UPDATE " + table + " SET [" + taskColumn + "] = {0} WHERE [" + idColumn + "] = {1}",
-                new object[] { taskId, campaignId }, _ct);
-
-            var row = campaignRows.FirstOrDefault(r => r.TryGetValue("Id", out var cid) && cid is Guid g && g == campaignId);
-            if (row != null) row["TaskId"] = taskId;
-        }
-
-        Console.WriteLine("[seed] Campaign: " + _campaignTaskPlan.Count + " campaigns linked to their Campaign task");
-    }
+    // ---------------------------------------------------------------- helpers
+    // (Task / StudentTask / Issue: see the Tasks, StudentTasks and Issues folders)
 
     private List<Row> RowsOf(string clrName)
     {
         return _rows.FirstOrDefault(kv => kv.Key.ClrType.Name == clrName).Value ?? new List<Row>();
-    }
-
-    private static List<(TaskType Stage, TaskState Status)> L(params (TaskType, TaskState)[] steps)
-    {
-        return steps.Select(s => (s.Item1, s.Item2)).ToList();
-    }
-
-    // lead status number (LeadStatus enum) -> tasks that must exist for that student
-    private static List<(TaskType Stage, TaskState Status)> Chain(int lead, int index)
-    {
-        const TaskType C = TaskType.Contact, F = TaskType.FollowUp, K = TaskType.Confirmation, P = TaskType.Placement;
-        const TaskState pend = TaskState.Pending, prog = TaskState.InProgress, done = TaskState.Completed;
-
-        return lead switch
-        {
-            1 => index % 2 == 0 ? L() : L((C, pend)),                 // New
-            2 => L((C, prog)),                                        // Contacting
-            3 => L((C, done)),                                        // ContactFailed
-            4 => L((C, done), (F, pend)),                             // Responded
-            5 => L((C, done), (F, prog)),                             // FollowingUp
-            6 => L((C, done), (F, done)),                             // FollowUpFailed
-            7 => L((C, done), (F, done), (K, prog)),                  // Confirming
-            8 => L((C, done), (F, done), (K, done), (P, pend)),       // Confirmed
-            9 => L((C, done), (F, done), (K, done), (P, prog)),       // Assigning
-            10 => L((C, done), (F, done), (K, done), (P, done)),      // Assigned
-            _ => L()
-        };
-    }
-
-    // (student, contact, campaign, lead status). The status lives on CampaignLead: one row per student per campaign.
-    private List<(Guid Student, Guid Contact, Guid Campaign, int Status)> CollectLeads(Dictionary<Guid, Guid> contactOfStudent)
-    {
-        var result = new List<(Guid, Guid, Guid, int)>();
-        var seen = new HashSet<(Guid, Guid)>(); // one lead per student per campaign
-
-        foreach (var r in RowsOf("CampaignLead"))
-        {
-            if (r.TryGetValue("StudentId", out var s) && s is Guid sid
-                && r.TryGetValue("CampaignId", out var c) && c is Guid cid
-                && r.TryGetValue("Status", out var st) && st != null
-                && contactOfStudent.TryGetValue(sid, out var contactId)
-                && seen.Add((sid, cid)))
-            {
-                result.Add((sid, contactId, cid, Convert.ToInt32(st)));
-            }
-        }
-
-        return result;
-    }
-
-    // Completed tasks sit in the past (earlier stage = earlier dates), in-progress around RefDate, pending in the future.
-    private static (DateTime Start, DateTime End) Window(TaskState status, int stage, int chunk)
-    {
-        var c = chunk % 3;
-        var start = status switch
-        {
-            TaskState.Completed => RefDate.AddDays(-60 + stage * 15 + c),
-            TaskState.Pending => RefDate.AddDays(1 + c),
-            _ => RefDate.AddDays(-5 - c)
-        };
-        var end = status switch
-        {
-            TaskState.Completed => start.AddDays(10),
-            TaskState.Pending => start.AddDays(14),
-            _ => RefDate.AddDays(5 + c)
-        };
-        return (start.Date, end.Date);
-    }
-
-    private List<PlanTask> BuildTaskPlan()
-    {
-        var plan = new List<PlanTask>();
-        _studentTaskPlan.Clear();
-        _campaignTaskPlan.Clear();
-
-        var users = RowsOf("User").Select(r => (Guid)r["Id"]!).ToList();
-        var students = RowsOf("Student").Where(r => r.TryGetValue("ContactId", out var c) && c is Guid).ToList();
-        if (users.Count == 0 || students.Count == 0) return plan;
-
-        var nonAdmin = users.Count > 1 ? users.Skip(1).ToList() : users; // the admin (row 0) never creates / executes tasks
-        var contactNames = RowsOf("Contact").ToDictionary(r => (Guid)r["Id"]!, r => r.TryGetValue("FullName", out var fn) ? fn as string : null);
-        var contactOfStudent = students.ToDictionary(r => (Guid)r["Id"]!, r => (Guid)r["ContactId"]!);
-        var studentsByContact = students.GroupBy(r => (Guid)r["ContactId"]!)
-            .ToDictionary(g => g.Key, g => g.Select(r => (Guid)r["Id"]!).ToList());
-
-        var campaigns = RowsOf("Campaign")
-            .Where(r => r.TryGetValue("Id", out var cid) && cid is Guid)
-            .Select(r => (Id: (Guid)r["Id"]!, Title: r.TryGetValue("Title", out var ct) ? ct as string : null))
-            .ToList();
-
-        // ---- who works where: (user, department name, is manager) from the seeded UserPermission rows
-        var departmentNames = RowsOf("Department")
-            .Where(r => r.TryGetValue("Id", out var depId) && depId is Guid)
-            .ToDictionary(r => (Guid)r["Id"]!, r => r.GetValueOrDefault("Name") as string ?? "");
-
-        var permissions = new List<(Guid User, string Department, bool Manager)>();
-        foreach (var r in RowsOf("UserPermission"))
-        {
-            if (r.GetValueOrDefault("UserId") is Guid permUser
-                && r.GetValueOrDefault("DepartmentId") is Guid permDept
-                && departmentNames.TryGetValue(permDept, out var permDeptName))
-            {
-                permissions.Add((permUser, permDeptName, r.GetValueOrDefault("Role") is Role permRole && permRole == Role.Manager));
-            }
-        }
-
-        var managerIds = permissions.Where(p => p.Manager).Select(p => p.User).ToHashSet();
-        var allManagers = nonAdmin.Where(u => managerIds.Contains(u)).ToList();
-        var employees = nonAdmin.Where(u => !managerIds.Contains(u)).ToList();
-
-        List<Guid> ManagersOf(string department) =>
-            allManagers.Where(u => permissions.Any(p => p.User == u && p.Manager && p.Department == department)).ToList();
-
-        List<Guid> EmployeesOf(string department) =>
-            employees.Where(u => permissions.Any(p => p.User == u && p.Department == department)).ToList();
-
-        // a pool that is empty (wrong seed data) falls back to a wider pool, so the seed never crashes
-        List<Guid> Pool(List<Guid> preferred, List<Guid> fallback, string what)
-        {
-            if (preferred.Count > 0) return preferred;
-            Console.WriteLine("[seed] Task: no " + what + " found, falling back to a wider group");
-            return fallback.Count > 0 ? fallback : nonAdmin;
-        }
-
-        var salesManagers = ManagersOf(SeedRules.SalesDepartment);
-
-        var salesEmployees = Pool(EmployeesOf(SeedRules.SalesDepartment), employees, "sales employees");
-        var marketingEmployees = Pool(EmployeesOf(SeedRules.MarketingDepartment), employees, "marketing employees");
-        var serviceEmployees = Pool(EmployeesOf(SeedRules.CustomerServiceDepartment), employees, "customer-service employees");
-        var normalExecutors = employees.Count > 0 ? employees : nonAdmin;
-
-        // Normal tasks are the only tasks of Administration / Academic guidance employees, and they are also spread
-        // over every other department: the fixed set goes round-robin over these 5 teams
-        var adminEmployees = Pool(EmployeesOf(SeedRules.AdminDepartment), employees, "administration employees");
-        var academicEmployees = Pool(EmployeesOf(SeedRules.AcademicDepartment), employees, "academic guidance employees");
-        var normalTeams = new[] { adminEmployees, academicEmployees, salesEmployees, marketingEmployees, serviceEmployees };
-
-        var salesCreators = Pool(salesManagers, allManagers, "sales managers");
-        var serviceCreators = Pool(ManagersOf(SeedRules.CustomerServiceDepartment), allManagers, "customer-service managers");
-        var campaignCreators = Pool(allManagers.Where(m => !salesManagers.Contains(m)).ToList(), allManagers, "non-sales managers");
-        var normalCreators = Pool(allManagers, nonAdmin, "managers");
-
-        // tasks created / executed so far per user (parent + each sub-task = 1 each)
-        var created = nonAdmin.ToDictionary(s => s, _ => 0);
-        var executed = nonAdmin.ToDictionary(s => s, _ => 0);
-
-        // the user of the pool with the fewest tasks; ties go to the first one (OrderBy is stable), so it is deterministic
-        Guid Least(Dictionary<Guid, int> load, List<Guid> pool) => pool.OrderBy(s => load[s]).First();
-
-        string Name(Guid contact) => contactNames.TryGetValue(contact, out var nm) && !string.IsNullOrWhiteSpace(nm) ? nm : contact.ToString()[..8];
-        string Cut(string text) => text.Length > 200 ? text[..200] : text;
-
-        // one task + its sub-tasks. parentTaskId is the parent of the task itself (the Campaign task for stage tasks).
-        // creators / executors = the pools the creator and the executor are taken from (the sub-tasks share them).
-        void AddBatch(Guid? parentTaskId, TaskType type, TaskState status, string title, int stage, int chunk,
-            List<(string Title, List<Guid> Students)> subs, List<Guid> creators, List<Guid> executors)
-        {
-            var (start, end) = Window(status, stage, chunk);
-            var weight = 1 + subs.Count;
-
-            var createdBy = Least(created, creators);
-            created[createdBy] += weight;
-
-            // AssignedToUserId is non-nullable: every task gets an executor, even pending ones.
-            var executedBy = Least(executed, executors);
-            executed[executedBy] += weight;
-
-            var parentId = StableGuid("Task", plan.Count);
-            plan.Add(new PlanTask(parentId, parentTaskId, Cut(title), SeedRules.SampleText, type, status, start, end, createdBy, executedBy));
-
-            foreach (var (subTitle, studentIds) in subs)
-            {
-                var id = StableGuid("Task", plan.Count);
-                plan.Add(new PlanTask(id, parentId, Cut(subTitle), null, TaskType.SubTask, status, start, end, createdBy, executedBy));
-                foreach (var sid in studentIds) _studentTaskPlan.Add((id, sid));
-            }
-        }
-
-        var leadsByCampaign = CollectLeads(contactOfStudent).ToLookup(l => l.Campaign);
-        var stages = new[] { TaskType.Contact, TaskType.FollowUp, TaskType.Confirmation, TaskType.Placement };
-        var states = new[] { TaskState.Completed, TaskState.InProgress, TaskState.Pending };
-        var index = 0;
-
-        // ---- one Campaign task per Campaign. Its stage tasks are built from the leads OF THAT CAMPAIGN:
-        //      stage task (parent = campaign task) -> one sub-task per contact -> that contact's students.
-        //      The Campaign task itself has no SubTask children: only the stage tasks.
-        foreach (var (campaignId, campaignTitle) in campaigns)
-        {
-            var label = string.IsNullOrWhiteSpace(campaignTitle) ? campaignId.ToString()[..8] : campaignTitle;
-
-            // the campaign task is added first (its id is the parent of the stage tasks);
-            // status / dates are filled below, once its stage tasks are known.
-            // Created by a manager who is not a sales manager, executed by a marketing employee.
-            var campaignIndex = plan.Count;
-            var campaignTaskId = StableGuid("Task", campaignIndex);
-            var campaignCreator = Least(created, campaignCreators);
-            created[campaignCreator]++;
-            var campaignExecutor = Least(executed, marketingEmployees);
-            executed[campaignExecutor]++;
-            plan.Add(new PlanTask(campaignTaskId, null, Cut(SeedRules.TaskTitles["Campaign"] + label), "بيانات تجريبية",
-                TaskType.Campaign, TaskState.Pending, RefDate, RefDate, campaignCreator, campaignExecutor));
-            _campaignTaskPlan.Add((campaignId, campaignTaskId));
-
-            var buckets = new Dictionary<(TaskType, TaskState, Guid), List<Guid>>();
-            var order = new List<(TaskType Stage, TaskState Status, Guid Contact)>();
-
-            foreach (var lead in leadsByCampaign[campaignId])
-                foreach (var (leadStage, leadState) in Chain(lead.Status, index++))
-                {
-                    var key = (leadStage, leadState, lead.Contact);
-                    if (!buckets.TryGetValue(key, out var list))
-                    {
-                        buckets[key] = list = new List<Guid>();
-                        order.Add(key);
-                    }
-                    list.Add(lead.Student);
-                }
-
-            // stage tasks: always children of the Campaign task, created by sales managers, executed by sales employees
-            for (var si = 0; si < stages.Length; si++)
-                foreach (var st in states)
-                {
-                    var stage = stages[si];
-                    var subs = order.Where(k => k.Stage == stage && k.Status == st)
-                        .Select(k => (SeedRules.SubTaskPrefix[stage.ToString()] + Name(k.Contact), buckets[(k.Stage, k.Status, k.Contact)]))
-                        .ToList();
-
-                    for (var chunk = 0; chunk * SeedRules.SubTasksPerParent < subs.Count; chunk++)
-                        AddBatch(campaignTaskId, stage, st,
-                            SeedRules.TaskTitles[stage.ToString()] + " - " + label + " (" + (chunk + 1) + ")", si, chunk,
-                            subs.Skip(chunk * SeedRules.SubTasksPerParent).Take(SeedRules.SubTasksPerParent).ToList(),
-                            salesCreators, salesEmployees);
-                }
-
-            // finish the campaign task from its stage tasks
-            var kids = plan.Where(p => p.ParentId == campaignTaskId).ToList();
-
-            var campaignState = kids.Count == 0 || kids.All(p => p.Status == TaskState.Pending) ? TaskState.Pending
-                : kids.All(p => p.Status == TaskState.Completed) ? TaskState.Completed
-                : TaskState.InProgress;
-
-            var campaignStart = RefDate.AddDays(1).Date;
-            var campaignEnd = RefDate.AddDays(15).Date;
-            if (kids.Count > 0)
-            {
-                campaignStart = kids.Min(p => p.Start);
-                campaignEnd = kids.Max(p => p.End);
-            }
-
-            plan[campaignIndex] = plan[campaignIndex] with
-            {
-                Status = campaignState,
-                Start = campaignStart,
-                End = campaignEnd
-            };
-        }
-
-        // ---- Normal: standalone, no sub-tasks. Created by any manager, executed by any employee.
-        // ---- Issue: sub-tasks only (one per contact; the contacts come from the students linked to the sub-task).
-        //      Created by customer-service managers, executed by customer-service employees.
-        // The first 16 are the fixed set (8 statuses x 2 types); after that more are added, one by one, until
-        // every employee executes at least SeedRules.MinTasksPerEmployee tasks. Issue tasks are only added while
-        // some customer-service employee is still below that number, everything else is filled with Normal tasks.
-        var contactIds = studentsByContact.Keys.ToList();
-        var generalStatuses = new[]
-        {
-            TaskState.Pending, TaskState.InProgress, TaskState.Completed, TaskState.OnHold,
-            TaskState.Cancelled, TaskState.InProgress, TaskState.Completed, TaskState.Pending
-        };
-
-        var normalCount = 0;
-        var issueCount = 0;
-
-        for (var g = 0; g < 5000; g++)
-        {
-            if (g >= 16 && normalExecutors.All(e => executed[e] >= SeedRules.MinTasksPerEmployee)) break;
-
-            TaskType type;
-            if (g < 16) type = g % 2 == 0 ? TaskType.Normal : TaskType.Issue;
-            else type = g % 2 == 1 && serviceEmployees.Any(e => executed[e] < SeedRules.MinTasksPerEmployee) ? TaskType.Issue : TaskType.Normal;
-
-            var k = type == TaskType.Normal ? normalCount++ : issueCount++; // position inside its type
-            var status = generalStatuses[k % generalStatuses.Length];
-
-            if (type == TaskType.Normal)
-            {
-                // fixed set: round-robin over the departments (every department gets normal tasks);
-                // fill phase: the least-loaded employee overall, which is always an administration / academic
-                // employee first, because they have no other task type
-                var executors = g < 16 ? normalTeams[k % normalTeams.Length] : normalExecutors;
-
-                AddBatch(null, type, status, SeedRules.TaskTitles["Normal"] + " (" + (k + 1) + ")", 0, k,
-                    new List<(string Title, List<Guid> Students)>(), normalCreators, executors);
-            }
-            else
-            {
-                var subs = Enumerable.Range(0, 2 + k % 2)
-                    .Select(j => contactIds[(g * 3 + j) % contactIds.Count]).Distinct()
-                    .Select(cid => (Title: SeedRules.SubTaskPrefix["General"] + Name(cid), Students: studentsByContact[cid]))
-                    .ToList();
-
-                AddBatch(null, type, status, SeedRules.TaskTitles["Issue"] + " (" + (k + 1) + ")", 0, k,
-                    subs, serviceCreators, serviceEmployees);
-            }
-        }
-
-        return plan;
     }
 }

@@ -18,17 +18,13 @@ internal static class SeedRules
 
     public const int DefaultRows = 20;
 
-    // department names used by the task rules (must match the Department lookup below)
-    public const string SalesDepartment = "المبيعات";
-    public const string MarketingDepartment = "التسويق";
-    public const string CustomerServiceDepartment = "خدمة العملاء";
+    // the administration department (must match the Department lookup below). The department names used by the
+    // task rules are in Tasks/TaskSeedRules.cs.
     public const string AdminDepartment = "الإدارة";
-    public const string AcademicDepartment = "التوجيه الأكاديمي";
 
     // rows per entity (default = DefaultRows). The generator may raise a number when
     // a one-to-one relation needs more parents (e.g. Person must cover User + Contact + Student).
-    // Task / StudentTask / Issue are not listed: Task / StudentTask are built from the lead statuses,
-    // Issue is built from the Issue tasks (one Issue per Issue task) - see AutoSeeder.
+    // Task / StudentTask / Issue are not listed: they have their own seeders (Tasks, StudentTasks, Issues folders).
     public static readonly Dictionary<string, int> RowCounts = new()
     {
         ["User"] = 25,      // admin + 24 users
@@ -56,10 +52,6 @@ internal static class SeedRules
     {
         ("UserPermission", "RoleId", "مدير", "DepartmentId", "الإدارة")
     };
-
-    // every employee (every non-manager user except the admin) executes at least this many tasks (sub-tasks count too).
-    // Extra Normal / Issue tasks are added until everybody reaches it (see AutoSeeder, "tasks").
-    public const int MinTasksPerEmployee = 20;
 
     // lookup tables with fixed meaningful values: one row per item, written to the "Name" property.
     public static readonly Dictionary<string, string[]> Lookups = new()
@@ -101,51 +93,5 @@ internal static class SeedRules
             "برمجة_2026_09_11",
             "انجليزي_2026_10_30"
         }
-    };
-
-    // ---------------------------------------------------------------- tasks
-    //
-    // Who creates / executes which task (see AutoSeeder, "tasks"):
-    //
-    //   task type                          created by                              executed by
-    //   Campaign                           a manager who is NOT a sales manager    Marketing employees
-    //   Contact/FollowUp/Confirmation/     Sales managers                          Sales employees
-    //     Placement   (always a child of a Campaign task)
-    //   Issue                              Customer-service managers               Customer-service employees
-    //   Normal                             any manager                             Administration + Academic guidance employees
-    //                                                                              (their only task type), and also spread over
-    //                                                                              every other department
-    //
-    // - Campaign and Normal tasks never have sub-tasks of type SubTask
-    //   (a Campaign task only has the 4 stage tasks as children).
-    // - Every Campaign task is linked to an existing Campaign (Campaign.TaskId).
-    // - The admin never creates or executes tasks.
-
-    // sub-tasks per parent task (workflow tasks are split into batches of this size)
-    public const int SubTasksPerParent = 5;
-
-    // parent task titles, key = TaskType name.
-    // "Campaign" is a PREFIX: the Campaign task of each campaign is named prefix + campaign title.
-    // The stage tasks (Contact / FollowUp / Confirmation / Placement) get " - campaign title (n)" appended.
-    // "Issue": the title of the Issue task, and also the title of its Issue row.
-    public static readonly Dictionary<string, string> TaskTitles = new()
-    {
-        ["Contact"] = "تواصل أولي مع عملاء جدد",
-        ["FollowUp"] = "متابعة العملاء بعد الاستجابة",
-        ["Confirmation"] = "تثبيت العميل بالكورس",
-        ["Placement"] = "تسكين الطلاب في المجموعات المناسبة",
-        ["Normal"] = "مراجعة تقارير الأداء الأسبوعية",
-        ["Issue"] = "مشكلة في دخول الطالب للمنصة",
-        ["Campaign"] = "إدارة الحملة: "
-    };
-
-    // sub-task title = prefix + contact name (General = under Issue tasks)
-    public static readonly Dictionary<string, string> SubTaskPrefix = new()
-    {
-        ["Contact"] = "تواصل مع: ",
-        ["FollowUp"] = "متابعة: ",
-        ["Confirmation"] = "تثبيت التسجيل: ",
-        ["Placement"] = "تسكين طلاب: ",
-        ["General"] = "متابعة فرعية لطلاب ولي الأمر: "
     };
 }
