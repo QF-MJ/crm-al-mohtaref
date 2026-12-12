@@ -2,7 +2,6 @@
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
 using CRM.AlMohtaref.Application.Interfaces;
 using MediatR;
-using System.Text.RegularExpressions;
 
 namespace CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
 
@@ -18,7 +17,7 @@ public class ImportContactsCommandHandler(ICampaignRepository campaignRepository
             if (request.CampaignId.HasValue)
                 throw new NotFoundException($"الحملة المطلوبة غير موجودة أو غير نشطة");
 
-            return new ImportContactsResultDto(0, 0, 0, [], []);
+            return new ImportContactsResultDto(0, 0, 0, 0, 0, 0, [], []);
         }
 
         var campaignErrors = campaigns
@@ -30,14 +29,17 @@ public class ImportContactsCommandHandler(ICampaignRepository campaignRepository
 
         var sheetResults = withSpreadsheet.Count == 0
             ? new List<SheetImportSummaryDto>()
-            : await importService.ImportAsync(withSpreadsheet, ContactMatchMode.PhoneOrName, ct);
+            : await importService.ImportAsync(withSpreadsheet, ContactMatchMode.Phone, ct);
 
         return new ImportContactsResultDto(
             sheetResults.Count,
+            sheetResults.Sum(s => s.TotalRows),
             sheetResults.Sum(s => s.ImportedCount),
+            sheetResults.Sum(s => s.ImportedWithWarningsCount),
+            sheetResults.Sum(s => s.DuplicateCount),
             sheetResults.Sum(s => s.FailedCount),
-            campaignErrors,
-            sheetResults
+            sheetResults,
+            campaignErrors
         );
     }
 }

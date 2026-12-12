@@ -6,14 +6,18 @@ using CRM.AlMohtaref.Domain.Entities.Questions;
 namespace CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
 
 // One row -> ParsedRow. No reflection here: field columns only carry a ready FieldBinding.
-// Nothing is dropped silently: an invalid value or an unknown option becomes a row error
-// (ParsedRow.Errors) and the row is rejected with it.
+// Phone / names are the mandatory data (the import service rejects the row when one is missing).
+// Everything else is optional: an empty answer, an answer that matches no option or an invalid value
+// never rejects the row, it becomes a warning (ParsedRow.Warnings).
 public sealed class SheetRowParser : ISheetRowParser
 {
+    // false = no warning for an empty optional answer
+    private static readonly bool WarnOnEmptyAnswers = true;
+
     private static readonly IReadOnlyList<FieldValue> NoFields = Array.Empty<FieldValue>();
 
     // ',' Arabic comma ';' Arabic semicolon
-    private static readonly char[] Separators = { ',', '\u060C', ';', '\u061B', '|' };
+    private static readonly char[] Separators = { ',', '\u060C', ';', '\u061B' , '|' };
 
     public ParsedRow Parse(SheetMap map, IReadOnlyList<string> cells, int rowNumber)
     {
@@ -21,13 +25,19 @@ public sealed class SheetRowParser : ISheetRowParser
         var contactTags = new HashSet<Guid>();
         var studentTags = new HashSet<Guid>();
         List<FieldValue>? fields = null;
-        var errors = new List<string>();
+        var warnings = new List<string>();
 
         foreach (var column in map.Columns)
         {
             var cell = column.ColumnIndex < cells.Count ? cells[column.ColumnIndex] : null;
+
             if (string.IsNullOrWhiteSpace(cell))
+            {
+                if (WarnOnEmptyAnswers && column.Kind is ColumnKind.Field or ColumnKind.Options)
+                    warnings.Add($"الإجابة على سؤال «{column.Question.QuestionText}» فارغة");
+
                 continue;
+            }
 
             switch (column.Kind)
             {
@@ -52,21 +62,12 @@ public sealed class SheetRowParser : ISheetRowParser
                     if (column.Binding!.TryParse(value, out _))
                         (fields ??= new List<FieldValue>()).Add(new FieldValue(column.Binding, value));
                     else
-                        errors.Add($"القيمة «{value}» غير صالحة لسؤال «{column.Question.QuestionText}»");
+                        warnings.Add($"القيمة «{value}» غير صالحة لسؤال «{column.Question.QuestionText}» وتم تجاهلها");
                     break;
 
                 case ColumnKind.Options:
-                    var target = column.Target switch
-                    {
-                        QuestionTarget.Contact => contactTags,
-                        QuestionTarget.Student => studentTags,
-                        _ => null
-                    };
-
-                    if (target == null)
-                        errors.Add($"سؤال «{column.Question.QuestionText}» بدون مستهدف");
-                    else
-                        CollectTags(column, cell, target, errors);
+                    // the mapping guarantees the target is Contact or Student
+                    CollectTags(column, cell, column.Target == QuestionTarget.Contact ? contactTags : studentTags, warnings);
                     break;
             }
         }
@@ -80,11 +81,11 @@ public sealed class SheetRowParser : ISheetRowParser
 
         return new ParsedRow(rowNumber, rawPhone, phone, contactName, studentName, contactTags, studentTags, platform, fields ?? NoFields)
         {
-            Errors = errors
+            Warnings = warnings
         };
     }
 
-    private static void CollectTags(ColumnMapping column, string cell, HashSet<Guid> target, List<string> errors)
+    private static void CollectTags(ColumnMapping column, string cell, HashSet<Guid> target, List<string> warnings)
     {
         var text = ImportNormalizer.CleanText(cell);
 
@@ -96,7 +97,7 @@ public sealed class SheetRowParser : ISheetRowParser
 
         if (column.Question.Type != QuestionType.MultipleChoice)
         {
-            errors.Add($"الإجابة «{text}» ليست من خيارات سؤال «{column.Question.QuestionText}»");
+            warnings.Add($"الإجابة «{text}» لا تطابق أي خيار في سؤال «{column.Question.QuestionText}»");
             return;
         }
 
@@ -135,7 +136,7 @@ public sealed class SheetRowParser : ISheetRowParser
         }
 
         if (unknown.Count > 0)
-            errors.Add($"الإجابات «{string.Join("، ", unknown)}» ليست من خيارات سؤال «{column.Question.QuestionText}»");
+            warnings.Add($"الإجابات «{string.Join("، ", unknown)}» لا تطابق أي خيار في سؤال «{column.Question.QuestionText}»");
     }
 
     private static List<(int Start, int End)> Segments(string text)

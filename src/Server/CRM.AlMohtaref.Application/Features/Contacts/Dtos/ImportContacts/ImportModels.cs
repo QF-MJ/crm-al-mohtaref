@@ -79,6 +79,9 @@ public sealed record ParsedRow(
     // Reasons found while parsing (invalid value, unknown option...). A row with errors is rejected with all of them.
     public IReadOnlyList<string> Errors { get; init; } = Array.Empty<string>();
 
+    // Problems found while parsing optional answers (empty / unknown option / invalid value).
+    // They never reject the row: each one becomes a warning of the imported student.
+    public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
     public bool HasStudentData =>
         StudentName != null
         || StudentTagIds.Count > 0

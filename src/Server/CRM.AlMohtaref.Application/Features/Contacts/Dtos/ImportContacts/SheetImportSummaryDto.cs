@@ -5,7 +5,11 @@ public record SheetImportSummaryDto(
     string? SheetName,
     bool IsSuccess,
     string? SheetErrorMessage,
+    int TotalRows,
     int ImportedCount,
+    int ImportedWithWarningsCount,
+    int DuplicateCount,
     int FailedCount,
-    List<ImportContactErrorDto> RowErrors 
+    List<ImportWarningDto> Warnings,
+    List<ImportContactErrorDto> RowErrors
 );

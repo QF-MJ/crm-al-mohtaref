@@ -108,7 +108,7 @@ public class CampaignRepository(AppDbContext db)
     public async Task<bool> HasLeadsAsync(IEnumerable<Guid> platformCampaignIds, CancellationToken cancellationToken)
     {
         return await db.CampaignLeads
-            .AnyAsync(l => platformCampaignIds.Contains(l.PlatformCampaignId), cancellationToken);
+            .AnyAsync(l => l.PlatformCampaignId != null && platformCampaignIds.Contains(l.PlatformCampaignId.Value), cancellationToken);
     }
 
     public async Task<bool> ExistsAsync(Guid id, CancellationToken ct = default)

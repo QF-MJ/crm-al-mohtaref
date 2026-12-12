@@ -5,6 +5,7 @@ using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Domain.Entities.Academy;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
+using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Questions;
 
 namespace CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
@@ -12,10 +13,17 @@ namespace CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
 // DB 1: mappings of all sheets | Google: 1 request per spreadsheet | DB 2: existing contacts |
 // DB 3: existing leads | DB 4: one SaveChanges. Everything in between is in memory.
 //
-// A sheet stops (nothing imported, LastImportedRow unchanged) when its configuration cannot work:
-// unmapped column, no phone column, no platform when the campaign has several platforms...
-// A row is never skipped silently: it is rejected with every reason found.
+// A sheet stops (nothing imported, LastImportedRow unchanged) only when its configuration cannot work:
+// unmapped column, no phone / parent name / child name column.
+// Every other non-blank row ends in exactly ONE state:
+//   failed               phone empty or invalid, parent name empty, child name empty  (RowErrors, with the row number)
+//   duplicate            the same parent phone already has a child with the same name in the SAME campaign
+//                        (DuplicateCount only; the same child name under another parent is NOT a duplicate)
+//   imported             created with no warning
+//   imported + warnings  created, with one or more warnings (Warnings: studentId + message)
+// The platform is optional: no platform text = the lead is linked to the campaign only.
 public sealed class ContactsImportService(ISheetRepository sheetRepository, ICampaignRepository campaignRepository,
+    IContactRepository contactRepository,
     IGoogleSheetsService googleSheets, ISheetMappingService mappingService,
     ISheetRowParser rowParser, IContactResolver contactResolver, ICurrentUserService currentUser,
     IUnitOfWork unitOfWork) : IContactsImportService
@@ -60,7 +68,8 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
 
         await contactResolver.LoadAsync(active.SelectMany(j => j.Rows).ToList(), matchMode, ct);
 
-        var pending = ResolveRows(active);
+        var registered = await LoadRegisteredPhonesAsync(active, ct);
+        var pending = ResolveRows(active, registered);
         await CreateLeadsAsync(active, pending, ct);
 
         foreach (var job in active)
@@ -68,8 +77,8 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
 
         await unitOfWork.SaveChangesAsync(ct);
 
-        results.AddRange(active.Select(j => new SheetImportSummaryDto(
-            j.Sheet.Id, j.Sheet.Name, true, null, j.Imported, j.Errors.Count, j.Errors)));
+        // after the save: the ids of the new students exist now
+        results.AddRange(active.Select(ToSummary));
 
         return results;
     }
@@ -102,16 +111,15 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
             return Fail(job, ex.Message);
         }
 
+        // mandatory data: without these columns every row would fail, so the sheet stops with ONE clear message
         if (!job.Map.HasPhone)
             return Fail(job, "لا يوجد عمود مرتبط بحقل رقم الهاتف في هذه الورقة");
 
-        var platformCount = job.Campaign.PlatformCampaigns.Count;
+        if (!job.Map.Columns.Any(c => c.Kind == ColumnKind.ContactName))
+            return Fail(job, "لا يوجد عمود مرتبط بحقل اسم ولي الأمر في هذه الورقة");
 
-        if (platformCount == 0)
-            return Fail(job, "الحملة غير مرتبطة بأي منصة، اربطها بمنصة واحدة على الأقل قبل الاستيراد");
-
-        if (platformCount > 1 && job.Map.PlatformColumnIndex < 0)
-            return Fail(job, "الحملة مرتبطة بأكثر من منصة ولا يوجد في الورقة عمود مرتبط بحقل المنصة، لذلك لا يمكن تحديد منصة كل صف. اربط سؤال المنصة بحقل «المنصة»");
+        if (!job.Map.Columns.Any(c => c.Kind == ColumnKind.StudentName))
+            return Fail(job, "لا يوجد عمود مرتبط بحقل اسم الطفل في هذه الورقة");
 
         job.RowsRead = sheetData.Rows.Count;
 
@@ -125,8 +133,52 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
         return null;
     }
 
-    // validation first, Resolve last: a rejected row never creates contacts or students
-    private List<PendingLead> ResolveRows(List<SheetJob> jobs)
+    // (campaign, parent phone, child name) triples that are already registered in that campaign.
+    // The child name is compared INSIDE ONE PARENT only: two different parents may each have "Mohammed".
+    // Two children of the same parent with different names are two different registrations.
+    private async Task<HashSet<(Guid CampaignId, string Phone, string Child)>> LoadRegisteredPhonesAsync(List<SheetJob> jobs, CancellationToken ct)
+    {
+        var registered = new HashSet<(Guid CampaignId, string Phone, string Child)>();
+
+        var phones = jobs
+            .SelectMany(j => j.Rows)
+            .Where(r => r.Phone != null)
+            .Select(r => r.Phone!)
+            .Distinct()
+            .ToList();
+
+        if (phones.Count == 0)
+            return registered;
+
+        var contacts = await contactRepository.GetMatchingAsync(phones, Array.Empty<string>(), ct);
+
+        var studentIds = contacts
+            .SelectMany(c => c.Students)
+            .Where(s => s.Id != Guid.Empty)
+            .Select(s => s.Id)
+            .Distinct()
+            .ToList();
+
+        if (studentIds.Count == 0)
+            return registered;
+
+        var campaignIds = jobs.Select(j => j.Campaign.Id).Distinct().ToList();
+        var leads = await campaignRepository.GetExistingLeadKeysAsync(campaignIds, studentIds, ct);
+
+        foreach (var contact in contacts)
+        {
+            foreach (var campaignId in campaignIds)
+            {
+                foreach (var student in contact.Students.Where(s => leads.Contains((campaignId, s.Id))))
+                    registered.Add((campaignId, contact.PhoneNumber, ImportNormalizer.NormalizeName(student.FullName)));
+            }
+        }
+
+        return registered;
+    }
+
+    // validation first, Resolve last: a failed or duplicate row never creates contacts or students
+    private List<PendingLead> ResolveRows(List<SheetJob> jobs, HashSet<(Guid CampaignId, string Phone, string Child)> registered)
     {
         var pending = new List<PendingLead>();
         var platformCache = new Dictionary<Guid, PlatformLookup>();
@@ -139,26 +191,45 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
 
             foreach (var row in job.Rows)
             {
-                var reasons = new List<string>(row.Errors);
+                // 1) failed: the mandatory data is missing
+                var reasons = new List<string>();
 
                 if (row.Phone == null)
                 {
                     reasons.Add(row.RawPhone == null
-                        ? "رقم الهاتف مفقود"
+                        ? "رقم الهاتف فارغ"
                         : $"رقم الهاتف «{row.RawPhone}» غير صالح");
                 }
 
-                var platform = platforms.Find(row.PlatformText, out var platformError);
-                if (platform == null)
-                    reasons.Add(platformError!);
+                if (row.ContactName == null)
+                    reasons.Add("اسم ولي الأمر فارغ");
 
-                if (!row.HasStudentData)
-                    reasons.Add("لا توجد أي بيانات للطفل في هذا الصف (الاسم أو الإجابات الخاصة به)");
+                if (row.StudentName == null)
+                    reasons.Add("اسم الطفل فارغ");
 
                 if (reasons.Count > 0)
                 {
                     job.Reject(row, string.Join(" | ", reasons));
                     continue;
+                }
+
+                // 2) duplicate: the SAME parent (phone) already has a child with this name in this campaign
+                var key = (job.Campaign.Id, row.Phone!, ImportNormalizer.NormalizeName(row.StudentName));
+                if (registered.Contains(key))
+                {
+                    job.Duplicates++;
+                    continue;
+                }
+
+                // 3) warnings: optional data problems, the row is imported anyway
+                var warnings = new List<string>(row.Warnings);
+
+                PlatformCampaign? platform = null;
+                if (!string.IsNullOrWhiteSpace(row.PlatformText))
+                {
+                    platform = platforms.Find(row.PlatformText);
+                    if (platform == null)
+                        warnings.Add(platforms.NotFoundMessage(row.PlatformText));
                 }
 
                 var (_, student) = contactResolver.Resolve(row, userId);
@@ -168,7 +239,8 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
                     continue;
                 }
 
-                pending.Add(new PendingLead(job, row, student, platform!));
+                registered.Add(key); // the next row with the same parent phone + child name in this campaign is a duplicate
+                pending.Add(new PendingLead(job, row, student, platform, warnings));
             }
         }
 
@@ -195,21 +267,28 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
         {
             var campaignId = p.Job.Campaign.Id;
 
+            // safety net: the same student is never registered twice in a campaign (re-import is idempotent)
             var duplicate = !seen.Add((campaignId, p.Student))
                 || (p.Student.Id != Guid.Empty && existing.Contains((campaignId, p.Student.Id)));
 
             if (duplicate)
             {
-                var name = p.Row.StudentName ?? p.Student.FullName;
-                p.Job.Reject(p.Row, string.IsNullOrWhiteSpace(name)
-                    ? "الطفل مسجل مسبقاً في هذه الحملة"
-                    : $"الطفل «{name}» مسجل مسبقاً في هذه الحملة");
+                p.Job.Duplicates++;
                 continue;
             }
 
-            p.Student.AddLead(campaignId, p.Platform.Id, LeadStatus.New);
+            p.Student.AddLead(campaignId, p.Platform?.Id, LeadStatus.New);
             ApplyLeadFields(p, campaignId);
-            p.Job.Imported++;
+
+            if (p.Warnings.Count == 0)
+            {
+                p.Job.Imported++;
+                continue;
+            }
+
+            p.Job.ImportedWithWarnings++;
+            foreach (var message in p.Warnings)
+                p.Job.Warnings.Add(new PendingWarning(p.Student, message));
         }
     }
 
@@ -228,14 +307,38 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
             field.Binding.Apply(lead, field.Value, FieldWriteMode.Overwrite);
     }
 
+    private static SheetImportSummaryDto ToSummary(SheetJob j)
+    {
+        return new SheetImportSummaryDto(
+            j.Sheet.Id,
+            j.Sheet.Name,
+            true,
+            null,
+            j.Rows.Count,
+            j.Imported,
+            j.ImportedWithWarnings,
+            j.Duplicates,
+            j.Errors.Count,
+            j.Warnings.Select(w => new ImportWarningDto(w.Student.Id, w.Message)).ToList(),
+            j.Errors
+        );
+    }
+
     private static SheetImportSummaryDto Fail(SheetJob job, string message)
     {
-        return new SheetImportSummaryDto(job.Sheet.Id, job.Sheet.Name, false, message, 0, 0, []);
+        return new SheetImportSummaryDto(job.Sheet.Id, job.Sheet.Name, false, message, 0, 0, 0, 0, 0, [], []);
     }
+
 
     private static bool IsBlank(IReadOnlyList<string> cells)
     {
-        return cells.All(string.IsNullOrWhiteSpace);
+        foreach (var cell in cells)
+        {
+            if (!string.IsNullOrWhiteSpace(cell))
+                return false;
+        }
+
+        return true;
     }
 
     private sealed class SheetJob(Campaign campaign, Sheet sheet)
@@ -254,7 +357,13 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
 
         public List<ImportContactErrorDto> Errors { get; } = new();
 
+        public List<PendingWarning> Warnings { get; } = new();
+
         public int Imported { get; set; }
+
+        public int ImportedWithWarnings { get; set; }
+
+        public int Duplicates { get; set; }
 
         public void Reject(ParsedRow row, string message)
         {
@@ -262,9 +371,12 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
         }
     }
 
-    private sealed record PendingLead(SheetJob Job, ParsedRow Row, Student Student, PlatformCampaign Platform);
+    private sealed record PendingLead(SheetJob Job, ParsedRow Row, Student Student, PlatformCampaign? Platform, List<string> Warnings);
 
-    // platform text of a row ("fb", "Instagram"...) -> the PlatformCampaign of the campaign
+    // the student is kept (not its id): a new student gets its id only on save
+    private sealed record PendingWarning(Student Student, string Message);
+
+    // platform text of a row ("fb", "Instagram"...) -> the PlatformCampaign of the campaign (or null)
     private sealed class PlatformLookup
     {
         // every name of a group matches a platform whose name is in the same group (whatever its language)
@@ -280,7 +392,6 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
         .ToArray();
 
         private readonly Dictionary<string, PlatformCampaign> _byName = new();
-        private readonly PlatformCampaign? _only;
         private readonly string _names;
 
         public PlatformLookup(Campaign campaign)
@@ -293,34 +404,24 @@ public sealed class ContactsImportService(ISheetRepository sheetRepository, ICam
             {
                 var key = ImportNormalizer.NormalizeName(pc.Platform.Name);
 
-                foreach (var group in AliasGroups.Where(g => g.Contains(key)))
-                    foreach (var alias in group)
+                foreach (var aliases in AliasGroups.Where(g => g.Contains(key)))
+                    foreach (var alias in aliases)
                         _byName.TryAdd(alias, pc);
             }
 
-            _only = campaign.PlatformCampaigns.Count == 1 ? campaign.PlatformCampaigns.First() : null;
             _names = string.Join("، ", campaign.PlatformCampaigns.Select(pc => pc.Platform.Name));
         }
 
-        public PlatformCampaign? Find(string? text, out string? error)
+        public PlatformCampaign? Find(string text)
         {
-            error = null;
+            return _byName.TryGetValue(ImportNormalizer.NormalizeName(text), out var found) ? found : null;
+        }
 
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                // no platform column, or an empty cell: only a single-platform campaign can decide
-                if (_only != null)
-                    return _only;
-
-                error = "خانة المنصة فارغة والحملة مرتبطة بأكثر من منصة";
-                return null;
-            }
-
-            if (_byName.TryGetValue(ImportNormalizer.NormalizeName(text), out var found))
-                return found;
-
-            error = $"المنصة «{text}» غير مرتبطة بهذه الحملة (المنصات المرتبطة: {_names})";
-            return null;
+        public string NotFoundMessage(string text)
+        {
+            return _names.Length == 0
+                ? $"المنصة «{text}» غير معروفة والحملة غير مرتبطة بأي منصة، تم تسجيل العميل بدون منصة"
+                : $"المنصة «{text}» غير مرتبطة بهذه الحملة (المنصات المرتبطة: {_names})، تم تسجيل العميل بدون منصة";
         }
     }
 }

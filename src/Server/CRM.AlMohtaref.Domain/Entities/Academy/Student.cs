@@ -46,7 +46,7 @@ public class Student : Person
         StudentTags.Add(new StudentTag(tagId));
     }
 
-    public CampaignLead AddLead(Guid campaignId, Guid platformCampaignId, LeadStatus status)
+    public CampaignLead AddLead(Guid campaignId, Guid? platformCampaignId, LeadStatus status)
     {
         var lead = new CampaignLead(campaignId, platformCampaignId, status, this);
         CampaignLeads.Add(lead);

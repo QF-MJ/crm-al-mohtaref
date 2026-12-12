@@ -1,4 +1,4 @@
-using CRM.AlMohtaref.Application.Common.Exceptions;
+﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
 using CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
 using CRM.AlMohtaref.Application.Interfaces;
@@ -28,9 +28,6 @@ public class ImportContactsCommandHandlerTests
         return campaign;
     }
 
-    private static SheetImportSummaryDto Sheet(int imported, int failed, bool success = true) =>
-        new(Guid.NewGuid(), "Sheet", success, null, imported, failed, new List<ImportContactErrorDto>());
-
     private void SetupActiveCampaigns(Guid? campaignId, params Campaign[] campaigns) =>
         _campaignRepo
             .Setup(r => r.GetActiveCampaignsAsync(campaignId, It.IsAny<CancellationToken>()))
@@ -58,6 +55,9 @@ public class ImportContactsCommandHandlerTests
         VerifyImportNeverCalled();
     }
 
+    private static SheetImportSummaryDto Sheet(int imported, int failed, bool success = true) =>
+        new(Guid.NewGuid(), "Sheet", success, null, imported + failed, imported, 0, 0, failed, [], []);
+
     [Fact]
     public async Task NoActiveCampaigns_WithoutCampaignId_ReturnsEmptyResult_AndDoesNotImport()
     {
@@ -66,10 +66,13 @@ public class ImportContactsCommandHandlerTests
         var result = await CreateHandler().Handle(new ImportContactsCommand(null), CancellationToken.None);
 
         Assert.Equal(0, result.TotalSheetsProcessed);
-        Assert.Equal(0, result.TotalImportedContacts);
-        Assert.Equal(0, result.TotalFailedContacts);
-        Assert.Empty(result.CampaignErrors);
+        Assert.Equal(0, result.TotalRows);
+        Assert.Equal(0, result.ImportedCount);
+        Assert.Equal(0, result.ImportedWithWarningsCount);
+        Assert.Equal(0, result.DuplicateCount);
+        Assert.Equal(0, result.FailedCount);
         Assert.Empty(result.SheetResults);
+        Assert.Empty(result.CampaignErrors);
         VerifyImportNeverCalled();
     }
 
@@ -89,7 +92,7 @@ public class ImportContactsCommandHandlerTests
     }
 
     [Fact]
-    public async Task CampaignWithSpreadsheet_IsImported_UsingPhoneOrNameMatching()
+    public async Task CampaignWithSpreadsheet_IsImported_UsingPhoneMatching()
     {
         var campaign = CreateCampaign("A", "sheet-a");
         SetupActiveCampaigns(null, campaign);
@@ -99,7 +102,7 @@ public class ImportContactsCommandHandlerTests
 
         _importService.Verify(s => s.ImportAsync(
             It.Is<List<Campaign>>(l => l.Count == 1 && l[0] == campaign),
-            ContactMatchMode.PhoneOrName,
+            ContactMatchMode.Phone,
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -152,12 +155,13 @@ public class ImportContactsCommandHandlerTests
 
         _importService.Verify(s => s.ImportAsync(
             It.Is<List<Campaign>>(l => l.Count == 2 && l[0] == withSheet1 && l[1] == withSheet2),
-            ContactMatchMode.PhoneOrName,
+            ContactMatchMode.Phone,
             It.IsAny<CancellationToken>()), Times.Once);
 
         Assert.Equal(new[] { withoutSheet.Id, blankSheet.Id }, result.CampaignErrors.Select(e => e.CampaignId));
         Assert.All(result.CampaignErrors, e => Assert.Equal(MissingSpreadsheetMessage, e.ErrorMessage));
     }
+
 
     [Fact]
     public async Task Totals_AreSumOfSheetResults()
@@ -169,8 +173,9 @@ public class ImportContactsCommandHandlerTests
         var result = await CreateHandler().Handle(new ImportContactsCommand(null), CancellationToken.None);
 
         Assert.Equal(3, result.TotalSheetsProcessed);
-        Assert.Equal(12, result.TotalImportedContacts);
-        Assert.Equal(5, result.TotalFailedContacts);
+        Assert.Equal(17, result.TotalRows);
+        Assert.Equal(12, result.ImportedCount);
+        Assert.Equal(5, result.FailedCount);
         Assert.Equal(sheets, result.SheetResults);
         Assert.Empty(result.CampaignErrors);
     }
@@ -184,8 +189,9 @@ public class ImportContactsCommandHandlerTests
         var result = await CreateHandler().Handle(new ImportContactsCommand(null), CancellationToken.None);
 
         Assert.Equal(0, result.TotalSheetsProcessed);
-        Assert.Equal(0, result.TotalImportedContacts);
-        Assert.Equal(0, result.TotalFailedContacts);
+        Assert.Equal(0, result.TotalRows);
+        Assert.Equal(0, result.ImportedCount);
+        Assert.Equal(0, result.FailedCount);
         Assert.Empty(result.SheetResults);
     }
 
@@ -199,7 +205,8 @@ public class ImportContactsCommandHandlerTests
 
         Assert.Single(result.CampaignErrors);
         Assert.Equal(1, result.TotalSheetsProcessed);
-        Assert.Equal(4, result.TotalImportedContacts);
-        Assert.Equal(2, result.TotalFailedContacts);
+        Assert.Equal(6, result.TotalRows);
+        Assert.Equal(4, result.ImportedCount);
+        Assert.Equal(2, result.FailedCount);
     }
 }

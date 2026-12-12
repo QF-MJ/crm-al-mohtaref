@@ -70,7 +70,7 @@ public sealed class SheetMappingService(IFieldBinder binder) : ISheetMappingServ
 
             used.Add(key, i);
 
-            if (SpecialFields.IsPlatform(question.FieldName))
+            if (string.Equals(question.FieldName?.Trim(), SpecialFields.Platform, StringComparison.OrdinalIgnoreCase))
             {
                 if (platformColumn >= 0)
                     errors.Add($"{name}: يوجد أكثر من عمود مرتبط بحقل المنصة (العمود {ColumnLetter(platformColumn)})");
