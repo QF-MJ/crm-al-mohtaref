@@ -57,7 +57,7 @@ namespace CRM.AlMohtaref.Api.Controllers
             return Ok(result);
         }
 
-        [HttpPatch("/{Id:guid}/status")]
+        [HttpPatch("{Id:guid}/status")]
         public async Task<IActionResult> UpdateTaskStatus(Guid Id , UpdateTaskStatusRequest request)
         {
             await sender.Send(request.ToCommand(Id));

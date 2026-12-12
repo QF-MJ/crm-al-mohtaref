@@ -49,6 +49,14 @@ public class TaskRepository(AppDbContext db)
                 .FirstOrDefaultAsync(t => t.Id == id, ct);
     }
 
+    public async Task<TaskEntity?> GetByIdNoTrackingAsync(Guid id, CancellationToken ct = default)
+    {
+        return await db.Tasks
+                .AsNoTracking()         
+                .FirstOrDefaultAsync(t => t.Id == id, ct);
+    }
+
+
     public async Task<TaskDetailsDto?> GetDetailAsync(Guid id, CancellationToken ct = default)
     {
         var h = await db.Tasks
