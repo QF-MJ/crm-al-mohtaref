@@ -62,6 +62,20 @@ export function useCampaignLookups(enabled = true) {
   return useLookups(campaignLookupTypes, enabled)
 }
 
+// The whole request fails if the API does not know one type (older APIs have no Fields),
+// so retry without it to still list the campaigns.
 export function useImportLookups(enabled = true) {
-  return useLookups(importLookupTypes, enabled)
+  return useQuery({
+    queryKey: ['lookups', 'import'],
+    queryFn: async ({ signal }) => {
+      try {
+        return await getLookups(importLookupTypes, signal)
+      } catch {
+        return getLookups(['Campaigns', 'Tags'], signal)
+      }
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+    enabled,
+  })
 }

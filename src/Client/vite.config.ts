@@ -9,7 +9,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://localhost:7077',
+        // Must match the https URL in the API's launchSettings.json
+        target: process.env.VITE_API_PROXY_TARGET ?? 'https://localhost:7271',
         changeOrigin: true,
         secure: false,
       },
