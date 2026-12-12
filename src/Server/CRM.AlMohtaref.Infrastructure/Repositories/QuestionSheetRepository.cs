@@ -24,6 +24,6 @@ public class QuestionSheetRepository(AppDbContext context) : IQuestionSheetRepos
     {
         return context.QuestionSheets
             .AsNoTracking()
-            .AnyAsync(x => x.SheetId != sheetId && x.QuestionId == questionId, cancellationToken);
+            .AnyAsync(x => x.SheetId != sheetId && x.QuestionId == questionId && x.Question.ConfigurationId != null, cancellationToken);
     }
 }

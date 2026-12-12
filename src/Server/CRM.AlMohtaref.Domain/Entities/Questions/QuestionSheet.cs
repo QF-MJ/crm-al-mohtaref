@@ -39,12 +39,12 @@ public class QuestionSheet
 
     public bool IsConfigurationChanged(Guid configurationId)
     {
-        return Question.ConfigurationId != configurationId;
+        return Question?.ConfigurationId != null && Question.ConfigurationId != configurationId;
     }
 
     public void Update(Guid configurationId, Guid? optionSetId)
     {
-        if (IsConfigurationChanged(configurationId))
+        if (Question.ConfigurationId == null || IsConfigurationChanged(configurationId))
             Question.ChangeConfiguration(configurationId);
 
         ChangeOptionSet(optionSetId);
