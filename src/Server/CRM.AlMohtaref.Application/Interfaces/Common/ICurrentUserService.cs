@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Common.Dtos;
 using CRM.AlMohtaref.Domain.Entities.Users;
 
-namespace CRM.AlMohtaref.Application.Interfaces.Common
+namespace CRM.AlMohtaref.Application.Interfaces
 {
     public interface ICurrentUserService
     {
@@ -13,8 +13,15 @@ namespace CRM.AlMohtaref.Application.Interfaces.Common
 
         List<UserPermission>? Permissions { get; }
 
-        bool HasDepartment(string? department);
+        bool IsDepartmentManager(string? department);
 
-        bool HasAnyDepartment(IEnumerable<PermissionDto>? permissions);
+        bool IsDepartmentMember(string departmentName);
+
+        bool IsManagerInAnyDepartment(IEnumerable<PermissionDto>? permissions);
+
+        bool IsAdministrationManager();
+
+
+
     }
 }

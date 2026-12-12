@@ -1,6 +1,7 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Questions;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using CRM.AlMohtaref.Domain.Enums;
+using TaskEntity = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
 
 namespace CRM.AlMohtaref.Domain.Entities.Campaigns;
 
@@ -14,6 +15,8 @@ public class Campaign
 
     public Guid TrackId { get; private set; }
 
+    public Guid? TaskId { get; private set; }
+
     public string? Url { get; private set; }
 
     public Guid CreatedByUserId { get; private set; }
@@ -21,6 +24,8 @@ public class Campaign
     public decimal? Budget { get; private set; }
 
     public Track Track { get; private set; }
+
+    public TaskEntity? Task { get; private set; }
 
     public User CreatedByUser { get; private set; }
 
@@ -36,6 +41,7 @@ public class Campaign
     {
         Title = string.Empty;
         Track = null!;
+        Task = null!;
         CreatedByUser = null!;
         CampaignStatus = CampaignStatus.New;
         Leads = new List<CampaignLead>();
@@ -59,7 +65,12 @@ public class Campaign
 
     public void ChangeStatus(CampaignStatus newStatus)
     {
-        CampaignStatus = newStatus;
+        CampaignStatus = newStatus; 
+    }
+
+    public void AssignTask(Guid taskId)
+    {
+        TaskId = taskId;
     }
 
     public void UpdateDetails(string title, string description, CampaignStatus status, Guid trackId, string url, decimal budget)
@@ -94,5 +105,4 @@ public class Campaign
             PlatformCampaigns.Add(new PlatformCampaign(platformId, Id));
         }
     }
-
 }

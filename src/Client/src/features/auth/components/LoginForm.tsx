@@ -68,7 +68,7 @@ export function LoginForm({ onSubmit, isPending, errorMessage }: LoginFormProps)
     setFocus('accountName')
   }, [setFocus])
 
-  // هزّة خفيفة عند ظهور رسالة خطأ جديدة فقط
+  // ���� ����� ��� ���� ����� ��� ����� ���
   useEffect(() => {
     if (errorMessage && errorMessage !== lastErrorRef.current) {
       setShake(false)
@@ -136,7 +136,7 @@ export function LoginForm({ onSubmit, isPending, errorMessage }: LoginFormProps)
             />
           </div>
           <p id="login-account-error" className="login-field__error" role="status" aria-live="polite">
-            {accountError ?? ' '}
+            {accountError ?? '�'}
           </p>
         </div>
 
@@ -177,7 +177,7 @@ export function LoginForm({ onSubmit, isPending, errorMessage }: LoginFormProps)
             role="status"
             aria-live="polite"
           >
-            {passwordError ?? (capsLockOn ? t('capsLockOn') : ' ')}
+            {passwordError ?? (capsLockOn ? t('capsLockOn') : '�')}
           </p>
         </div>
       </div>

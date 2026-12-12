@@ -9,7 +9,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using CRM.AlMohtaref.Infrastructure.ExternalServices;
 
 
 namespace CRM.AlMohtaref.Infrastructure;
@@ -50,6 +49,10 @@ public static class DependencyInjection
         services.AddScoped<IOptionRepository, OptionRepository>();
         services.AddScoped<IOptionSetRepository, OptionSetRepository>();
         services.AddScoped<IUserRefreshTokenRepository, UserRefreshTokenRepository>();
+        services.AddScoped<ITaskRepository, TaskRepository>();
+        services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
+        services.AddScoped<IIssueRepository, IssueRepository>();
+        services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
 
         return services;
     }

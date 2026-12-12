@@ -42,8 +42,20 @@ export type Capability =
   // GET /api/contacts: مدير الإدارة أو مدير المبيعات فقط
   | 'contacts.view'
   | 'contacts.filter'
-  // المهام: كل مدير قسم (والإدارة ضمنهم)
+  // GET /api/tasks: كل مستخدم يرى مهامه (TM-01)، والمدير يرى أيضاً مهام موظفي أقسامه
   | 'tasks.view'
+  // POST /api/tasks و PUT /api/tasks/{id}: مدير في أي قسم (AuthorizePermisions على الأمرين).
+  // الملكية لكل مهمة (المنشئ/مدير الإدارة/مدير قسم المنفذ) يفرضها الباك وتفحصها الصفحة.
+  | 'tasks.create'
+  | 'tasks.update'
+  // PATCH /api/tasks/{id}/status: بلا شرط دور على الأمر؛ الملكية (المنفذ نفسه أو مدير الإدارة
+  // أو مدير قسم المنفذ) يفرضها الباك، وهي نفس نطاق المهام التي يراها المستخدم في قائمته.
+  | 'tasks.changeStatus'
+  // DELETE /api/tasks/{id}: مدير الإدارة فقط (DeleteTaskCommand)
+  | 'tasks.delete'
+  // PATCH /api/campaigns/leads/{id}/status: مدير الإدارة أو مدير/موظف المبيعات.
+  // ملكية الموظف للـ lead تُفحص في الواجهة عبر المهمة المسندة إليه، ويفرضها الباك أيضاً.
+  | 'leads.updateStatus'
   // الحملات الإعلانية: مدير الإدارة فقط حالياً
   | 'campaigns.view'
   // POST /api/campaigns: مدير التسويق أو مدير الإدارة (CreateCampaignCommand)
@@ -101,8 +113,17 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
       case 'contacts.filter':
         return isAdmin || isSalesManager
       case 'tasks.view':
-        // كل مدير قسم يرى المهام، وليس الأدمن فقط
+      case 'tasks.changeStatus':
+        // كل مستخدم مسجّل يرى مهامه ويغيّر حالتها؛ الباك يفرض النطاق (نفسه أو موظفي أقسامه إن كان مديراً)
+        return true
+      case 'tasks.create':
+      case 'tasks.update':
         return isManager
+      case 'tasks.delete':
+        return isAdmin
+      case 'leads.updateStatus':
+        // المدير والموظف في قسم المبيعات؛ الباك يقصر الموظف على leads مهامه المسندة.
+        return isAdmin || departments.includes(DEPARTMENT.sales)
       case 'campaigns.view':
         return isAdmin
       case 'campaigns.create':

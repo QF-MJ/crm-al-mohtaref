@@ -8,6 +8,7 @@ using MediatR.NotificationPublishers;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Domain.Extensions;
 using System.Security.Cryptography;
+using CRM.AlMohtaref.Application.Interfaces;
 
 namespace CRM.AlMohtaref.Infrastructure.ExternalServices
 {

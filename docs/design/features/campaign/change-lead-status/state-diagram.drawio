@@ -1,0 +1,249 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.6.6 Chrome/144.0.7559.236 Electron/40.8.4 Safari/537.36" version="29.6.6">
+  <diagram id="state-lead" name="State Diagram - حالات العميل">
+    <mxGraphModel dx="1895" dy="1153" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontStyle=1;fontSize=18;textDirection=rtl;labelBackgroundColor=none;" value="مخطط الحالات (State Diagram) – حالات العميل المحتمل (Lead)" vertex="1">
+          <mxGeometry height="36" width="1100" x="375" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="init" parent="1" style="ellipse;html=1;fill=#000000;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="1670" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="sNew" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;جديد&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="1605" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="sContacting" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;جاري التواصل&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="1225" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="sResponded" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;تم الرد&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="845" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-6" edge="1" parent="1" source="sFollowing" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="rpDczHEmBLRAd2jZQ3vt-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-8" connectable="0" parent="rpDczHEmBLRAd2jZQ3vt-6" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;span style=&quot;font-size: 12px;&quot;&gt;[الموظف]&amp;nbsp;ا&lt;/span&gt;&lt;span style=&quot;font-size: 12px;&quot;&gt;لعميل مهتم&lt;/span&gt;" vertex="1">
+          <mxGeometry relative="1" x="0.0103" y="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-15" edge="1" parent="1" source="sFollowing" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" target="rpDczHEmBLRAd2jZQ3vt-14">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="485" y="270" />
+              <mxPoint x="485" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-16" edge="1" parent="1" source="sFollowing" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.153;entryY=0.998;entryDx=0;entryDy=0;entryPerimeter=0;" target="rpDczHEmBLRAd2jZQ3vt-9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="605" y="270" />
+              <mxPoint x="605" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-20" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.127;entryY=-0.012;entryDx=0;entryDy=0;entryPerimeter=0;" target="rpDczHEmBLRAd2jZQ3vt-18">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="375" y="390" />
+              <mxPoint x="375" y="440" />
+            </Array>
+            <mxPoint x="295" y="390" as="sourcePoint" />
+            <mxPoint x="375.0000000000002" y="470" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-21" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.75;entryY=0;entryDx=0;entryDy=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;" target="rpDczHEmBLRAd2jZQ3vt-19">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="295" y="390" />
+              <mxPoint x="295" y="390" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-34" edge="1" parent="1" source="sFollowing" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.594;entryY=0.995;entryDx=0;entryDy=0;entryPerimeter=0;" target="rpDczHEmBLRAd2jZQ3vt-32">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="260" />
+              <mxPoint x="560" y="260" />
+            </Array>
+            <mxPoint x="560" y="190" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sFollowing" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;جاري المتابعة&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="465" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="sConfirming" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;قيد التثبيت&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="35" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="sContactFailed" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;strokeWidth=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;fillColor=none;strokeColor=default;" value="&lt;b&gt;فشل التواصل&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="1225" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="sFollowFailed" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;strokeWidth=2;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;فشلت المتابعة&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="525" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-4" edge="1" parent="1" source="sConfirmed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="rpDczHEmBLRAd2jZQ3vt-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sConfirmed" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;مثبّت&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="35" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="sAssigning" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;قيد التسكين&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="560" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="sAssigned" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;strokeWidth=2;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;مسكّن&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="845" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="endFF" parent="1" style="ellipse;shape=endState;html=1;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="675" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="endA" parent="1" style="ellipse;shape=endState;html=1;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="910" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="t0" edge="1" parent="1" source="init" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="sNew" value="[النظام] استيراد العميل&lt;br&gt;من Google Sheets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t1" edge="1" parent="1" source="sNew" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="sContacting" value="[مدير المبيعات] إنشاء&lt;br&gt;مهمة تواصل">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" edge="1" parent="1" source="sContacting" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="sResponded" value="[الموظف] رد العميل">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;" value="[الموظف] لا رد&lt;br&gt;/ تعذّر التواصل">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1265" y="340" />
+              <mxPoint x="1265" y="470" />
+            </Array>
+            <mxPoint x="1265" y="340" as="sourcePoint" />
+            <mxPoint x="1265" y="470" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t4" edge="1" parent="1" source="sResponded" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="sFollowing" value="[مدير المبيعات] إنشاء&lt;br&gt;مهمة متابعة">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t5" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="sConfirming" value="[مدير مبيعات] إنشاء مهمة تثبيت">
+          <mxGeometry relative="1" x="-0.2941" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="115" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t6" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="sFollowFailed" value="[الموظف] عدم اهتمام&lt;br&gt;العميل">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="605" y="340" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t7" edge="1" parent="1" source="sConfirming" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="sConfirmed" value="[الموظف] إتمام تثبيت&lt;br&gt;العميل بالكورس">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t8" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=1;exitY=0.75;entryX=0;entryY=0.5;exitDx=0;exitDy=0;" target="sAssigning" value="[المدير] إنشاء&lt;br&gt;مهمة تسكين">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="720" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t9" edge="1" parent="1" source="sAssigning" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="sAssigned" value="[الموظف] تسكين الطالب&lt;br&gt;بالمجموعة">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t11" edge="1" parent="1" source="sFollowFailed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="endFF" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t12" edge="1" parent="1" source="sAssigned" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="endA" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-1" edge="1" parent="1" source="sContactFailed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;entryX=0.75;entryY=1;entryDx=0;entryDy=0;exitX=0.75;exitY=0;exitDx=0;exitDy=0;" target="sContacting" value="[المدير] انشاء&amp;nbsp;&lt;br&gt;مهمة تواصل">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1345" y="410" />
+              <mxPoint x="1345" y="410" />
+            </Array>
+            <mxPoint x="1215" y="540" as="sourcePoint" />
+            <mxPoint x="1215" y="670" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-3" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;بانتظار الدفع&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="305" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-5" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;مهتم&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="175" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-31" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.25;entryDx=0;entryDy=0;" target="sFollowing">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="645" y="295" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-9" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;تواصل لاحقا&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="580" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-12" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="endFF">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-11" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;strokeWidth=2;" value="&lt;b&gt;دورة قادمة&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="695" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-13" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontColor=default;textDirection=rtl;fontSize=12;labelBackgroundColor=default;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" target="rpDczHEmBLRAd2jZQ3vt-11" value="[الموظف] عميل قرر تأجيل &lt;br&gt;التسجيل لدورة ثانية">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="605" y="360" as="sourcePoint" />
+            <mxPoint x="745" y="550" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-30" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" target="sFollowing">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-14" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;وقت لتفكير&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="365" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-27" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="rpDczHEmBLRAd2jZQ3vt-23">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-28" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" target="sConfirming">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="435" y="605" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-18" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;strokeWidth=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;يحتاج خصم&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="355" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-25" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="sConfirming">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="255" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-36" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="rpDczHEmBLRAd2jZQ3vt-35">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="255" y="550" />
+              <mxPoint x="295" y="550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-19" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;strokeWidth=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;يحتاج تقسيط&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="175" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-23" parent="1" style="ellipse;shape=endState;html=1;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="420" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-33" edge="1" parent="1" source="rpDczHEmBLRAd2jZQ3vt-32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="sFollowing">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-32" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=15;textDirection=rtl;labelBackgroundColor=none;" value="&lt;b&gt;اعتراض الوقت&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="465" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="rpDczHEmBLRAd2jZQ3vt-35" parent="1" style="ellipse;shape=endState;html=1;labelBackgroundColor=none;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="280" y="570" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

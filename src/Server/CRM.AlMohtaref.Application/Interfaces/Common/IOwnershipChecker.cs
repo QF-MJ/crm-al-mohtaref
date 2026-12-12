@@ -1,7 +1,7 @@
-﻿namespace CRM.AlMohtaref.Application.Interfaces.Common;
+﻿namespace CRM.AlMohtaref.Application.Interfaces;
 
 public interface IOwnershipChecker<in T>
 {
-    Task<bool> IsOwnerAsync(T resource, CancellationToken ct);
+    Task<bool> IsOwnerAsync(T resource, CancellationToken ct = default);
 }
 
