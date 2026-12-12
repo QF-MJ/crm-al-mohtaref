@@ -438,7 +438,9 @@
       "optionTextMax": "نص الخيار يجب ألا يتجاوز {{max}} حرفاً.",
       "optionDuplicate": "هذا الخيار مكرر.",
       "tagRequired": "اختر وسماً واحداً على الأقل."
-    }
+    },
+    "createTagNamed": "إنشاء «{{name}}»",
+    "noTagsMatchCreate": "لا يوجد وسم بهذا الاسم. أنشئه من زر الإنشاء أو بالضغط على Enter."
   },
   "validation": {
     "required": "هذا الحقل مطلوب",

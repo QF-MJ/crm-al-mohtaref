@@ -438,7 +438,9 @@
       "optionTextMax": "Option text must be at most {{max}} characters.",
       "optionDuplicate": "This option is repeated.",
       "tagRequired": "Choose at least one tag."
-    }
+    },
+    "createTagNamed": "Create “{{name}}”",
+    "noTagsMatchCreate": "No tag with this name. Create it with the button or press Enter."
   },
   "validation": {
     "required": "This field is required",

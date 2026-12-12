@@ -48,15 +48,15 @@ export function TagPicker({
   )
   const exactMatch = tags.some((tag) => normalize(tag.name) === normalizedQuery)
   const canCreate = normalizedQuery.length > 0 && !exactMatch
+  const newTagName = query.trim().replace(/\s+/g, ' ')
 
   const toggle = (tagId: string) =>
     onChange(selected.has(tagId) ? value.filter((item) => item !== tagId) : [...value, tagId])
 
   const create = () => {
-    const name = query.trim().replace(/\s+/g, ' ')
-    if (!name || name.length > TAG_NAME_MAX) return
+    if (!newTagName || newTagName.length > TAG_NAME_MAX) return
     setCreateError('')
-    createTag.mutate(name, {
+    createTag.mutate(newTagName, {
       onSuccess: (tagId) => {
         onChange([...value, tagId])
         setQuery('')
@@ -109,12 +109,17 @@ export function TagPicker({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 shrink-0 text-xs"
+            className="h-8 max-w-[45%] shrink-0 text-xs"
             onClick={create}
             disabled={createTag.isPending}
+            title={newTagName}
           >
             <Plus aria-hidden="true" />
-            {createTag.isPending ? t('sheets.creatingTag') : t('sheets.createTag')}
+            <span className="truncate">
+              {createTag.isPending
+                ? t('sheets.creatingTag')
+                : t('sheets.createTagNamed', { name: newTagName })}
+            </span>
           </Button>
         )}
       </div>
@@ -131,7 +136,9 @@ export function TagPicker({
         className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto pe-1"
       >
         {visible.length === 0 ? (
-          <p className="py-1 text-xs text-slate-500">{t('sheets.noTagsMatch')}</p>
+          <p className="py-1 text-xs text-slate-500">
+            {canCreate ? t('sheets.noTagsMatchCreate') : t('sheets.noTagsMatch')}
+          </p>
         ) : (
           visible.map((tag) => {
             const active = selected.has(String(tag.id))
