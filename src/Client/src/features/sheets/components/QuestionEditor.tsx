@@ -70,6 +70,8 @@ export function QuestionEditor({
   const fieldOptions = fieldsHaveTargets(fields)
     ? fields.filter((item) => fieldTarget(item))
     : fields
+  const targetOptions =
+    targetFromField && derivedTarget === 'None' ? [...EDITABLE_TARGETS, 'None' as const] : EDITABLE_TARGETS
 
   useEffect(() => {
     if (targetFromField) {
@@ -191,7 +193,7 @@ export function QuestionEditor({
                       label: targetFromField ? t('sheets.targetFromField') : t('sheets.chooseTarget'),
                       disabled: true,
                     },
-                    ...EDITABLE_TARGETS.map((value) => ({
+                    ...targetOptions.map((value) => ({
                       value,
                       label: t(`sheets.targets.${value}`),
                     })),

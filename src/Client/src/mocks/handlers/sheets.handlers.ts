@@ -28,7 +28,7 @@ const FIELDS = [
   { id: guid(802), name: 'رقم الهاتف', target: 'Contact' },
   { id: guid(803), name: 'اسم الطفل', target: 'Student' },
   { id: guid(804), name: 'حالة العميل', target: 'Student' },
-  { id: guid(805), name: 'المنصة', target: null },
+  { id: guid(805), name: 'المنصة', target: 'None' },
 ] as const
 
 export const fields = FIELDS.map(({ id, name, target }) => ({ id, name, target }))

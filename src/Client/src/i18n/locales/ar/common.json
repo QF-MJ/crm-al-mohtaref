@@ -441,7 +441,7 @@
     },
     "createTagNamed": "إنشاء «{{name}}»",
     "noTagsMatchCreate": "لا يوجد وسم بهذا الاسم. أنشئه من زر الإنشاء أو بالضغط على Enter.",
-    "fieldTargetHint": "الجهة (الطالب أو ولي الأمر) تتحدد تلقائياً من الحقل المختار.",
+    "fieldTargetHint": "الجهة تتحدد تلقائياً من الحقل المختار.",
     "targetFromField": "يتحدد من الحقل"
   },
   "validation": {

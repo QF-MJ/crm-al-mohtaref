@@ -441,7 +441,7 @@
     },
     "createTagNamed": "Create “{{name}}”",
     "noTagsMatchCreate": "No tag with this name. Create it with the button or press Enter.",
-    "fieldTargetHint": "The party (student or parent) is set automatically from the chosen field.",
+    "fieldTargetHint": "The party is set automatically from the chosen field.",
     "targetFromField": "Set by the field"
   },
   "validation": {

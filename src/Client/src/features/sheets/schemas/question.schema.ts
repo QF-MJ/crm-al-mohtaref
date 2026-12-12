@@ -20,7 +20,7 @@ const optionSchema = z.object({
 export const questionFormSchema = z
   .object({
     type: z.enum(QUESTION_TYPES).or(z.literal('')),
-    target: z.enum(['Student', 'Contact']).or(z.literal('')),
+    target: z.enum(['Student', 'Contact', 'None']).or(z.literal('')),
     fieldId: z.string(),
     options: z.array(optionSchema),
   })
@@ -101,7 +101,9 @@ export function questionToFormValues(question: SheetQuestion): QuestionFormValue
   const target = question.target
   return {
     type: question.type ?? '',
-    target: target && EDITABLE_TARGETS.includes(target) ? (target as 'Student' | 'Contact') : '',
+    // None only exists for text questions, where it comes from the field
+    target:
+      target && (EDITABLE_TARGETS.includes(target) || question.type === 'Text') ? target : '',
     fieldId: question.fieldId ?? '',
     options: (question.options ?? []).map((option) => ({
       optionText: option.optionText,
