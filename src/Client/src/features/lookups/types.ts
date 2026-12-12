@@ -6,6 +6,11 @@ export interface LookupItem {
   name: string
 }
 
+/** LookupFieldDto: target is null for fields with no target; undefined if the API does not send it. */
+export interface LookupField extends LookupItem {
+  target?: 'Student' | 'Contact' | 'None' | null
+}
+
 // GET /api/lookups يعيد فقط المجموعات المطلوبة في include
 export interface LookupsResponse {
   departments?: LookupItem[] | null
@@ -18,7 +23,7 @@ export interface LookupsResponse {
   campaignStatuses?: LookupItem[] | null
   platforms?: LookupItem[] | null
   /** حقول الحفظ لأسئلة الشيت النصية (Field.DisplayName) */
-  fields?: LookupItem[] | null
+  fields?: LookupField[] | null
 }
 
 // CampaignStatuses غير مدعومة في الباك (حالات الحملة enum ثابت في الواجهة)؛ Platforms مدعومة

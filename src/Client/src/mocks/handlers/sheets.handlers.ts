@@ -22,8 +22,7 @@ export const tags = [
   { id: guid(508), name: 'عميل ساخن' },
 ]
 
-// نفس FieldSeedRules في الباك. target = الجزء الأول من اسم الحقل (Contact.* / Student.*)،
-// و"المنصة" بلا هدف (لا يمكن إعدادها لأن الـ validator يطلب هدفاً لكل نوع غير Skip)
+// Same as FieldSeedRules in the backend; the lookup sends each field with its target.
 const FIELDS = [
   { id: guid(801), name: 'اسم ولي الأمر', target: 'Contact' },
   { id: guid(802), name: 'رقم الهاتف', target: 'Contact' },
@@ -32,7 +31,7 @@ const FIELDS = [
   { id: guid(805), name: 'المنصة', target: null },
 ] as const
 
-export const fields = FIELDS.map(({ id, name }) => ({ id, name }))
+export const fields = FIELDS.map(({ id, name, target }) => ({ id, name, target }))
 
 /** أسماء التبويبات التي "يجدها" الـ mock في أي ملف غوغل شيت عند المزامنة */
 export const MOCK_SPREADSHEET_TABS = ['Programming_Leads', 'Form Responses 2']

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
@@ -8,11 +8,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { describeApiError, toApiError } from '@/api/errors'
-import type { LookupItem } from '@/features/lookups'
+import type { LookupField, LookupItem } from '@/features/lookups'
 import { useUpdateQuestion } from '../api/sheets.queries'
 import {
   BOOLEAN_MAX_OPTIONS,
   EDITABLE_TARGETS,
+  fieldsHaveTargets,
+  fieldTarget,
   needsField,
   needsOptions,
   needsTarget,
@@ -41,7 +43,7 @@ export function QuestionEditor({
 }: {
   sheetId: string
   question: SheetQuestion
-  fields: LookupItem[]
+  fields: LookupField[]
   tags: LookupItem[]
   onClose: () => void
 }) {
@@ -52,14 +54,28 @@ export function QuestionEditor({
     control,
     register,
     handleSubmit,
-    formState: { errors },
+    setValue,
+    formState: { errors, isSubmitted },
   } = useForm<QuestionFormValues>({
     resolver: zodResolver(questionFormSchema),
     defaultValues: questionToFormValues(question),
   })
   const { fields: optionRows, append, remove } = useFieldArray({ control, name: 'options' })
   const type = useWatch({ control, name: 'type' })
+  const fieldId = useWatch({ control, name: 'fieldId' })
   const maxOptions = type === 'Boolean' ? BOOLEAN_MAX_OPTIONS : Infinity
+
+  const targetFromField = needsField(type) && fieldsHaveTargets(fields)
+  const derivedTarget = fieldTarget(fields.find((item) => String(item.id) === fieldId))
+  const fieldOptions = fieldsHaveTargets(fields)
+    ? fields.filter((item) => fieldTarget(item))
+    : fields
+
+  useEffect(() => {
+    if (targetFromField) {
+      setValue('target', derivedTarget ?? '', { shouldValidate: isSubmitted })
+    }
+  }, [targetFromField, derivedTarget, isSubmitted, setValue])
 
   const submit = (values: QuestionFormValues) => {
     setErrorMessage('')
@@ -127,6 +143,32 @@ export function QuestionEditor({
           />
         </Field>
 
+        {needsField(type) && (
+          <Field
+            label={t('sheets.field')}
+            htmlFor={`${formId}-field`}
+            error={errors.fieldId?.message}
+            hint={targetFromField ? t('sheets.fieldTargetHint') : t('sheets.fieldHint')}
+          >
+            <Controller
+              name="fieldId"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  id={`${formId}-field`}
+                  ref={field.ref}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={[
+                    { value: '', label: t('sheets.chooseField'), disabled: true },
+                    ...fieldOptions.map((item) => ({ value: String(item.id), label: item.name })),
+                  ]}
+                />
+              )}
+            />
+          </Field>
+        )}
+
         {needsTarget(type) && (
           <Field
             label={t('sheets.target')}
@@ -142,38 +184,17 @@ export function QuestionEditor({
                   ref={field.ref}
                   value={field.value}
                   onValueChange={field.onChange}
+                  disabled={targetFromField}
                   options={[
-                    { value: '', label: t('sheets.chooseTarget'), disabled: true },
+                    {
+                      value: '',
+                      label: targetFromField ? t('sheets.targetFromField') : t('sheets.chooseTarget'),
+                      disabled: true,
+                    },
                     ...EDITABLE_TARGETS.map((value) => ({
                       value,
                       label: t(`sheets.targets.${value}`),
                     })),
-                  ]}
-                />
-              )}
-            />
-          </Field>
-        )}
-
-        {needsField(type) && (
-          <Field
-            label={t('sheets.field')}
-            htmlFor={`${formId}-field`}
-            error={errors.fieldId?.message}
-            hint={t('sheets.fieldHint')}
-          >
-            <Controller
-              name="fieldId"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  id={`${formId}-field`}
-                  ref={field.ref}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  options={[
-                    { value: '', label: t('sheets.chooseField'), disabled: true },
-                    ...fields.map((item) => ({ value: String(item.id), label: item.name })),
                   ]}
                 />
               )}
