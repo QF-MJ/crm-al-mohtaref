@@ -49,6 +49,14 @@ public class TaskRepository(AppDbContext db)
                 .FirstOrDefaultAsync(t => t.Id == id, ct);
     }
 
+    public async Task<TaskEntity?> GetByIdNoTrackingAsync(Guid id, CancellationToken ct = default)
+    {
+        return await db.Tasks
+                .AsNoTracking()         
+                .FirstOrDefaultAsync(t => t.Id == id, ct);
+    }
+
+
     public async Task<TaskDetailsDto?> GetDetailAsync(Guid id, CancellationToken ct = default)
     {
         var h = await db.Tasks
@@ -344,5 +352,14 @@ public class TaskRepository(AppDbContext db)
             .Where(t => t.Campaign != null && t.Campaign.Id == campaignId)
             .Select(t => new TaskSummaryDto(t.Id, t.Title))
             .FirstOrDefaultAsync(ct);
+    }
+
+    public async Task<bool> UpdateStatusAsync(Guid taskId, Domain.Entities.Tasks.TaskStatus newStatus, CancellationToken ct = default)
+    {
+        var affected = await db.Tasks
+            .Where(t => t.Id == taskId)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.TaskStatus, newStatus), ct);
+
+        return affected > 0;
     }
 }
