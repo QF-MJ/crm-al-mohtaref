@@ -19,6 +19,11 @@ internal static class QuestionSheetSeedRules
         new("Programming_Leads", QuestionSeedRules.ImportProgramming),
         new("English_Leads", QuestionSeedRules.ImportEnglish),
 
+        // tabs of the Winter spreadsheet (see SheetSeedRules)
+        new("AD Leads", QuestionSeedRules.WinterAdLeads),
+        new("Winter Programming 2026 - Highe", QuestionSeedRules.WinterMain),
+        new("Sheet9", QuestionSeedRules.WinterSheet9),
+
         // previous forms, unchanged
         new("نموذج برمجة", QuestionSeedRules.LegacyProgramming),
         new("نموذج إنجليزي", QuestionSeedRules.LegacyEnglish),

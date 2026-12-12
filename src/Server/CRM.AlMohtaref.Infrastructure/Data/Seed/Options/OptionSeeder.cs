@@ -20,6 +20,11 @@ internal sealed class OptionSeeder
     {
         _db.ChangeTracker.Clear();
 
+        // the import needs a tag on every option
+        var untagged = OptionSeedRules.Options.Where(o => o.Tags.Length == 0).Select(o => o.Text).ToList();
+        if (untagged.Count > 0)
+            throw new InvalidOperationException("Seed: these options have no tag, add one in the rules: " + string.Join(", ", untagged));
+
         var existing = (await _db.Set<Option>().AsNoTracking().Select(o => o.OptionText).ToListAsync(_ct))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -40,6 +45,6 @@ internal sealed class OptionSeeder
         Console.WriteLine("[seed-option] Option: " + created + " new rows");
 
         foreach (var text in OptionSeedRules.Conflicts)
-            Console.WriteLine("[seed-option] note: \"" + text + "\" is used by questions with different tags, so it keeps only their common tags");
+            Console.WriteLine("[seed-option] note: \"" + text + "\" is used by questions with different tags, so it keeps their common tags (or a generic one)");
     }
 }

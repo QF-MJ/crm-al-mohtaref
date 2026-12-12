@@ -14,16 +14,17 @@ import {
   campaignFormSchema,
   type CampaignFormValues,
 } from '../schemas/campaign.schema'
-import { CAMPAIGN_STATUSES } from '../types'
 
-/** فورم الحملة المشترك بين الإنشاء (POST) والتعديل (PUT). */
+/**
+ * فورم الحملة المشترك بين الإنشاء (POST) والتعديل (PUT).
+ * لا يحتوي على الحالة: تغييرها يتم فقط عبر CampaignStatusSelect (PATCH .../status).
+ */
 export function CampaignForm({
   defaultValues,
   tracks,
   platforms,
   isPending,
   errorMessage,
-  showStatus,
   submitLabel,
   onSubmit,
   onCancel,
@@ -33,8 +34,6 @@ export function CampaignForm({
   platforms: LookupItem[]
   isPending: boolean
   errorMessage?: string
-  /** حقل الحالة يظهر في التعديل فقط */
-  showStatus: boolean
   submitLabel: string
   onSubmit: (values: CampaignFormValues) => void
   onCancel: () => void
@@ -77,28 +76,6 @@ export function CampaignForm({
           <Input id="title" dir="auto" maxLength={200} {...register('title')} />
         </Field>
 
-        {showStatus && (
-          <Field label={t('campaigns.status')} htmlFor="status" error={errors.status?.message}>
-            <Controller
-              name="status"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  id="status"
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  options={CAMPAIGN_STATUSES.map((status) => ({
-                    value: status,
-                    label: t(`campaigns.statuses.${status}`),
-                  }))}
-                />
-              )}
-            />
-          </Field>
-        )}
-
         <Field label={t('campaigns.track')} htmlFor="trackId" error={errors.trackId?.message}>
           <Controller
             name="trackId"
@@ -126,22 +103,6 @@ export function CampaignForm({
           hint={t('campaigns.budgetHint')}
         >
           <Input id="budget" dir="ltr" inputMode="decimal" {...register('budget')} />
-        </Field>
-
-        <Field
-          label={t('campaigns.url')}
-          htmlFor="url"
-          error={errors.url?.message}
-          className="sm:col-span-2"
-        >
-          <Input
-            id="url"
-            dir="ltr"
-            type="url"
-            maxLength={500}
-            placeholder="https://"
-            {...register('url')}
-          />
         </Field>
 
         <Field

@@ -1,12 +1,12 @@
-﻿using CRM.AlMohtaref.Application.Interfaces;
-using CRM.AlMohtaref.Infrastructure.Data.Seed.Targets;
+using CRM.AlMohtaref.Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
 // Fake data for development. AutoSeeder reads the EF model on every run (Hand-tuned values: SeedRules.cs).
-// The eight question entities are NOT generated: each one has its own folder with <Entity>Seeder + <Entity>SeedRules.
+// The eight question entities and Platform / Campaign / PlatformCampaign / Sheet (the campaign with a Google spreadsheet)
+// have their own folder with <Entity>Seeder + <Entity>SeedRules. The eight question entities and Sheet are not generated.
 //
 // Every seeder is additive and safe to re-run: it inserts only what is missing and never deletes or updates rows.
 // Choose what to seed with SeedTargets (parameter) or the SEED_ENTITIES environment variable.
@@ -36,6 +36,18 @@ public static class DataSeeder
             // order = foreign keys: parents first
             if (targets.HasFlag(SeedTargets.General))
                 await new AutoSeeder(db, ct).RunAsync();                       // Tag, Campaign, ... (Campaign before QuestionSheet)
+
+            if (targets.HasFlag(SeedTargets.Platform))
+                await new PlatformSeeder(db, ct).RunAsync();
+
+            if (targets.HasFlag(SeedTargets.Campaign))
+                await new CampaignSeeder(db, ct).RunAsync();                   // needs Track + admin User
+
+            if (targets.HasFlag(SeedTargets.PlatformCampaign))
+                await new PlatformCampaignSeeder(db, ct).RunAsync();           // needs Campaign + Platform
+
+            if (targets.HasFlag(SeedTargets.Sheet))
+                await new SheetSeeder(db, ct).RunAsync();                      // needs Campaign
 
             if (targets.HasFlag(SeedTargets.Field))
                 await new FieldSeeder(db, ct).RunAsync();

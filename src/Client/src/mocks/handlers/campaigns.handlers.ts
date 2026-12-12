@@ -1,5 +1,6 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
+import { ensureSheet, MOCK_SPREADSHEET_TABS } from './sheets.handlers'
 import {
   CAMPAIGN_STATUSES,
   type CampaignDetailsDto,
@@ -15,7 +16,11 @@ import { campaignSheets, syncCampaignSheets } from './sheets.store'
 // - GET /campaigns يعيد { items, page: { pageNumber, hasNextPage } } مثل CampaignRepository.GetAllAsync
 // - الحالة تُعاد بالاسم العربي، والفلترة بجزء من العنوان واسم المسار الكامل وقيمة الـ enum
 // - POST /campaigns ينشئ حملة بحالة New ويعيد معرّفها
-// - PATCH /campaigns/{id}/status لمدير التسويق أو مدير الإدارة فقط
+// - PATCH /campaigns/{id}/status لمدير الإدارة فقط، وهو الطريقة الوحيدة لتغيير الحالة
+// - PUT /campaigns/{id} بلا حالة، ويُرفض (409) إلا إذا كانت الحملة New أو NeedsModification
+// - PATCH /campaigns/{id}/spreadsheet { url }: "معتمدة" فقط، ثم "قيد التنفيذ" (UpdateSpreadsheetCommandHandler)
+//   الرابط الذي يحتوي "not-shared" يحاكي ملفاً غير مشارك مع حساب الخدمة (403 من غوغل)
+// - POST /campaigns/{id}/sheets/sync يضيف التبويبات الجديدة فقط (MOCK_SPREADSHEET_TABS)
 
 const guid = (suffix: number) => `00000000-0000-0000-0000-${String(suffix).padStart(12, '0')}`
 const PAGE_SIZE = 20
@@ -51,12 +56,13 @@ interface MockCampaign {
   id: string
   title: string
   description: string
-  url: string
   budget: number
   trackId: string
   status: CampaignStatus
   platformIds: string[]
-  spreadsheetId?: string
+  spreadsheetId?: string | null
+  /** أسماء التبويبات بعد المزامنة (الشيتات نفسها في sheets.handlers) */
+  sheetNames?: string[]
 }
 
 // 26 حملة لتجربة الانتقال للصفحة الثانية، بنفس نمط عناوين الباك "المسار_السنة_الشهر_اليوم"
@@ -67,7 +73,6 @@ const campaigns: MockCampaign[] = Array.from({ length: 26 }, (_, index) => {
     id: guid(900 + index),
     title: `${index % 2 === 0 ? 'برمجة' : 'انجليزي'}_2026_${month}_${String(index + 1).padStart(2, '0')}`,
     description: `بيانات تجريبية ${index + 1}`,
-    url: `https://example.com/campaign-${index + 1}`,
     budget: Math.round((500 + index * 173.37) * 100) / 100,
     trackId: track.id,
     status: CAMPAIGN_STATUSES[index % CAMPAIGN_STATUSES.length],
@@ -110,6 +115,18 @@ for (const [id, edits] of Object.entries(readSavedEdits())) {
   if (campaign) Object.assign(campaign, edits)
 }
 
+// حملة "قيد التنفيذ" جاهزة بملف وشيت، حتى تُجرّب صفحة الشيت مباشرة في وضع الـ mock
+const demo = campaigns.find((item) => item.id === guid(902))
+if (demo && demo.spreadsheetId === undefined) {
+  demo.spreadsheetId = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_demo'
+  demo.sheetNames = ['Programming_Leads']
+}
+
+// الشيتات تعيش في الذاكرة: نعيد إنشاءها (بنفس المعرّفات) لكل حملة تمت مزامنتها
+for (const campaign of campaigns) {
+  for (const name of campaign.sheetNames ?? []) ensureSheet(campaign.id, name)
+}
+
 function saveEdits(campaign: MockCampaign) {
   const { id, ...edits } = campaign
   localStorage.setItem(EDITS_STORAGE_KEY, JSON.stringify({ ...readSavedEdits(), [id]: edits }))
@@ -145,7 +162,6 @@ function validateCampaignBody(body: CreateCampaignRequest | null) {
   if (!body?.title?.trim()) return invalid('عنوان الحملة مطلوب')
   if ((body.description ?? '').length > 2000) return invalid('يجب ألا يتجاوز الوصف 2000 حرف')
   if (!trackName(body.trackId)) return invalid('المسار مطلوب')
-  if (!/^https?:\/\//.test(body.url ?? '')) return invalid('صيغة الرابط غير صحيحة')
   if (typeof body.budget !== 'number' || body.budget < 0) {
     return invalid('يجب أن تكون الميزانية صفراً أو أكثر')
   }
@@ -159,8 +175,8 @@ const forbidden = () =>
 const notFound = () =>
   HttpResponse.json({ status: 404, message: 'الحملة غير موجودة' }, { status: 404 })
 
-// صلاحية الإدارة: نقرأ أزواج (قسم:دور) من التوكن الوهمي المحفوظ في الجلسة
-export function canManage(request: Request) {
+// الصلاحيات: نقرأ أزواج (قسم:دور) من التوكن الوهمي المحفوظ في الجلسة
+function isManagerOf(request: Request, departments: readonly string[]) {
   const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? ''
   try {
     const session = JSON.parse(localStorage.getItem('crm-session') ?? 'null')
@@ -168,14 +184,23 @@ export function canManage(request: Request) {
       session?.state?.user?.permissions ?? []
     if (!token) return false
     return permissions.some(
-      (pair) =>
-        pair.roleName === 'مدير' &&
-        (pair.departmentName === 'التسويق' || pair.departmentName === 'الإدارة'),
+      (pair) => pair.roleName === 'مدير' && departments.includes(pair.departmentName),
     )
   } catch {
     return false
   }
 }
+
+// الإنشاء والتعديل: مدير التسويق أو مدير الإدارة
+const canManage = (request: Request) => isManagerOf(request, ['التسويق', 'الإدارة'])
+// تغيير الحالة: مدير الإدارة فقط (UpdateCampaignStatusCommand)
+const canChangeStatus = (request: Request) => isManagerOf(request, ['الإدارة'])
+
+const editLocked = () =>
+  HttpResponse.json(
+    { status: 409, message: 'لا يمكن تعديل الحملة في حالتها الحالية' },
+    { status: 409 },
+  )
 
 export const campaignsHandlers = [
   http.get(`${env.apiUrl}/campaigns`, async ({ request }) => {
@@ -214,7 +239,6 @@ export const campaignsHandlers = [
       id: crypto.randomUUID(),
       title: body!.title.trim(),
       description: body!.description ?? '',
-      url: body!.url,
       budget: body!.budget,
       trackId: body!.trackId,
       status: 'New',
@@ -229,17 +253,14 @@ export const campaignsHandlers = [
     await delay(150)
     const campaign = campaigns.find((item) => item.id === params.campaignId)
     if (!campaign) return notFound()
+    const { trackName: _trackName, ...listItem } = toListItem(campaign)
     const body: CampaignDetailsDto = {
-      ...toListItem(campaign),
+      ...listItem,
       description: campaign.description,
-      url: campaign.url,
+      spreadsheetId: campaign.spreadsheetId ?? null,
+      sheets: (campaign.sheetNames ?? []).map((name) => ensureSheet(campaign.id, name)),
+      track: { id: campaign.trackId, name: trackName(campaign.trackId) ?? '' },
       createdByUserFullName: 'أمجد عاشور',
-      platformsNames: campaign.platformIds.map(
-        (id) => platforms.find((platform) => platform.id === id)?.name ?? '',
-      ),
-      // الحقول المضافة في الباك لفورم التعديل
-      trackId: campaign.trackId,
-      status: campaign.status,
       platforms: platforms.filter((platform) => campaign.platformIds.includes(platform.id)),
       spreadsheetId: campaign.spreadsheetId ?? null,
       // الباك يعيد null بدل قائمة فارغة قبل المزامنة
@@ -286,7 +307,7 @@ export const campaignsHandlers = [
 
   http.patch(`${env.apiUrl}/campaigns/:campaignId/status`, async ({ params, request }) => {
     await delay(250)
-    if (!canManage(request)) return forbidden()
+    if (!canChangeStatus(request)) return forbidden()
     const campaign = campaigns.find((item) => item.id === params.campaignId)
     if (!campaign) return notFound()
     const body = (await request.json().catch(() => null)) as { status?: string } | null
@@ -307,20 +328,78 @@ export const campaignsHandlers = [
     const body = (await request.json().catch(() => null)) as UpdateCampaignRequest | null
     const problem = validateCampaignBody(body)
     if (problem) return problem
-    if (!CAMPAIGN_STATUSES.includes(body!.status)) return invalid('حالة الحملة غير صالحة')
+    if (campaign.status !== 'New' && campaign.status !== 'NeedsModification') return editLocked()
     if (campaigns.some((item) => item.id !== campaign.id && item.title === body!.title.trim())) {
       return titleConflict()
     }
     Object.assign(campaign, {
       title: body!.title.trim(),
       description: body!.description ?? '',
-      status: body!.status,
       trackId: body!.trackId,
-      url: body!.url,
       budget: body!.budget,
       platformIds: [...new Set(body!.platformIds)],
     })
     saveEdits(campaign)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.patch(`${env.apiUrl}/campaigns/:campaignId/spreadsheet`, async ({ params, request }) => {
+    await delay(400)
+    if (!canManage(request)) return forbidden()
+    const campaign = campaigns.find((item) => item.id === params.campaignId)
+    if (!campaign) return notFound()
+    const body = (await request.json().catch(() => null)) as { url?: string } | null
+    const url = body?.url?.trim() ?? ''
+    // UpdateSpreadsheetCommandValidator
+    if (!url) return invalid('رابط غوغل شيت مطلوب')
+    const match =
+      /^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{20,})(?:\/|$|\?|#)/i.exec(
+        url,
+      )
+    if (!/^https:\/\/docs\.google\.com\//i.test(url)) {
+      return invalid('رابط غوغل شيت يجب أن يكون رابط https://docs.google.com صالح')
+    }
+    if (!match) return invalid('رابط غوغل شيت يجب أن يحتوي على معرّف شيت (Spreadsheet ID) صالح')
+    // UpdateSpreadsheetCommandHandler
+    if (campaign.status !== 'Approved') {
+      return invalid('لا يمكن تحديث رابط الحملة لأن الحملة لم تتم الموافقة عليها بعد')
+    }
+    if (campaign.sheetNames?.length) {
+      return HttpResponse.json(
+        { status: 409, message: 'لا يمكن تعديل الرابط لأن الحملة مرتبطة بملفات غوغل شيت بالفعل' },
+        { status: 409 },
+      )
+    }
+    if (url.includes('not-shared')) {
+      return HttpResponse.json(
+        {
+          status: 403,
+          message:
+            'لا توجد صلاحية للوصول إلى الملف. تأكد من مشاركته مع بريد حساب الخدمة (Service Account)',
+        },
+        { status: 403 },
+      )
+    }
+    campaign.spreadsheetId = match[1]
+    campaign.status = 'InProgress'
+    saveEdits(campaign)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.post(`${env.apiUrl}/campaigns/:campaignId/sheets/sync`, async ({ params, request }) => {
+    await delay(700)
+    if (!canManage(request)) return forbidden()
+    const campaign = campaigns.find((item) => item.id === params.campaignId)
+    if (!campaign) return notFound()
+    if (!campaign.spreadsheetId) return invalid('معرّف ملف Google Sheets غير مرتبط بهذه الحملة')
+    // SyncSheetsCommandHandler: التبويبات الموجودة لا تتكرر
+    const existing = new Set(campaign.sheetNames ?? [])
+    const added = MOCK_SPREADSHEET_TABS.filter((name) => !existing.has(name))
+    if (added.length) {
+      campaign.sheetNames = [...existing, ...added]
+      for (const name of added) ensureSheet(campaign.id, name)
+      saveEdits(campaign)
+    }
     return new HttpResponse(null, { status: 204 })
   }),
 ]

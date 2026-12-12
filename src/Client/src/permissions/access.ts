@@ -55,9 +55,10 @@ export type Capability =
   | 'campaigns.view'
   // POST /api/campaigns: مدير التسويق أو مدير الإدارة (CreateCampaignCommand)
   | 'campaigns.create'
-  // PATCH /api/campaigns/{id}/status و PUT: مدير التسويق أو مدير الإدارة
-  // (UpdateCampaignStatusCommand و UpdateCampaignCommand)
+  // PUT /api/campaigns/{id}: مدير التسويق أو مدير الإدارة (UpdateCampaignCommand)
   | 'campaigns.manage'
+  // PATCH /api/campaigns/{id}/status: مدير الإدارة فقط (UpdateCampaignStatusCommand)
+  | 'campaigns.changeStatus'
   // وحدات لم تُطلق في الباك بعد: تبقى صفحاتها التوضيحية متاحة بدل 403
   | 'modules.preview'
 
@@ -119,6 +120,8 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
       case 'campaigns.create':
       case 'campaigns.manage':
         return isAdmin || managerDepartments.includes(DEPARTMENT.marketing)
+      case 'campaigns.changeStatus':
+        return isAdmin
       default:
         return false
     }

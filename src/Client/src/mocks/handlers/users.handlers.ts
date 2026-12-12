@@ -10,6 +10,7 @@ import type { LookupsResponse } from '@/features/lookups'
 import { campaignLookupItems, campaignStatuses, platforms } from './campaigns.handlers'
 import { MOCK_FIELDS } from './sheets.store'
 import { registerMockPasswordChange } from './auth.handlers'
+import { fields, tags } from './sheets.handlers'
 import type {
   ResetUserPasswordInput,
   UserCreateInput,
@@ -53,17 +54,6 @@ const leadStatuses = [
   { id: guid(402), name: 'تم التواصل' },
   { id: guid(403), name: 'مسجل' },
   { id: guid(404), name: 'غير مهتم' },
-]
-
-const tags = [
-  { id: guid(501), name: 'مهتم بالبرمجة' },
-  { id: guid(502), name: 'مهتم باللغة الإنجليزية' },
-  { id: guid(503), name: 'العمر 6-9 سنوات' },
-  { id: guid(504), name: 'العمر 10-14 سنة' },
-  { id: guid(505), name: 'يتوفر جهاز' },
-  { id: guid(506), name: 'لا يتوفر جهاز' },
-  { id: guid(507), name: 'يرغب بالبدء فوراً' },
-  { id: guid(508), name: 'عميل ساخن' },
 ]
 
 const seededNames = [
@@ -225,7 +215,7 @@ export const usersHandlers = [
       campaigns: includes('Campaigns') ? campaignLookupItems() : undefined,
       campaignStatuses: includes('CampaignStatuses') ? campaignStatuses : undefined,
       platforms: includes('Platforms') ? platforms : undefined,
-      fields: includes('Fields') ? MOCK_FIELDS : undefined,
+      fields: includes('Fields') ? fields : undefined,
     }
     return HttpResponse.json(body)
   }),

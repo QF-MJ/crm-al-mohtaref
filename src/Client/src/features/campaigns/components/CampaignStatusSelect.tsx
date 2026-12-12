@@ -9,8 +9,9 @@ import { CAMPAIGN_STATUSES, type CampaignStatus } from '../types'
 
 // قائمة منسدلة لتغيير حالة الحملة مباشرة (من القائمة أو من صفحة التفاصيل).
 // تُرسل PATCH /api/campaigns/{id}/status ثم تحدّث القائمة والتفاصيل.
-// تظهر فقط لمن يملك campaigns.manage (مدير التسويق أو مدير الإدارة)،
-// وغيرهم يرى CampaignStatusBadge للقراءة فقط.
+// هذا هو المكان الوحيد لتغيير الحالة (لم تعد ضمن فورم التعديل PUT).
+// تظهر فقط لمن يملك campaigns.changeStatus (مدير الإدارة)،
+// وغيره يرى CampaignStatusBadge للقراءة فقط.
 export function CampaignStatusSelect({
   campaignId,
   campaignTitle,

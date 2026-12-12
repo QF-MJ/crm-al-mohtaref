@@ -12,7 +12,7 @@ public class LookupsDto {
 
     public IEnumerable<LookupItemDto>? Platforms { get; set; }
 
-    public IEnumerable<LookupItemDto>? Fields { get; set; }
+    public IEnumerable<LookupFieldDto>? Fields { get; set; }
 
 
 }

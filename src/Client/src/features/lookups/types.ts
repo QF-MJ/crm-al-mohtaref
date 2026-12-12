@@ -17,7 +17,7 @@ export interface LookupsResponse {
   // غير مدعومة في الباك بعد (LookupType فيه Departments و Tracks و Tags و Campaigns): متوفرة في الـ mock فقط
   campaignStatuses?: LookupItem[] | null
   platforms?: LookupItem[] | null
-  /** حقول النظام التي تُكتب فيها إجابات الأسئلة النصية (Field.DisplayName) */
+  /** حقول الحفظ لأسئلة الشيت النصية (Field.DisplayName) */
   fields?: LookupItem[] | null
 }
 

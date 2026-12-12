@@ -7,7 +7,9 @@ namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 // QuestionSheet: needs Question, OptionSet (for choice questions) and Sheet.
 // Sheet is not created here: the questions are linked to the sheets that already exist and match a form
 // (QuestionSheetSeedRules.Forms). Run it again after a sheet has been created and it links that sheet too.
-// Additive: a (sheet, question) link that already exists is kept as it is.
+// Additive: a (sheet, question) link that already exists is kept. The only thing it may change on an existing
+// link is an EMPTY OptionSetId (links created by the app before the options were seeded): it is filled in,
+// never replaced.
 internal sealed class QuestionSheetSeeder
 {
     private readonly AppDbContext _db;
@@ -34,13 +36,12 @@ internal sealed class QuestionSheetSeeder
         var options = await OptionLookup.LoadAsync(_db, _ct);
         var optionSets = await LoadOptionSetsAsync();
 
-        var existing = (await _db.Set<QuestionSheet>().AsNoTracking()
-                .Select(x => new { x.SheetId, x.QuestionId })
-                .ToListAsync(_ct))
-            .Select(x => (x.SheetId, x.QuestionId))
-            .ToHashSet();
+        // tracked on purpose: a link without option set is updated below
+        var existing = (await _db.Set<QuestionSheet>().ToListAsync(_ct))
+            .ToDictionary(x => (x.SheetId, x.QuestionId));
 
         var created = 0;
+        var filled = 0;
         var linkedSheets = 0;
 
         foreach (var sheet in sheets)
@@ -69,19 +70,30 @@ internal sealed class QuestionSheetSeeder
                     optionSetId = setId;
                 }
 
-                if (!existing.Add((sheet.Id, questionId)))
-                    continue;
+                if (existing.TryGetValue((sheet.Id, questionId), out var link))
+                {
+                    if (link.OptionSetId == null && optionSetId != null)
+                    {
+                        link.ChangeOptionSet(optionSetId);
+                        filled++;
+                    }
 
-                _db.Add(new QuestionSheet(questionId, sheet.Id, optionSetId));
+                    continue;
+                }
+
+                link = new QuestionSheet(questionId, sheet.Id, optionSetId);
+                _db.Add(link);
+                existing[(sheet.Id, questionId)] = link;
                 created++;
             }
         }
 
-        if (created > 0)
+        if (created > 0 || filled > 0)
             await _db.SaveChangesAsync(_ct);
 
         _db.ChangeTracker.Clear();
-        Console.WriteLine("[seed-question-sheet] QuestionSheet: " + created + " new rows (" + linkedSheets + " matching sheets)");
+        Console.WriteLine("[seed-question-sheet] QuestionSheet: " + created + " new rows, " + filled +
+            " option sets filled in (" + linkedSheets + " matching sheets)");
 
         if (linkedSheets == 0)
             Console.WriteLine("[seed-question-sheet] no sheet matches a form yet (" +

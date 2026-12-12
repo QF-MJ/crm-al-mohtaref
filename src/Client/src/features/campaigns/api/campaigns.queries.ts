@@ -3,7 +3,9 @@ import {
   createCampaign,
   getCampaign,
   getCampaigns,
+  syncCampaignSheets,
   updateCampaign,
+  updateCampaignSpreadsheet,
   updateCampaignStatus,
 } from './campaigns.api'
 import type {
@@ -51,6 +53,24 @@ export function useUpdateCampaign(campaignId: string) {
   return useMutation({
     mutationFn: (body: UpdateCampaignRequest) => updateCampaign(campaignId, body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
+  })
+}
+
+// ربط الملف يغيّر الحالة إلى "قيد التنفيذ"، فنحدّث القائمة والتفاصيل معاً
+export function useUpdateCampaignSpreadsheet(campaignId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (url: string) => updateCampaignSpreadsheet(campaignId, url),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
+  })
+}
+
+// المزامنة تضيف شيتات إلى تفاصيل الحملة فقط
+export function useSyncCampaignSheets(campaignId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => syncCampaignSheets(campaignId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.detail(campaignId) }),
   })
 }
 

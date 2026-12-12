@@ -7,7 +7,7 @@ namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreadsheet;
 public sealed class UpdateSpreadsheetCommandValidator : AbstractValidator<UpdateSpreadsheetCommand>
 {
     private static readonly Regex SpreadsheetPathRegex = new(
-        @"^/spreadsheets/(u/\d+/)?d/[a-zA-Z0-9_-]{20,}(/|$)",
+        @"^/spreadsheets/(u/\d+/)?d/[a-zA-Z0-9_-]{20,150}(/|$)",
         RegexOptions.Compiled);
 
     public UpdateSpreadsheetCommandValidator()

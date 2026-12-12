@@ -10,7 +10,8 @@ internal static class OptionSeedRules
     public static OptionRule[] Options => Built.Rules;
 
     // option texts used with different tags in different questions (e.g. "نعم", "لا", "متوسط").
-    // One Option row cannot carry different tags per question, so such an option keeps only the tags common to all its uses.
+    // One Option row cannot carry different tags per question, so such an option keeps only the tags common to all its uses;
+    // when there is none it gets a generic tag "إجابة: <text>" (created by OptionTagSeeder if missing).
     public static string[] Conflicts => Built.Conflicts;
 
     private static (OptionRule[] Rules, string[] Conflicts) Build()
@@ -45,7 +46,12 @@ internal static class OptionSeedRules
                 .ToArray();
 
             if (tagSets.Any(set => set.Length != common.Length))
+            {
                 conflicts.Add(text);
+
+                if (common.Length == 0)
+                    common = new[] { "إجابة: " + text.Replace('_', ' ') };
+            }
 
             rules.Add(new OptionRule(uses[0].Text, common));
         }

@@ -1,7 +1,6 @@
 import { api } from '@/api/client'
 import { statusFromArabicName } from '../lib/campaignStatus'
 import {
-  CAMPAIGN_STATUSES,
   type CampaignDetails,
   type CampaignDetailsDto,
   type CampaignFilters,
@@ -53,16 +52,35 @@ export function getCampaign(campaignId: string, signal?: AbortSignal) {
 }
 
 // PUT /api/campaigns/{id} (UpdateCampaignRequest) → 204
-// مدير التسويق أو مدير الإدارة؛ 409 إذا كان العنوان مستخدماً أو أزيلت منصة لها عملاء محتملون
+// مدير التسويق أو مدير الإدارة؛ 409 إذا كان العنوان مستخدماً أو أزيلت منصة لها عملاء محتملون،
+// أو إذا لم تكن الحملة بحالة New أو NeedsModification
 export function updateCampaign(campaignId: string, body: UpdateCampaignRequest) {
   return api.put<void>(`/campaigns/${encodeURIComponent(campaignId)}`, body).then(() => undefined)
 }
 
 // PATCH /api/campaigns/{id}/status { status: "Approved" } → 204
-// مسموح لمدير التسويق أو مدير الإدارة فقط (UpdateCampaignStatusCommand)
+// الطريقة الوحيدة لتغيير الحالة؛ مسموح لمدير الإدارة فقط (UpdateCampaignStatusCommand)
 export function updateCampaignStatus(campaignId: string, status: CampaignStatus) {
   return api
     .patch<void>(`/campaigns/${encodeURIComponent(campaignId)}/status`, { status })
+    .then(() => undefined)
+}
+
+// PATCH /api/campaigns/{id}/spreadsheet { url } → 204 (UpdateSpreadsheetCommand)
+// مدير التسويق أو الإدارة، والحملة "معتمدة" فقط. الباك يستخرج المعرّف من الرابط ويتأكد أن الملف
+// موجود ومشارك مع حساب الخدمة، ثم يحوّل الحالة تلقائياً إلى "قيد التنفيذ".
+// 400 إذا لم تكن معتمدة، 409 إذا كانت مرتبطة بشيتات، 404/403 من غوغل (الملف غير موجود/غير مشارك).
+export function updateCampaignSpreadsheet(campaignId: string, url: string) {
+  return api
+    .patch<void>(`/campaigns/${encodeURIComponent(campaignId)}/spreadsheet`, { url })
+    .then(() => undefined)
+}
+
+// POST /api/campaigns/{id}/sheets/sync → 204 (SyncSheetsCommand)
+// يضيف التبويبات الجديدة فقط من الملف (الموجودة سابقاً لا تتكرر)، مع أسئلتها (أسماء الأعمدة).
+export function syncCampaignSheets(campaignId: string) {
+  return api
+    .post<void>(`/campaigns/${encodeURIComponent(campaignId)}/sheets/sync`)
     .then(() => undefined)
 }
 
@@ -77,26 +95,24 @@ function toListItem(dto: CampaignListItemDto): CampaignListItem {
   }
 }
 
-const isStatus = (value: unknown): value is CampaignStatus =>
-  typeof value === 'string' && (CAMPAIGN_STATUSES as readonly string[]).includes(value)
-
 function toDetails(dto: CampaignDetailsDto): CampaignDetails {
-  const base = toListItem(dto)
+  const platforms = Array.isArray(dto?.platforms)
+    ? dto.platforms
+        .filter((platform) => platform?.id)
+        .map((platform) => ({ id: String(platform.id), name: platform.name?.trim() ?? '' }))
+    : []
   return {
-    ...base,
-    // قيمة الـ enum من الباك أدق من استنتاجها من الاسم العربي
-    status: isStatus(dto?.status) ? dto.status : base.status,
-    trackId: dto?.trackId ? String(dto.trackId) : '',
-    platforms: Array.isArray(dto?.platforms)
-      ? dto.platforms
-          .filter((platform) => platform?.id)
-          .map((platform) => ({ id: String(platform.id), name: platform.name ?? '' }))
-      : [],
+    ...toListItem({ ...dto, trackName: dto?.track?.name ?? null }),
+    trackId: dto?.track?.id ? String(dto.track.id) : '',
+    platforms,
     description: dto?.description?.trim() ?? '',
-    url: dto?.url?.trim() ?? '',
     createdByUserFullName: dto?.createdByUserFullName?.trim() ?? '',
-    platformsNames: Array.isArray(dto?.platformsNames)
-      ? dto.platformsNames.filter((name): name is string => Boolean(name?.trim()))
+    platformsNames: platforms.map((platform) => platform.name).filter(Boolean),
+    spreadsheetId: dto?.spreadsheetId?.trim() ?? '',
+    sheets: Array.isArray(dto?.sheets)
+      ? dto.sheets
+          .filter((sheet) => sheet?.id)
+          .map((sheet) => ({ id: String(sheet.id), name: sheet.name?.trim() ?? '' }))
       : [],
     spreadsheetId: dto?.spreadsheetId?.trim() ?? '',
     sheets: Array.isArray(dto?.sheets)

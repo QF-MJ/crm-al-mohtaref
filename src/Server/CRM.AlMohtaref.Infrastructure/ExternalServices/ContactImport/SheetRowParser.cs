@@ -13,7 +13,7 @@ public sealed class SheetRowParser : ISheetRowParser
     private static readonly IReadOnlyList<FieldValue> NoFields = Array.Empty<FieldValue>();
 
     // ',' Arabic comma ';' Arabic semicolon
-    private static readonly char[] Separators = { ',', '\u060C', ';', '\u061B' };
+    private static readonly char[] Separators = { ',', '\u060C', ';', '\u061B', '|' };
 
     public ParsedRow Parse(SheetMap map, IReadOnlyList<string> cells, int rowNumber)
     {
