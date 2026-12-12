@@ -1,2 +1,26 @@
 export { clientsRoutes, clientsPreviewRoutes } from './routes'
-export type { Contact, ContactsPage, ContactStudent, ContactFilters } from './types'
+export type {
+  Contact,
+  ContactsPage,
+  ContactStudent,
+  ContactFilters,
+  CreateNoteInput,
+  UpdateContactInput,
+  ContactMainInfo,
+  ContactNote,
+  ContactProfile,
+  ContactProfileSection,
+  ContactProfileStudent,
+  ContactSection,
+  ProfileSectionKey,
+  ProfileSectionRow,
+  ProfileSectionState,
+  ProfileTag,
+  StudentCampaignLead,
+  StudentEnrollment,
+  StudentMainInfo,
+  StudentPayment,
+  StudentSection,
+  UnifiedProfile,
+  UnifiedProfileSection,
+} from './types'

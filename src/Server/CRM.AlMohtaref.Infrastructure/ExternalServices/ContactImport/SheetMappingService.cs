@@ -3,6 +3,7 @@ using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
 using CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
 using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Entities;
+using CRM.AlMohtaref.Domain.Entities.Academy;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Questions;

@@ -42,6 +42,11 @@ export type Capability =
   // GET /api/contacts: مدير الإدارة أو مدير المبيعات فقط
   | 'contacts.view'
   | 'contacts.filter'
+  // PUT /api/contacts/{id}: الباك يسمح لمدراء كل الأقسام ولموظفي المبيعات والتسويق
+  // والتوجيه وخدمة العملاء، لكن صفحة التعديل تقرأ الملف الموحد (الاسم والهاتف والوسوم)
+  // وتُفتح من قائمة العملاء؛ فنقصرها على من يملك الثلاثة معاً: مدير الإدارة ومدير المبيعات.
+  // (إرسال الطلب دون قراءة الوسوم الحالية يمسحها، لأن الباك يزامن tagIds كما هي)
+  | 'contacts.edit'
   // استيراد العملاء: مدير الإدارة أو مدير المبيعات (IN-02)
   | 'contacts.import'
   // المهام: كل مدير قسم (والإدارة ضمنهم)
@@ -104,6 +109,7 @@ export function buildAccess(pairs: readonly PermissionPair[]): Access {
         return isAdmin
       case 'contacts.view':
       case 'contacts.filter':
+      case 'contacts.edit':
       case 'contacts.import':
         return isAdmin || isSalesManager
       case 'tasks.view':

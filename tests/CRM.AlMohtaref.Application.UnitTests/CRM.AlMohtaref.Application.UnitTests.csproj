@@ -35,4 +35,8 @@
 	  <Folder Include="Features\Users\" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="Features\GetContact\" />
+	</ItemGroup>
+
 </Project>

@@ -56,6 +56,8 @@ public static class DependencyInjection
         services.AddScoped<ISheetRepository, SheetRepository>();
         services.AddScoped<IQuestionRepository, QuestionRepository>();
         services.AddScoped<ITagRepository, TagRepository>();
+        services.AddScoped<INoteRepository, NoteRepository>();
+        services.AddScoped<ITagRepository, TagRepository>();
 
         return services;
     }

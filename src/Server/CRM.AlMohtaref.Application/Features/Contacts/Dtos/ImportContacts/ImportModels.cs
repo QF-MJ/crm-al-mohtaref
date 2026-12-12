@@ -1,5 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Common.Fields;
-using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Entities.Academy;
 using CRM.AlMohtaref.Domain.Entities.Questions;
 
 namespace CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;

@@ -59,6 +59,8 @@ nunit-*.xml
 
 # Visual Studio cache/options directory
 **/node_modules/
+*/*secrets*
+src/Server/CRM.AlMohtaref.Api/secrets/
 secrets/
 *credentials*.json
 *credentials*

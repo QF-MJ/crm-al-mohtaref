@@ -1,6 +1,11 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
-import type { Contact, ContactsPage } from '@/features/clients'
+import type {
+  Contact,
+  ContactsPage,
+  ContactNote,
+  UnifiedProfile,
+} from '@/features/clients'
 import type { LookupsResponse } from '@/features/lookups'
 import { campaignLookupItems, campaignStatuses, platforms } from './campaigns.handlers'
 import { MOCK_FIELDS } from './sheets.store'
@@ -172,6 +177,16 @@ function createContacts(): Contact[] {
 }
 
 const contacts = createContacts()
+
+// تعديل بيانات العميل يحفظ الهاتف والوسوم في الذاكرة حتى تنعكس على الملف الموحد.
+const contactPhones = new Map<string, string>()
+const contactTagIds = new Map<string, string[]>()
+// رقم افتراضي فريد لكل جهة تواصل بصيغة الباك (+?[0-9]{7,15}) حتى يمكن تجربة تعارض الأرقام (409)
+const contactPhone = (contactId: string) =>
+  contactPhones.get(contactId) ?? `+96655${contactId.replace(/\D/g, '').slice(-7).padStart(7, '0')}`
+
+const contactTagIdsFor = (contactId: string) =>
+  contactTagIds.get(contactId) ?? [tags[0].id, tags[2].id]
 
 const listItem = (user: MockUser): UserListItem => {
   const { id, accountName, fullName, email, isActive } = user
@@ -352,6 +367,112 @@ export const usersHandlers = [
   }),
 ]
 
+// الملف الموحد: نقطة الدخول أصبحت بالطالب، والرد { contact, student } بأقسام اختيارية.
+// الموك يبني نفس شكل عقد الباك ولا يفرض صلاحيات الأقسام.
+const contactNotes = new Map<string, ContactNote[]>()
+
+function seededContactNotes(contactId: string, contactName: string): ContactNote[] {
+  const existing = contactNotes.get(contactId)
+  if (existing) return existing
+  const notes: ContactNote[] = [
+    {
+      id: guid(8100 + (Number(contactId.slice(-3)) || 0)),
+      text: `تم التواصل مع ${contactName} وتأكيد بيانات الطالب.`,
+      createdByUserName: 'سارة محمد العلي',
+    },
+  ]
+  contactNotes.set(contactId, notes)
+  return notes
+}
+
+function buildUnifiedProfile(studentId: string, requested: Set<string>): UnifiedProfile | null {
+  const contact = contacts.find((item) =>
+    item.students.some((student) => student.id === studentId),
+  )
+  const student = contact?.students.find((item) => item.id === studentId)
+  if (!contact || !student) return null
+
+  const wants = (section: string) => requested.size === 0 || requested.has(section)
+  const studentIndex = contact.students.indexOf(student)
+
+  return {
+    contact: {
+      mainInfo: wants('ContactMainInfo')
+        ? {
+            id: contact.id,
+            fullName: contact.name,
+            phoneNumber: contactPhone(contact.id),
+            createdByUserName: 'مدير النظام',
+          }
+        : undefined,
+      notes: wants('ContactNotes')
+        ? seededContactNotes(contact.id, contact.name)
+        : undefined,
+      tags: wants('ContactTags')
+        ? contactTagIdsFor(contact.id).flatMap((tagId) => {
+            const tag = tags.find((item) => item.id === tagId)
+            return tag ? [{ id: tag.id, name: tag.name }] : []
+          })
+        : undefined,
+      students: wants('ContactStudents')
+        ? contact.students.map((item) => ({ id: item.id, name: item.name }))
+        : undefined,
+    },
+    student: {
+      mainInfo: {
+        id: student.id,
+        fullName: student.name,
+        createdByUserName: 'سارة محمد العلي',
+      },
+      tags: wants('StudentTags')
+        ? [tags[1], tags[3]].map((tag) => ({ id: tag.id, name: tag.name }))
+        : undefined,
+      campaignLeads: wants('StudentCampaignLeads')
+        ? [
+            {
+              id: guid(9100 + studentIndex),
+              campaignTitle: 'حملة العودة للمدرسة',
+              leadStatus: studentIndex === 0 ? 'قيد المتابعة' : 'تم التثبيت',
+            },
+            {
+              id: guid(9200 + studentIndex),
+              campaignTitle: 'حملة الصيف',
+              leadStatus: 'جديد',
+            },
+          ]
+        : undefined,
+      enrollments:
+        wants('StudentEnrollments') || wants('StudentPayments')
+          ? [
+              {
+                id: guid(9300 + studentIndex),
+                courseId: guid(9400 + studentIndex),
+                courseName: 'البرمجة للأطفال — المستوى الأول',
+                createdByUserName: 'مدير النظام',
+                totalPayment: 1200,
+                payments: wants('StudentPayments')
+                  ? [
+                      {
+                        id: guid(9500 + studentIndex),
+                        amount: 450,
+                        createdByUserName: 'مدير النظام',
+                        receiptUrl: 'https://example.com/receipt.pdf',
+                      },
+                      {
+                        id: guid(9600 + studentIndex),
+                        amount: 300,
+                        createdByUserName: 'سارة محمد العلي',
+                        receiptUrl: '',
+                      },
+                    ]
+                  : undefined,
+              },
+            ]
+          : undefined,
+    },
+  }
+}
+
 export const contactsHandlers = [
   http.get(`${env.apiUrl}/contacts`, async ({ request }) => {
     await delay(200)
@@ -369,5 +490,101 @@ export const contactsHandlers = [
     const { slice, page } = paginate(filtered, pageNumber)
     const body: ContactsPage = { items: slice, page }
     return HttpResponse.json(body)
+  }),
+
+  http.get(`${env.apiUrl}/contacts/by-student/:studentId`, async ({ params, request }) => {
+    await delay(200)
+    const studentId = String(params.studentId ?? '')
+    const requested = new Set(new URL(request.url).searchParams.getAll('sections'))
+    const body = buildUnifiedProfile(studentId, requested)
+    if (!body) {
+      return HttpResponse.json({ status: 404, message: 'Student not found' }, { status: 404 })
+    }
+    return HttpResponse.json(body)
+  }),
+
+  // يعكس PUT /api/contacts/{contactId} بجسم { fullName, phoneNumber, tagIds }:
+  // UpdateContactCommandValidator (400) ثم UpdateContactCommandHandler (404 / 409) ثم 204
+  http.put(`${env.apiUrl}/contacts/:contactId`, async ({ params, request }) => {
+    await delay(250)
+    const contactId = String(params.contactId ?? '')
+    const body = (await request.json().catch(() => null)) as {
+      fullName?: unknown
+      phoneNumber?: unknown
+      tagIds?: unknown
+    } | null
+
+    const fullName = typeof body?.fullName === 'string' ? body.fullName : ''
+    const phoneNumber = typeof body?.phoneNumber === 'string' ? body.phoneNumber : ''
+    const tagIds = Array.isArray(body?.tagIds) ? body.tagIds.map(String) : null
+
+    const validationErrors = [
+      !fullName.trim() && "'Full Name' must not be empty.",
+      fullName.length > 200 && "The length of 'Full Name' must be 200 characters or fewer.",
+      !/^\+?[0-9]{7,15}$/.test(phoneNumber) && 'رقم الهاتف غير صالح',
+      tagIds && tagIds.length > 50 && 'لا يمكن إضافة أكثر من 50 تاغ',
+      tagIds && new Set(tagIds).size !== tagIds.length && 'التاغز مكررة',
+    ].filter(Boolean)
+    if (validationErrors.length > 0) {
+      return HttpResponse.json(
+        { status: 400, message: validationErrors.join(' ') },
+        { status: 400 },
+      )
+    }
+
+    const contact = contacts.find((item) => item.id === contactId)
+    if (!contact) {
+      return HttpResponse.json({ status: 404, message: 'جهة الاتصال غير موجودة' }, { status: 404 })
+    }
+    if (contacts.some((item) => item.id !== contactId && contactPhone(item.id) === phoneNumber)) {
+      return HttpResponse.json({ status: 409, message: 'رقم الهاتف مستخدم مسبقاً' }, { status: 409 })
+    }
+    if (tagIds?.some((tagId) => !tags.some((tag) => tag.id === tagId))) {
+      return HttpResponse.json(
+        { status: 404, message: 'واحد أو أكثر من التاغز غير موجود' },
+        { status: 404 },
+      )
+    }
+
+    contact.name = fullName
+    contactPhones.set(contactId, phoneNumber)
+    // الباك يزامن الوسوم دائماً: غياب tagIds يعني مسح وسوم جهة التواصل
+    contactTagIds.set(contactId, tagIds ?? [])
+
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // يعكس عقد الباك: POST /api/contacts/{contactId}/notes بجسم { text } ويرجع Guid
+  http.post(`${env.apiUrl}/contacts/:contactId/notes`, async ({ params, request }) => {
+    await delay(200)
+    const contactId = String(params.contactId ?? '')
+    const body = (await request.json().catch(() => null)) as { text?: unknown } | null
+    const text = typeof body?.text === 'string' ? body.text.trim() : ''
+
+    const contact = contacts.find((item) => item.id === contactId)
+    if (!contact) {
+      return HttpResponse.json(
+        { status: 404, message: 'العميل غير موجود.' },
+        { status: 404 },
+      )
+    }
+    if (!text) {
+      return HttpResponse.json({ status: 400, message: 'نص الملاحظة مطلوب.' }, { status: 400 })
+    }
+    if (text.length > 2000) {
+      return HttpResponse.json(
+        { status: 400, message: 'نص الملاحظة يجب ألا يتجاوز 2000 حرف.' },
+        { status: 400 },
+      )
+    }
+
+    const note: ContactNote = {
+      id: crypto.randomUUID(),
+      text,
+      createdByUserName: 'مدير النظام',
+    }
+    seededContactNotes(contactId, contact.name).unshift(note)
+
+    return HttpResponse.json(note.id)
   }),
 ]

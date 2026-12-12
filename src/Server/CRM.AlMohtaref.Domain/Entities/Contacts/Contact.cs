@@ -1,4 +1,4 @@
-﻿using System.Linq;
+﻿using CRM.AlMohtaref.Domain.Entities.Academy;
 
 namespace CRM.AlMohtaref.Domain.Entities.Contacts;
 
@@ -13,6 +13,8 @@ public class Contact : Person
     public ICollection<Student> Students { get; private set; }
 
     public ICollection<ContactTag> ContactTags { get; private set; }
+
+    public ICollection<Note> Notes { get; set; } = new List<Note>();
 
     private Contact()
     {
@@ -51,5 +53,29 @@ public class Contact : Person
     {
         if (string.IsNullOrWhiteSpace(FullName) && !string.IsNullOrWhiteSpace(fullName))
             FullName = fullName;
+    }
+
+
+    public void UpdateProfile(string fullName, string phoneNumber)
+    {
+        FullName = fullName;
+        PhoneNumber = phoneNumber;
+    }
+
+    public void SynchronizeTags(IEnumerable<Guid> tagIds)
+    {
+        var requestedTagIds = tagIds.Distinct().ToHashSet();
+
+
+        foreach (var existingTag in ContactTags.ToList())
+        {
+            if (!requestedTagIds.Remove(existingTag.TagId))
+                ContactTags.Remove(existingTag);
+        }
+
+        foreach (var tagId in requestedTagIds)
+        {
+            ContactTags.Add(new ContactTag(Guid.NewGuid(), Id, tagId));
+        }
     }
 }

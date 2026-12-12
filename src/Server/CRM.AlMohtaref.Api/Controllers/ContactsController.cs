@@ -1,5 +1,6 @@
 ﻿using Azure.Core;
 using CRM.AlMohtaref.Api.Contracts.Contacts;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
 using CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
 using CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
 using MediatR;
@@ -12,13 +13,34 @@ namespace CRM.AlMohtaref.Api.Controllers
     [Route("api/contacts")]
     [ApiController]
     [Authorize]
-    public class ContactsController(ISender sender) 
+    public class ContactsController(ISender sender)
         : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<ContactsPageDto>> GetContacts([FromQuery] GetContactsRequest request, CancellationToken ct)
         {
             return await sender.Send(request.ToQuery(), ct);
+        }
+
+        [HttpGet("by-student/{studentId:guid}")]
+        public async Task<ActionResult<ContactDetailDto>> GetContact([FromRoute] Guid studentId, [FromQuery] GetContactRequest request, CancellationToken ct)
+        {
+            return Ok(await sender.Send(request.ToQuery(studentId), ct));
+        }
+
+        [HttpPost("{contactId:guid}/notes")]
+        public async Task<ActionResult<Guid>> CreateNote([FromRoute] Guid contactId, [FromBody] CreateNoteRequest request, CancellationToken ct)
+        {
+            var noteId = await sender.Send(request.ToCommand(contactId), ct);
+            return Ok(noteId);
+        }
+
+        [HttpPut("{contactId:guid}")]
+        public async Task<ActionResult> UpdateContact([FromRoute] Guid contactId, [FromBody] UpdateContactRequest request, CancellationToken ct)
+        {
+            await sender.Send(request.ToCommand(contactId), ct);
+            return NoContent();
+
         }
 
         [HttpPost("import")]

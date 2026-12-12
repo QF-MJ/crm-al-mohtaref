@@ -263,6 +263,101 @@
     "profileTitle": "Contact details",
     "profileUnavailable": "Contact details aren't available yet.",
     "leadStatusField": "Lead status",
+    "profile": {
+      "breadcrumbClients": "Clients",
+      "breadcrumbCurrent": "Contacts / Unified profile",
+      "title": "Unified customer profile",
+      "subtitle": "The contact, the selected student, campaigns and notes in one dossier.",
+      "readOnly": "Read only",
+      "readOnlyHint": "Dossier data is read-only, but you can add a note here.",
+      "editHint": "You can edit the contact's details from the edit button, or add a note here.",
+      "notFound": "Profile not found",
+      "notFoundHint": "The requested student or record couldn't be found. Go back to the client list and pick a student.",
+      "accessDenied": "You can't view this profile",
+      "accessDeniedHint": "Your permissions don't cover this record, or it's outside your data scope.",
+      "contactHint": "Guardian — the aggregation root of the dossier",
+      "phone": "Phone",
+      "createdBy": "Created by",
+      "students": "Linked students",
+      "studentsHint": "A contact may have more than one student; open any of their profiles.",
+      "noStudents": "No linked student",
+      "noStudentsHint": "Add a student to this contact to open its unified profile.",
+      "studentsCount": "{{count}} students",
+      "openProfile": "Open profile",
+      "noteNeedsStudent": "Add a student to this contact first to open its unified profile.",
+      "recordCount": "{{count}} records",
+      "scopeNote": "Everything in the sections below belongs to the student: {{name}}.",
+      "noteTitle": "Note on the customer",
+      "noteHint": "The note is added to the contact and shows for all of its students.",
+      "sectionsNav": "Dossier sections",
+      "sectionNote": "Sections appear according to available data and your account permissions.",
+      "sections": {
+        "campaigns": "Campaigns",
+        "notes": "Notes",
+        "tags": "Tags"
+      },
+      "states": {
+        "loaded": "Available",
+        "empty": "No data",
+        "unavailable": "Unavailable"
+      },
+      "unavailableSection": "This section can't be shown — you may lack permission or its data failed to load.",
+      "emptySection": "No records in this section yet.",
+      "addedBy": "Added by {{name}}",
+      "contactTag": "Contact tag",
+      "studentTag": "Student tag",
+      "backToList": "Back to clients"
+    },
+    "edit": {
+      "breadcrumbClients": "Clients",
+      "breadcrumbProfile": "Unified profile",
+      "breadcrumbCurrent": "Edit details",
+      "title": "Edit customer details",
+      "subtitle": "Update the contact's name, phone number and tags; changes apply to every linked student.",
+      "contactSection": "Contact details",
+      "contactSectionHint": "These details show for every student linked to this customer.",
+      "fullName": "Full name",
+      "fullNameHint": "The name shown in the client list and the unified profile.",
+      "phone": "Phone number",
+      "phoneHint": "A reachable number for the contact, including the country code if possible.",
+      "tagsSection": "Customer tags",
+      "tagsSectionHint": "Pick the tags that describe the customer; they power search and filtering.",
+      "selectedTags": "Selected tags",
+      "searchTags": "Search tags",
+      "clearTags": "Clear all",
+      "tagsEmpty": "No tags are available right now.",
+      "tagsUnavailable": "Tags couldn't be loaded. You can still save the name and phone and add tags later.",
+      "noTagsMatch": "No tags match your search.",
+      "summaryTitle": "Customer summary",
+      "unnamedContact": "Unnamed contact",
+      "studentsTitle": "Linked students",
+      "studentsHint": "Editing the contact applies to all of these students.",
+      "noStudents": "No students are linked to this customer.",
+      "createdBy": "Created by",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "updateSuccess": "Customer details updated",
+      "updateFailed": "Couldn't update the customer details",
+      "notFound": "Customer not found",
+      "notFoundHint": "The contact details couldn't be found. Go back to the unified profile and try again.",
+      "accessDenied": "You can't edit this customer",
+      "accessDeniedHint": "Your permissions don't cover editing this customer's details.",
+      "backToList": "Back to the client list",
+      "phoneTaken": "This phone number is already used by another contact.",
+      "tooManyTags": "You can select up to 50 tags."
+    },
+    "actions": "Actions",
+    "addNote": "Add note",
+    "hideNote": "Hide note",
+    "noteFormTitle": "Note for {{name}}",
+    "noteLabel": "Note text",
+    "notePlaceholder": "Write a note about the customer...",
+    "noteHint": "The note is saved under your account. Up to {{max}} characters.",
+    "noteCharacters": "{{count}} / {{max}}",
+    "noteSave": "Save note",
+    "noteSaving": "Saving...",
+    "noteCreateSuccess": "Note added successfully",
+    "noteCreateFailed": "Couldn't add the note",
     "importAction": "Import customers",
     "import": {
       "breadcrumb": "Clients / Import client data",
@@ -420,6 +515,79 @@
       }
     }
   },
+  "validation": {
+    "required": "This field is required",
+    "minLength": "The value is shorter than the minimum allowed",
+    "maxLength": "The value is longer than the maximum allowed",
+    "email": "Enter a valid email address",
+    "phone": "Enter a valid phone number (7–15 digits; +, spaces and dashes are allowed).",
+    "accountName": "The account name may contain English letters, digits and (. _ -) only, with no spaces",
+    "passwordMin": "The password must be at least 8 characters",
+    "passwordMax": "The password must not exceed 100 characters",
+    "passwordUpper": "The password must contain at least one uppercase letter",
+    "passwordLower": "The password must contain at least one lowercase letter",
+    "passwordDigit": "The password must contain at least one digit",
+    "passwordSpecial": "The password must contain at least one special character",
+    "passwordMismatch": "The two passwords do not match",
+    "permissionRequired": "Add at least one permission (role + department)",
+    "duplicatePermission": "This role/department pair is duplicated; keep only one",
+    "passwordMismatch": "The two passwords do not match"
+  },
+  "logout": {
+    "title": "Log out",
+    "message": "Are you sure you want to log out?",
+    "confirm": "Log out",
+    "success": "Logged out successfully"
+  },
+  "session": {
+    "restoring": "Renewing your session..."
+  },
+  "errors": {
+    "connection": "Couldn't connect to the system. Check your internet connection and try again.",
+    "forbidden": "You do not have access to this page",
+    "forbiddenHint": "Your current permissions do not allow viewing this data. Contact the administrator if you think this is a mistake.",
+    "forbiddenAction": "You don't have permission to do this.",
+    "server": "Something unexpected happened. Try again shortly, and contact the administrator if it keeps happening.",
+    "requestFailed": "The request could not be completed. Please try again.",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "invalidCredentials": "Incorrect account name or password",
+    "accountLocked": "The account is temporarily locked after repeated failed attempts",
+    "invalidRequest": "Check the entered data and try again",
+    "notFoundItem": "The requested item was not found or has been deleted",
+    "conflict": "This data is already in use, try another value",
+    "tooManyAttempts": "Too many attempts. Wait a minute and try again",
+    "unavailable": "The system is unavailable right now. Try again shortly, and contact the administrator if it keeps happening.",
+    "notFound": "Page not found",
+    "notFoundHint": "The link you opened is invalid or has been removed.",
+    "backHome": "Back to home"
+  },
+  "apiUnavailable": {
+    "eyebrow": "Not available yet",
+    "note": "This service isn't available in the current version."
+  },
+  "features": {
+    "unavailable": {
+      "academicSubscribedTitle": "Subscribed clients",
+      "academicSubscribedDescription": "This service isn't available yet.",
+      "studentRecordTitle": "Academic record",
+      "studentRecordDescription": "This service isn't available yet.",
+      "issuesTitle": "Issue management",
+      "issuesDescription": "This service isn't available yet.",
+      "issueCreateTitle": "Create issue",
+      "issueCreateDescription": "This service isn't available yet.",
+      "issueDetailsTitle": "Issue details",
+      "issueDetailsDescription": "This service isn't available yet.",
+      "communicationsTitle": "Contact communications",
+      "communicationsDescription": "This service isn't available yet.",
+      "notificationsTitle": "Notifications",
+      "notificationsDescription": "This service isn't available yet.",
+      "passwordTitle": "Change password",
+      "passwordDescription": "This service isn't available yet."
+    }
+  },
+  "comingSoon": {
+    "description": "This service will be available soon"
+  },
   "campaigns": {
     "breadcrumb": "Workspace / Campaigns",
     "title": "Marketing campaigns",
@@ -492,75 +660,7 @@
       "platformRequired": "Choose at least one platform"
     }
   },
-  "validation": {
-    "required": "This field is required",
-    "minLength": "The value is shorter than the minimum allowed",
-    "maxLength": "The value is longer than the maximum allowed",
-    "email": "Enter a valid email address",
-    "accountName": "The account name may contain English letters, digits and (. _ -) only, with no spaces",
-    "passwordMin": "The password must be at least 8 characters",
-    "passwordMax": "The password must not exceed 100 characters",
-    "passwordUpper": "The password must contain at least one uppercase letter",
-    "passwordLower": "The password must contain at least one lowercase letter",
-    "passwordDigit": "The password must contain at least one digit",
-    "passwordSpecial": "The password must contain at least one special character",
-    "passwordMismatch": "The two passwords do not match",
-    "permissionRequired": "Add at least one permission (role + department)",
-    "duplicatePermission": "This role/department pair is duplicated; keep only one"
-  },
-  "logout": {
-    "title": "Log out",
-    "message": "Are you sure you want to log out?",
-    "confirm": "Log out",
-    "success": "Logged out successfully"
-  },
   "session": {
     "restoring": "Renewing your session..."
-  },
-  "errors": {
-    "connection": "Couldn't connect to the system. Check your internet connection and try again.",
-    "forbidden": "You do not have access to this page",
-    "forbiddenHint": "Your current permissions do not allow viewing this data. Contact the administrator if you think this is a mistake.",
-    "forbiddenAction": "You don't have permission to do this.",
-    "server": "Something unexpected happened. Try again shortly, and contact the administrator if it keeps happening.",
-    "requestFailed": "The request could not be completed. Please try again.",
-    "sessionExpired": "Your session has expired. Please sign in again.",
-    "invalidCredentials": "Incorrect account name or password",
-    "accountLocked": "The account is temporarily locked after repeated failed attempts",
-    "invalidRequest": "Check the entered data and try again",
-    "notFoundItem": "The requested item was not found or has been deleted",
-    "conflict": "This data is already in use, try another value",
-    "tooManyAttempts": "Too many attempts. Wait a minute and try again",
-    "unavailable": "The system is unavailable right now. Try again shortly, and contact the administrator if it keeps happening.",
-    "notFound": "Page not found",
-    "notFoundHint": "The link you opened is invalid or has been removed.",
-    "backHome": "Back to home"
-  },
-  "apiUnavailable": {
-    "eyebrow": "Not available yet",
-    "note": "This service isn't available in the current version."
-  },
-  "features": {
-    "unavailable": {
-      "academicSubscribedTitle": "Subscribed clients",
-      "academicSubscribedDescription": "This service isn't available yet.",
-      "studentRecordTitle": "Academic record",
-      "studentRecordDescription": "This service isn't available yet.",
-      "issuesTitle": "Issue management",
-      "issuesDescription": "This service isn't available yet.",
-      "issueCreateTitle": "Create issue",
-      "issueCreateDescription": "This service isn't available yet.",
-      "issueDetailsTitle": "Issue details",
-      "issueDetailsDescription": "This service isn't available yet.",
-      "communicationsTitle": "Contact communications",
-      "communicationsDescription": "This service isn't available yet.",
-      "notificationsTitle": "Notifications",
-      "notificationsDescription": "This service isn't available yet.",
-      "passwordTitle": "Change password",
-      "passwordDescription": "This service isn't available yet."
-    }
-  },
-  "comingSoon": {
-    "description": "This service will be available soon"
   }
 }

@@ -1,8 +1,8 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Campaigns;
+﻿using CRM.AlMohtaref.Domain.Entities.Academy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace CRM.AlMohtaref.Infrastructure.Data.Configurations.Campaigns;
+namespace CRM.AlMohtaref.Infrastructure.Data.Configurations.Academy;
 
 public sealed class TrackConfiguration : IEntityTypeConfiguration<Track>
 {

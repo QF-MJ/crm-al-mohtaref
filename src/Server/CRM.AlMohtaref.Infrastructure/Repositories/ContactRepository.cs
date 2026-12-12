@@ -1,8 +1,14 @@
 ﻿using CRM.AlMohtaref.Application.Common.Dtos;
 using CRM.AlMohtaref.Application.Features.Contacts;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail.ContactSection;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail.StudentSection;
 using CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
 using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Domain.Entities.Academy;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using Microsoft.EntityFrameworkCore;
@@ -56,7 +62,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                     Students = c.Students
                         .AsQueryable()
                         .Where(studentFilter)
-                        .Select(s => new StudentDto(s.Id, s.FullName))
+                        .Select(s => new ContactStudentItemDto(s.Id, s.FullName))
                         .ToList()
                 })
                 .ToListAsync(ct);
@@ -92,5 +98,138 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
         {
             db.Contacts.Add(contact);
         }
+
+        public async Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            return await db.Contacts
+                .AnyAsync(c => c.Id == id, cancellationToken);
+        }
+
+        public async Task<ContactDetailDto?> GetDetailAsync(GetContactQuery query, CancellationToken ct)
+        {
+            var sections = query.Sections;
+
+            bool includeContactMainInfo = sections.Contains(UnifiedProfileSection.ContactMainInfo);
+            bool includeContactNotes = sections.Contains(UnifiedProfileSection.ContactNotes);
+            bool includeContactTags = sections.Contains(UnifiedProfileSection.ContactTags);
+            bool includeContactStudents = sections.Contains(UnifiedProfileSection.ContactStudents);
+
+            bool includeStudentTags = sections.Contains(UnifiedProfileSection.StudentTags);
+            bool includeStudentLeads = sections.Contains(UnifiedProfileSection.StudentCampaignLeads);
+            bool includeStudentEnrollments = sections.Contains(UnifiedProfileSection.StudentEnrollments);
+            bool includeStudentPayments = sections.Contains(UnifiedProfileSection.StudentPayments);
+
+            bool hasContactSection = includeContactMainInfo || includeContactNotes || includeContactTags || includeContactStudents;
+
+            var result = await db.Students
+                .AsNoTracking()
+                .Where(s => s.Id == query.StudentId)
+                .Select(s => new ContactDetailDto
+                {
+                    Contact = hasContactSection
+                        ? new ContactSectionDto
+                        {
+                            MainInfo = includeContactMainInfo
+                                ? new ContactMainInfoDto(
+                                    s.Contact.Id,
+                                    s.Contact.FullName,
+                                    s.Contact.PhoneNumber,
+                                    s.Contact.CreatedByUser.FullName
+                                )
+                                : null,
+
+                            Notes = includeContactNotes
+                                ? s.Contact.Notes
+                                    .Select(n => new ContactNoteDto(
+                                        n.Id,
+                                        n.Text,
+                                        n.CreatedByUser.FullName
+                                    ))
+                                    .ToList()
+                                : null,
+
+                            Tags = includeContactTags
+                                ? s.Contact.ContactTags
+                                    .Select(ct => new TagLookupDto(
+                                        ct.Tag.Id,
+                                        ct.Tag.Name
+                                    ))
+                                    .ToList()
+                                : null,
+
+                            Students = includeContactStudents
+                                ? s.Contact.Students
+                                    .Select(st => new ContactStudentItemDto(
+                                        st.Id,
+                                        st.FullName
+                                    ))
+                                    .ToList()
+                                : null
+                        }
+                        : null,
+
+                    Student = new StudentSectionDto
+                    {
+                        MainInfo = new StudentDto(
+                            s.Id,
+                            s.FullName,
+                            s.CreatedByUser != null ? s.CreatedByUser.FullName : null
+                        ),
+
+                        Tags = includeStudentTags
+                            ? s.StudentTags
+                                .Select(st => new TagLookupDto(
+                                    st.Tag.Id,
+                                    st.Tag.Name
+                                ))
+                                .ToList()
+                            : null,
+
+                        CampaignLeads = includeStudentLeads
+                            ? s.CampaignLeads
+                                .Select(cl => new StudentCampaignLeadDto(
+                                    cl.Id,
+                                    cl.Campaign.Title,
+                                    cl.Status.ToLeadStatusString()
+                                ))
+                                .ToList()
+                            : null,
+
+                        Enrollments = (includeStudentEnrollments || includeStudentPayments)
+                            ? s.Enrollments
+                                .Select(e => new StudentEnrollmentDto(
+                                    e.Id,
+                                    e.CourseId,
+                                    e.Course.Name,
+                                    includeStudentPayments
+                                        ? e.Payments
+                                            .Select(p => new StudentPaymentDto(
+                                                p.Id,
+                                                p.AmountPaid,
+                                                p.CreatedByUser.FullName,
+                                                p.ReceiptUrl ?? string.Empty
+                                            ))
+                                            .ToList()
+                                        : null,
+                                    includeStudentPayments ? e.TotalPayment : null,
+                                    e.CreatedByUser.FullName
+                                ))
+                                .ToList()
+                            : null
+                    }
+                })
+                .FirstOrDefaultAsync(ct);
+
+            return result;
+        }
+
+        public Task<Contact?> GetByIdAsync(Guid id, CancellationToken ct) =>
+          db.Contacts
+           .Include(c => c.ContactTags)
+           .FirstOrDefaultAsync(c => c.Id == id, ct);
+
+        public Task<bool> PhoneExistsAsync(Guid id, string phoneNumber, CancellationToken ct) =>
+            db.Contacts.AnyAsync(c => c.PhoneNumber == phoneNumber && c.Id != id, ct);
+
     }
 }
