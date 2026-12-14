@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 using Bogus;
 using CRM.AlMohtaref.Domain.Entities.Users;
@@ -91,16 +91,29 @@ internal sealed class AutoSeeder
 
     private static bool IsSeedable(IEntityType et)
     {
-        // Task / StudentTask / Issue have their own seeders (Tasks, StudentTasks, Issues folders)
-        return et.ClrType.Name is not ("Task" or "StudentTask" or "Issue")
+        // Entities with dedicated seeders must never be generated automatically.
+        return et.ClrType.Name is not (
+                   "Field"
+                   or "QuestionConfiguration"
+                   or "Option"
+                   or "OptionSet"
+                   or "OptionSetItem"
+                   or "OptionTag"
+                   or "Question"
+                   or "Sheet"
+                   or "QuestionSheet"
+                   or "UserRefreshToken"
+                   or "Task"
+                   or "StudentTask"
+                   or "Issue"
+               )
                && !et.IsOwned()
                && !et.ClrType.IsAbstract
                && et.BaseType == null
                && !et.HasSharedClrType
                && et.FindPrimaryKey() != null
                && et.GetTableName() != null
-               && et.GetViewName() == null
-               && et.ClrType.Name != "UserRefreshToken";
+               && et.GetViewName() == null;
     }
 
     // parents first (required FKs). A required FK that closes a circle is stored in _backEdges.
@@ -623,7 +636,7 @@ internal sealed class AutoSeeder
             if (n.Contains("accountname") || n.Contains("username") || n == "login") { s = account; exact = true; }
             else if (n.Contains("email")) { s = account + "@almohtaref.local"; exact = true; }
             else if (n.Contains("phone") || n.Contains("mobile")) { s = "09" + (31000000 + i * 137911).ToString("00000000"); exact = true; }
-            else if (n.Contains("url") || n.Contains("link")) { s = "https://example.com/seed-" + (i + 1); exact = true; }
+            else if (n.Contains("spreadsheetId") || n.Contains("link")) { s = "https://example.com/seed-" + (i + 1); exact = true; }
             else if (n == "fullname") s = entity == "Person" && i == 0 ? SeedRules.AdminFullName : _f.Name.FullName();
             else if (n.Contains("firstname")) s = _f.Name.FirstName();
             else if (n.Contains("lastname") || n.Contains("familyname")) s = _f.Name.LastName();

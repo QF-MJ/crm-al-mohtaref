@@ -16,6 +16,10 @@ namespace CRM.AlMohtaref.Application.Interfaces
         Task<IEnumerable<LookupItemDto>> GetTagsAsync(CancellationToken ct = default);
 
         Task<IEnumerable<LookupItemDto>> GetIssuesAsync(CancellationToken ct = default);
+        Task<IEnumerable<LookupItemDto>> GetPlatformsAsync(CancellationToken ct = default);
+
+        Task<IEnumerable<LookupFieldDto>> GetFieldsAsync(CancellationToken ct = default);
+
 
         Task<IEnumerable<LookupItemDto>> GetUsersByManagerIdAsync(Guid managerId, CancellationToken ct = default);
     }

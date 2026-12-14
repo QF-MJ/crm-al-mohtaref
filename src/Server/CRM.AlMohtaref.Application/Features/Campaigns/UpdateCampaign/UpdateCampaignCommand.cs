@@ -12,9 +12,7 @@ public record UpdateCampaignCommand(
     Guid Id,
     string Title,
     string Description,
-    CampaignStatus Status,
     Guid TrackId,
-    string Url,
     decimal Budget,
     List<Guid> PlatformIds
 ) : IRequest;

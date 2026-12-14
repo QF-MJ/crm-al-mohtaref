@@ -17,7 +17,7 @@ public class Campaign
 
     public Guid? TaskId { get; private set; }
 
-    public string? Url { get; private set; }
+    public string? SpreadsheetId { get; private set; }
 
     public Guid CreatedByUserId { get; private set; }
 
@@ -35,7 +35,7 @@ public class Campaign
 
     public ICollection<PlatformCampaign> PlatformCampaigns { get; private set; }
 
-    public ICollection<QuestionCampaign> QuestionCampaigns { get; private set; }
+    public ICollection<Sheet> Sheets { get; private set; }
 
     private Campaign()
     {
@@ -46,11 +46,11 @@ public class Campaign
         CampaignStatus = CampaignStatus.New;
         Leads = new List<CampaignLead>();
         PlatformCampaigns = new List<PlatformCampaign>();
-        QuestionCampaigns = new List<QuestionCampaign>();
+        Sheets = new List<Sheet>();
     }
 
     public Campaign(Guid Id , string title, Guid trackId, Guid createdByUserId, CampaignStatus campaignStatus,
-        string? description = null, string? url = null, decimal? budget = null)
+        string? description = null,decimal? budget = null)
         : this()
     {
         Title = title;
@@ -58,7 +58,6 @@ public class Campaign
         CreatedByUserId = createdByUserId;
         CampaignStatus = campaignStatus;
         Description = description;
-        Url = url;
         Budget = budget;
         this.Id = Id;
     }
@@ -73,13 +72,11 @@ public class Campaign
         TaskId = taskId;
     }
 
-    public void UpdateDetails(string title, string description, CampaignStatus status, Guid trackId, string url, decimal budget)
+    public void UpdateDetails(string title, string description, Guid trackId, decimal budget)
     {
         Title = title;
         Description = description;
-        CampaignStatus = status;
         TrackId = trackId;
-        Url = url;
         Budget = budget;
     }
 
@@ -104,5 +101,21 @@ public class Campaign
         {
             PlatformCampaigns.Add(new PlatformCampaign(platformId, Id));
         }
+    }
+
+    public void UpdateSpreadsheetSheetId(string spreatSheetId)
+    {
+        SpreadsheetId = spreatSheetId;
+
+        CampaignStatus = CampaignStatus.InProgress;
+    }
+
+    public IEnumerable<string> GetNewSheetNames(IEnumerable<string> sheetsNames)
+    {
+        var existingSheets = Sheets.Select(s => s.Name).ToHashSet();
+
+        return sheetsNames
+            .Where(name => !existingSheets.Contains(name))
+            .ToList();
     }
 }

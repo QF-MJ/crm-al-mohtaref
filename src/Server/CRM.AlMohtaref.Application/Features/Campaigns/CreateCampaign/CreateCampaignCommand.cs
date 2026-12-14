@@ -11,7 +11,6 @@ public record CreateCampaignCommand(
     string Title,
     string Description,
     Guid TrackId,
-    string Url,
     decimal Budget,
     List<Guid> PlatformIds
 ) : IRequest<Guid>;

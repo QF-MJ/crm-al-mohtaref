@@ -1,4 +1,4 @@
-using CRM.AlMohtaref.Domain.Entities.Campaigns;
+﻿using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using Microsoft.EntityFrameworkCore;
 using DomainTask = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
 
@@ -42,7 +42,7 @@ internal sealed class TaskSeeder
                     TaskType = t.Type,
                     TaskStatus = t.Status,
                     StartTime = t.Start,
-                    EndTime = t.End,
+                    EndTime = t.End < t.Start ? t.Start : t.End,
                     CreatedByUserId = t.CreatedBy,
                     AssignedToUserId = t.ExecutedBy
                 });

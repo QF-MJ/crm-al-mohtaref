@@ -5,11 +5,11 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Campaigns.GetCampaignsPage
 {
-    public class GetCampaignsPageQueryHandler(ICampaignRepository _campaigns) : IRequestHandler<GetCampaignsPageQuery , List<CampaignListItemDto>>
+    public class GetCampaignsPageQueryHandler(ICampaignRepository campaigns) : IRequestHandler<GetCampaignsPageQuery , CampaignsPageDto>
     {
-        public Task<List<CampaignListItemDto>> Handle(GetCampaignsPageQuery query , CancellationToken cancellationToken)
+        public Task<CampaignsPageDto> Handle(GetCampaignsPageQuery query , CancellationToken cancellationToken)
         {
-            return _campaigns.GetAll(query);
+            return campaigns.GetAllAsync(query);
         }
 
     }

@@ -1,10 +1,18 @@
-/** معرّفات القوائم Guid كما يرسلها الباك */
+
+/** Lookup IDs are GUIDs returned by the backend. */
 export type LookupId = string
 
 export interface LookupItem {
-  id: LookupId
-  name: string
+    id: LookupId
+    name: string
 }
+
+/** LookupFieldDto: target is null for fields with no target. */
+export interface LookupField extends LookupItem {
+    target?: 'Student' | 'Contact' | 'None' | null
+}
+
+// GET /api/lookups returns only the requested groups.
 export interface LookupsResponse {
     departments?: LookupItem[] | null
     roles?: LookupItem[] | null
@@ -15,7 +23,11 @@ export interface LookupsResponse {
     campaignStatuses?: LookupItem[] | null
     platforms?: LookupItem[] | null
     issues?: LookupItem[] | null
+
+    /** Fields used to configure sheet text questions. */
+    fields?: LookupField[] | null
 }
+
 export type LookupType =
     | 'Departments'
     | 'Roles'
@@ -26,3 +38,4 @@ export type LookupType =
     | 'CampaignStatuses'
     | 'Platforms'
     | 'Issues'
+    | 'Fields'

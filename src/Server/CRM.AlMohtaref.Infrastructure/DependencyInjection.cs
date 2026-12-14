@@ -1,6 +1,6 @@
-﻿using System.Runtime.CompilerServices;
-using CRM.AlMohtaref.Application.Interfaces;
+﻿using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Domain.Entities.Questions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using CRM.AlMohtaref.Infrastructure.Repositories;
@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Runtime.CompilerServices;
 
 
 namespace CRM.AlMohtaref.Infrastructure;
@@ -44,11 +45,14 @@ public static class DependencyInjection
         services.AddScoped<ILookupRepository, LookupRepository>();
         services.AddScoped<IContactRepository, ContactRepository>();
         services.AddScoped<ICampaignRepository, CampaignRepository>();
-        services.AddScoped<IQuestionCampaignRepository, QuestionCampaignRepository>();
+        services.AddScoped<IQuestionSheetRepository, QuestionSheetRepository>();
         services.AddScoped<IQuestionConfigurationRepository, QuestionConfigurationRepository>();
         services.AddScoped<IOptionRepository, OptionRepository>();
         services.AddScoped<IOptionSetRepository, OptionSetRepository>();
         services.AddScoped<IUserRefreshTokenRepository, UserRefreshTokenRepository>();
+        services.AddScoped<ISheetRepository, SheetRepository>();
+        services.AddScoped<IQuestionRepository, QuestionRepository>();
+        services.AddScoped<ITagRepository, TagRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
         services.AddScoped<IIssueRepository, IssueRepository>();

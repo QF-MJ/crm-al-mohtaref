@@ -28,6 +28,12 @@ public class GetLookupsQueryHandler(ILookupRepository lookup)
         if (includes.Contains(LookupType.Issues))
             lookupsDto.Issues = await lookup.GetIssuesAsync(cancellationToken);
 
+        if (includes.Contains(LookupType.Platforms))
+            lookupsDto.Platforms = await lookup.GetPlatformsAsync(cancellationToken);
+
+        if (includes.Contains(LookupType.Fields))
+            lookupsDto.Fields = await lookup.GetFieldsAsync(cancellationToken);
+
 
         return lookupsDto;
     }

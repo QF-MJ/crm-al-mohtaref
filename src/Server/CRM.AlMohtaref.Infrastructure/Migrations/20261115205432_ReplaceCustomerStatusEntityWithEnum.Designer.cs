@@ -68,7 +68,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Property<Guid>("TrackId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("Url")
+                    b.Property<string>("SpreadsheetId")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 

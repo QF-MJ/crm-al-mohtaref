@@ -81,5 +81,20 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                 .ToListAsync(ct);
         }
 
+        public async Task<IEnumerable<LookupItemDto>> GetPlatformsAsync(CancellationToken ct = default)
+        {
+            return await db.Platforms
+                .AsNoTracking()
+                .Select(p => new LookupItemDto(p.Id, p.Name, null))
+                .ToListAsync(ct);
+        }
+
+        public async Task<IEnumerable<LookupFieldDto>> GetFieldsAsync(CancellationToken ct = default)
+        {
+            return await db.Fields
+                .AsNoTracking()
+                .Select(p => new LookupFieldDto(p.Id, p.DisplayName, p.Configuration.Target))
+                .ToListAsync(ct);
+        }
     }
 }

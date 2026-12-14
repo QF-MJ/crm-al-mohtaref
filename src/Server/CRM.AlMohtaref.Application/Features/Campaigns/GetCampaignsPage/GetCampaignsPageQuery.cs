@@ -14,5 +14,5 @@ public sealed record GetCampaignsPageQuery(
     decimal? Budget = null,
     string? TrackName = null,
     CampaignStatus? CampaignStatus = null) 
-    : PagedQuery(PageNumber), IRequest<List<CampaignListItemDto>>;
+    : PagedQuery(PageNumber), IRequest<CampaignsPageDto>;
 
