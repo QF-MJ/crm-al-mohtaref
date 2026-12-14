@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { GraduationCap, Phone, UserRound } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { paths } from '@/app/router/paths'
 import { leadStatusBadgeVariant, leadStatusFromName } from '../leadStatuses'
 import { ChangeLeadStatusDialog } from './ChangeLeadStatusDialog'
 import type { TaskContact } from '../types'
@@ -56,10 +58,20 @@ export function TaskContactsList({
                     key={student.studentId}
                     className="flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
-                    <span className="flex items-center gap-1.5 text-slate-600">
-                      <GraduationCap aria-hidden="true" className="size-3.5 text-slate-400" />
-                      <span dir="auto">{student.studentName || '—'}</span>
-                    </span>
+                    {student.studentId ? (
+                      <Link
+                        to={paths.studentProfile(student.studentId)}
+                        className="flex items-center gap-1.5 text-slate-600 underline-offset-2 hover:text-teal-700 hover:underline"
+                      >
+                        <GraduationCap aria-hidden="true" className="size-3.5 text-slate-400" />
+                        <span dir="auto">{student.studentName || '—'}</span>
+                      </Link>
+                    ) : (
+                      <span className="flex items-center gap-1.5 text-slate-600">
+                        <GraduationCap aria-hidden="true" className="size-3.5 text-slate-400" />
+                        <span dir="auto">{student.studentName || '—'}</span>
+                      </span>
+                    )}
                     {student.lead ? (
                       <span className="flex flex-wrap items-center justify-end gap-2">
                         <Badge variant={leadStatusBadgeVariant(student.lead.status)}>
