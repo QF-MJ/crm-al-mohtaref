@@ -381,11 +381,12 @@
       "confirmTitle": "Confirm import",
       "resultTitle": "Import result",
       "campaign": {
-        "description": "Clients are imported from the campaign's linked Google Sheet. Choose a campaign first.",
+        "description": "Choose a specific campaign, or keep \"All in-progress campaigns\" to import new rows from all ready campaigns.",
         "label": "Campaign",
         "placeholder": "Choose a campaign",
         "loading": "Loading campaign…",
-        "lookupsError": "Could not load campaigns, tags or fields. Reload the page."
+        "lookupsError": "Could not load campaigns, tags or fields. Reload the page.",
+        "allOption": "All in-progress campaigns"
       },
       "sheet": {
         "modeHint": "This campaign has no sheet yet. Paste the link of the Google Sheet that receives its responses.",
@@ -482,7 +483,8 @@
         "note": "Rows that match an existing client (by phone or name) are linked to that client instead of adding it twice.",
         "inProgressOnly": "Import is only available for in-progress campaigns. Change the campaign status, then come back.",
         "import": "Start import",
-        "importing": "Importing…"
+        "importing": "Importing…",
+        "allCampaignsNote": "New rows will be imported from all in-progress campaigns that are linked to a Google Sheet."
       },
       "result": {
         "title": "{{count}} clients imported",

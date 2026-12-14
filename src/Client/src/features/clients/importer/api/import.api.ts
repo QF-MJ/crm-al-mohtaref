@@ -48,10 +48,12 @@ export function updateSheetQuestion(
 }
 
 // POST /api/contacts/import?campaignId={id} → ImportContactsResultDto
-// مدير الإدارة أو مدير المبيعات؛ الحملة يجب أن تكون قيد التنفيذ (InProgress) وإلا 404
-export function importContacts(campaignId: string) {
+// مدير الإدارة أو مدير المبيعات. بدون campaignId يستورد كل الحملات قيد التنفيذ التي لديها ملف مربوط.
+export function importContacts(campaignId?: string) {
   return api
-    .post<ImportContactsResultDto>('/contacts/import', null, { params: { campaignId } })
+    .post<ImportContactsResultDto>('/contacts/import', null, {
+      params: campaignId ? { campaignId } : undefined,
+    })
     .then((response) => toImportResult(response.data))
 }
 
