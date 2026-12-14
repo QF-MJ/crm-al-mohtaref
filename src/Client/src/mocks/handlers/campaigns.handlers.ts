@@ -136,10 +136,12 @@ const trackName = (trackId: string) => TRACKS.find((track) => track.id === track
 export const findMockCampaign = (campaignId: unknown) =>
   campaigns.find((item) => item.id === campaignId)
 
+export const getActiveImportCampaigns = () =>
+  campaigns.filter((campaign) => campaign.status === 'InProgress')
+
 // GET /lookups?include=Campaigns يعيد كل الحملات.
 export const campaignLookupItems = () =>
   campaigns.map((campaign) => ({ id: campaign.id, name: campaign.title }))
-
 
 const toListItem = (campaign: MockCampaign): CampaignListItemDto => ({
   id: campaign.id,
