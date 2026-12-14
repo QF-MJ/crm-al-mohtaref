@@ -2,13 +2,11 @@ import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
-export type ImportStep = 1 | 2 | 3 | 4
+export type ImportStep = 1 | 2
 
 const STEPS: Array<{ step: ImportStep; labelKey: string }> = [
   { step: 1, labelKey: 'contacts.import.steps.campaign' },
-  { step: 2, labelKey: 'contacts.import.steps.mapping' },
-  { step: 3, labelKey: 'contacts.import.steps.import' },
-  { step: 4, labelKey: 'contacts.import.steps.done' },
+  { step: 2, labelKey: 'contacts.import.steps.done' },
 ]
 
 export function ImportStepper({ current }: { current: ImportStep }) {

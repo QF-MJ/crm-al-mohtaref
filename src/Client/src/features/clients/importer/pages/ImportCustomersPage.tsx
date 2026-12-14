@@ -13,9 +13,7 @@ import { useImportLookups } from '@/features/lookups'
 import { useImportContacts } from '../api/import.queries'
 import type { ImportResult } from '../types'
 import { CampaignStep } from '../components/CampaignStep'
-import { ConfirmStep } from '../components/ConfirmStep'
 import { ImportStepper, type ImportStep } from '../components/ImportStepper'
-import { MappingStep } from '../components/MappingStep'
 import { ResultStep } from '../components/ResultStep'
 
 export function ImportCustomersPage() {
@@ -38,7 +36,7 @@ export function ImportCustomersPage() {
   const campaigns = lookupsQuery.data?.campaigns
   const campaignOptions = useMemo<SelectOption[]>(
     () => [
-      { value: '', label: t('contacts.import.campaign.placeholder'), disabled: true },
+      { value: '', label: t('contacts.import.campaign.allOption') },
       ...(campaigns ?? []).map((item) => ({ value: String(item.id), label: item.name })),
     ],
     [campaigns, t],
@@ -50,12 +48,13 @@ export function ImportCustomersPage() {
   }
 
   const runImport = () => {
-    if (!campaign) return
+    if (campaignId && !campaign) return
+    if (campaignId && campaign?.status !== 'InProgress') return
     setImportError('')
-    importMutation.mutate(campaign.id, {
+    importMutation.mutate(campaignId || undefined, {
       onSuccess: (data) => {
         setResult(data)
-        setStep(4)
+        setStep(2)
         toast.success(t('contacts.import.result.successToast', { count: data.importedCount }))
       },
       onError: (error) =>
@@ -76,7 +75,7 @@ export function ImportCustomersPage() {
         title={t('contacts.import.title')}
         description={t('contacts.import.subtitle')}
         actions={
-          step !== 4 ? (
+          step !== 2 ? (
             <Link
               to={paths.clients}
               className="inline-flex h-9 items-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -93,9 +92,7 @@ export function ImportCustomersPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <h2 className="mb-4 font-semibold text-slate-900">
           {step === 1 && t('contacts.import.campaignTitle')}
-          {step === 2 && t('contacts.import.mappingTitle')}
-          {step === 3 && t('contacts.import.confirmTitle')}
-          {step === 4 && t('contacts.import.resultTitle')}
+          {step === 2 && t('contacts.import.resultTitle')}
         </h2>
 
         {step === 1 && (
@@ -111,37 +108,18 @@ export function ImportCustomersPage() {
                 : ''
             }
             canManage={canManage}
-            onNext={() => setStep(2)}
+            onImport={runImport}
+            isImporting={importMutation.isPending}
+            importError={importError}
             onCancel={() => navigate(paths.clients)}
           />
         )}
 
-        {step === 2 && campaign && (
-          <MappingStep
-            sheets={campaign.sheets}
-            tags={lookupsQuery.data?.tags ?? []}
-            fields={lookupsQuery.data?.fields ?? []}
-            canManage={canManage}
-            onBack={() => setStep(1)}
-            onNext={() => setStep(3)}
-          />
-        )}
-
-        {step === 3 && campaign && (
-          <ConfirmStep
-            campaign={campaign}
-            onBack={() => setStep(2)}
-            onImport={runImport}
-            isImporting={importMutation.isPending}
-            error={importError}
-          />
-        )}
-
-        {step === 4 && result && campaign && (
+        {step === 2 && result && (
           <ResultStep
             result={result}
-            campaignId={campaign.id}
-            campaignName={campaign.title}
+            campaignId={campaign?.id}
+            campaignName={campaign?.title ?? t('contacts.import.campaign.allOption')}
             onAnother={startAnotherImport}
           />
         )}

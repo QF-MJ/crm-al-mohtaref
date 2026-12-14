@@ -56,7 +56,7 @@ export function useUpdateSheetQuestion(sheetId: string) {
 export function useImportContacts() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (campaignId: string) => importContacts(campaignId),
+    mutationFn: (campaignId?: string) => importContacts(campaignId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['contacts'] }),
   })
 }

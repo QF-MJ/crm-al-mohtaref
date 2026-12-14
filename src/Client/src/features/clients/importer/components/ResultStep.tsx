@@ -11,14 +11,14 @@ import { Notice } from './StepParts'
 
 interface ResultStepProps {
   result: ImportResult
-  campaignId: string
+  campaignId?: string
   campaignName: string
   onAnother: () => void
 }
 
 export function ResultStep({ result, campaignId, campaignName, onAnother }: ResultStepProps) {
   const { t } = useTranslation()
-  const clientsUrl = `${paths.clients}?campaignId=${encodeURIComponent(campaignId)}`
+  const clientsUrl = campaignId ? `${paths.clients}?campaignId=${encodeURIComponent(campaignId)}` : paths.clients
   const hasRowErrors = result.sheets.some((sheet) => sheet.rowErrors.length > 0)
   const hasProblems =
     result.failedCount > 0 ||
@@ -102,7 +102,7 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
             to={clientsUrl}
             className="inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            {t('contacts.import.result.filter')}
+            {campaignId ? t('contacts.import.result.filter') : t('contacts.import.result.view')}
           </Link>
         </div>
       </div>

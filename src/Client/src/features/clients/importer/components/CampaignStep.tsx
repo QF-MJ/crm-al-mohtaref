@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { CheckCircle2, ExternalLink, Layers, Link2, Loader2, RefreshCw } from 'lucide-react'
+import { CheckCircle2, Download, ExternalLink, Layers, Link2, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
@@ -20,7 +20,9 @@ interface CampaignStepProps {
   campaignError: string
   /** ربط الملف ومزامنته: مدير التسويق أو مدير الإدارة فقط */
   canManage: boolean
-  onNext: () => void
+  onImport: () => void
+  isImporting: boolean
+  importError: string
   onCancel: () => void
 }
 
@@ -32,13 +34,17 @@ export function CampaignStep({
   isCampaignLoading,
   campaignError,
   canManage,
-  onNext,
+  onImport,
+  isImporting,
+  importError,
   onCancel,
 }: CampaignStepProps) {
   const { t } = useTranslation()
   const campaignLabelId = useId()
 
+  const hasCampaign = Boolean(campaign)
   const hasSheets = Boolean(campaign?.sheets.length)
+  const canImport = campaign ? campaign.status === 'InProgress' : true
 
   return (
     <div className="space-y-5">
@@ -80,15 +86,39 @@ export function CampaignStep({
           ) : (
             <SpreadsheetLink campaign={campaign} canManage={canManage} />
           )}
+
+          {hasSheets && !canImport && (
+            <Notice tone="warning">{t('contacts.import.confirm.inProgressOnly')}</Notice>
+          )}
+          {hasSheets && canImport && (
+            <Notice tone="info">{t('contacts.import.confirm.note')}</Notice>
+          )}
+          {importError && <Notice tone="error">{importError}</Notice>}
+        </div>
+      )}
+
+      {!campaign && (
+        <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+          <Notice tone="info">{t('contacts.import.confirm.allCampaignsNote')}</Notice>
+          {importError && <Notice tone="error">{importError}</Notice>}
         </div>
       )}
 
       <StepFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isImporting}>
           {t('contacts.import.cancel')}
         </Button>
-        <Button type="button" onClick={onNext} disabled={!hasSheets}>
-          {t('contacts.import.nextMapping')}
+        <Button
+          type="button"
+          onClick={onImport}
+          disabled={isImporting || (hasCampaign ? !hasSheets || !canImport : false)}
+        >
+          {isImporting ? (
+            <Loader2 aria-hidden="true" className="animate-spin" />
+          ) : (
+            <Download aria-hidden="true" />
+          )}
+          {isImporting ? t('contacts.import.confirm.importing') : t('contacts.import.confirm.import')}
         </Button>
       </StepFooter>
     </div>
