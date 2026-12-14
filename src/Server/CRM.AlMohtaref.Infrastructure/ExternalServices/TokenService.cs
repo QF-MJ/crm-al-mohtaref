@@ -3,10 +3,12 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using MediatR.NotificationPublishers;
+using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Extensions;
+using System.Security.Cryptography;
+using CRM.AlMohtaref.Application.Interfaces;
 
 namespace CRM.AlMohtaref.Infrastructure.ExternalServices
 {
@@ -53,6 +55,14 @@ namespace CRM.AlMohtaref.Infrastructure.ExternalServices
             var tokenString = tokenHandler.WriteToken(token);
 
             return Task.FromResult(tokenString);
+        }
+
+        public string GenerateRefreshToken()
+        {
+            var bytes = new byte[64];
+            using var rng = RandomNumberGenerator.Create();
+            rng.GetBytes(bytes);
+            return Convert.ToBase64String(bytes);
         }
 
         public DateTime GetExpireAt()

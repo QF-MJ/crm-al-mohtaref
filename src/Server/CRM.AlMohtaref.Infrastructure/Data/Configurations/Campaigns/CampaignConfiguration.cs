@@ -14,7 +14,7 @@ public sealed class CampaignConfiguration : IEntityTypeConfiguration<Campaign>
 
         builder.Property(c => c.Title).IsRequired().HasMaxLength(200);
         builder.Property(c => c.Description).HasMaxLength(2000);
-        builder.Property(c => c.Url).HasMaxLength(500);
+        builder.Property(c => c.SpreadsheetId).HasMaxLength(150);
         builder.Property(c => c.Budget).HasPrecision(18, 2);
 
         builder.HasIndex(c => c.Title)
@@ -25,14 +25,15 @@ public sealed class CampaignConfiguration : IEntityTypeConfiguration<Campaign>
             .HasForeignKey(c => c.TrackId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne(c => c.Task)
+            .WithOne(t => t.Campaign)
+            .HasForeignKey<Campaign>(c => c.TaskId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+
         builder.HasOne(c => c.CreatedByUser)
             .WithMany()
             .HasForeignKey(c => c.CreatedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne(c => c.CampaignStatus)
-          .WithMany(cs => cs.Campaigns)
-          .HasForeignKey(c => c.CampaginStatusId)
-          .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -1,4 +1,4 @@
-using CRM.AlMohtaref.Application.Common.Exceptions;
+﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Contacts;
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
 using CRM.AlMohtaref.Application.Interfaces;
@@ -9,7 +9,6 @@ namespace CRM.AlMohtaref.Application.UnitTests.Features.Contacts;
 
 public class GetContactQueryHandlerTests
 {
-    private const string Admin = "الإدارة";
     private const string Sales = "المبيعات";
     private const string CustomerService = "خدمة العملاء";
     private const string Academic = "التوجيه الأكاديمي";
@@ -19,9 +18,14 @@ public class GetContactQueryHandlerTests
 
     private GetContactQueryHandler CreateHandler() => new(_contactRepo.Object, _currentUser.Object);
 
+    private void SetupAdmin(bool isAdmin = true) =>
+        _currentUser
+            .Setup(u => u.IsAdministrationManager())
+            .Returns(isAdmin);
+
     private void SetupDepartments(params string[] departments) =>
         _currentUser
-            .Setup(u => u.HasDepartment(It.IsAny<string>()))
+            .Setup(u => u.IsDepartmentMember(It.IsAny<string>()))
             .Returns<string>(d => departments.Contains(d));
 
     private static GetContactQuery QueryFor(params UnifiedProfileSection[] sections) =>
@@ -43,7 +47,7 @@ public class GetContactQueryHandlerTests
     [InlineData(UnifiedProfileSection.StudentPayments)]
     public async Task Admin_CanViewEverySection(UnifiedProfileSection section)
     {
-        SetupDepartments(Admin);
+        SetupAdmin();
         var expected = new ContactDetailDto();
         SetupRepositoryReturns(expected);
 
@@ -160,7 +164,7 @@ public class GetContactQueryHandlerTests
     [Fact]
     public async Task ContactNotFound_ThrowsNotFound()
     {
-        SetupDepartments(Admin);
+        SetupAdmin();
         SetupRepositoryReturns(null);
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
@@ -170,7 +174,7 @@ public class GetContactQueryHandlerTests
     [Fact]
     public async Task NotFoundMessage_ContainsStudentId()
     {
-        SetupDepartments(Admin);
+        SetupAdmin();
         SetupRepositoryReturns(null);
         var query = QueryFor(UnifiedProfileSection.ContactMainInfo);
 
@@ -184,7 +188,7 @@ public class GetContactQueryHandlerTests
     public async Task Handle_PassesSameQueryAndCancellationToken_ToRepository()
     {
         using var cts = new CancellationTokenSource();
-        SetupDepartments(Admin);
+        SetupAdmin();
         var query = QueryFor(UnifiedProfileSection.ContactMainInfo);
         _contactRepo
             .Setup(r => r.GetDetailAsync(query, cts.Token))
@@ -198,11 +202,11 @@ public class GetContactQueryHandlerTests
     [Fact]
     public async Task AdminOnly_ShortCircuitsBeforeCheckingOtherDepartments()
     {
-        SetupDepartments(Admin);
+        SetupAdmin();
         SetupRepositoryReturns(new ContactDetailDto());
 
         await CreateHandler().Handle(QueryFor(UnifiedProfileSection.StudentPayments), CancellationToken.None);
 
-        _currentUser.Verify(u => u.HasDepartment(Sales), Times.Never);
+        _currentUser.Verify(u => u.IsDepartmentMember(It.IsAny<string>()), Times.Never);
     }
 }

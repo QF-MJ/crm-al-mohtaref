@@ -1,9 +1,10 @@
-import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { paths } from '@/app/router/paths'
 import { useAuthStore } from '@/stores/auth.store'
 import { describeApiError, isHumanMessage, toApiError } from '@/api/errors'
+import type { LoginOutletContext } from '@/layouts/AuthLayout'
 import { useLogin } from '../api/auth.queries'
 import { LoginForm } from '../components/LoginForm'
 import type { LoginForm as LoginFormValues } from '../schemas/login.schema'
@@ -18,9 +19,16 @@ export function LoginPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
+  const { setMascotStatus } = useOutletContext<LoginOutletContext>()
   const isLoggedIn = useAuthStore((state) => state.user !== null)
   const { mutate, isPending } = useLogin()
   const [errorMessage, setErrorMessage] = useState('')
+
+  useEffect(() => {
+    setMascotStatus(isPending ? 'success' : errorMessage ? 'error' : 'idle')
+  }, [errorMessage, isPending, setMascotStatus])
+
+  useEffect(() => () => setMascotStatus('idle'), [setMascotStatus])
 
   const from = (location.state as LocationState | null)?.from
   // نقبل مسارات داخلية فقط، لا روابط خارجية

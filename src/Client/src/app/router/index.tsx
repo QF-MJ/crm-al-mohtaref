@@ -8,6 +8,7 @@ import { usersRoutes } from '@/features/users'
 import { clientsPreviewRoutes, clientsRoutes } from '@/features/clients'
 import { communicationsRoutes } from '@/features/communications'
 import { campaignsRoutes } from '@/features/campaigns'
+import { sheetsRoutes } from '@/features/sheets'
 import { tasksRoutes } from '@/features/tasks'
 import { academicRoutes } from '@/features/academic'
 import { issuesRoutes } from '@/features/issues'
@@ -33,6 +34,7 @@ const featureRoutes: AppRoute[] = [
   ...clientsRoutes,
   ...tasksRoutes,
   ...campaignsRoutes,
+  ...sheetsRoutes,
   ...(import.meta.env.DEV ? previewRoutes : []),
 ]
 

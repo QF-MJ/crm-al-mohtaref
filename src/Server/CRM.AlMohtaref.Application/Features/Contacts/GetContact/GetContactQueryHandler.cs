@@ -27,9 +27,7 @@ public sealed class GetContactQueryHandler(IContactRepository contactRepository,
 
     public Task<bool> IsOwnerAsync(List<UnifiedProfileSection> sections, CancellationToken ct)
     {
-        // TODO: Must check if the user is specifically the Administration Manager (Role.Manager);
-        // the helper method is in another branch and will be updated after merging.
-        if (currentUser.HasDepartment("الإدارة"))
+        if (currentUser.IsAdministrationManager())
             return Task.FromResult(true);
 
         foreach (var section in sections)
@@ -40,23 +38,23 @@ public sealed class GetContactQueryHandler(IContactRepository contactRepository,
                 UnifiedProfileSection.ContactStudents => true,
 
                 UnifiedProfileSection.ContactNotes =>
-                    currentUser.HasDepartment("المبيعات") ||
-                    currentUser.HasDepartment("خدمة العملاء") ||
-                    currentUser.HasDepartment("التوجيه الأكاديمي"),
+                    currentUser.IsDepartmentMember("المبيعات") ||
+                    currentUser.IsDepartmentMember("خدمة العملاء") ||
+                    currentUser.IsDepartmentMember("التوجيه الأكاديمي"),
 
                 UnifiedProfileSection.ContactTags or
                 UnifiedProfileSection.StudentTags =>
-                    currentUser.HasDepartment("المبيعات") ||
-                    currentUser.HasDepartment("التوجيه الأكاديمي"),
+                    currentUser.IsDepartmentMember("المبيعات") ||
+                    currentUser.IsDepartmentMember("التوجيه الأكاديمي"),
 
                 UnifiedProfileSection.StudentCampaignLeads or
                 UnifiedProfileSection.StudentPayments =>
-                    currentUser.HasDepartment("المبيعات"),
+                    currentUser.IsDepartmentMember("المبيعات"),
 
                 UnifiedProfileSection.StudentEnrollments =>
-                    currentUser.HasDepartment("المبيعات") ||
-                    currentUser.HasDepartment("خدمة العملاء") ||
-                    currentUser.HasDepartment("التوجيه الأكاديمي"),
+                    currentUser.IsDepartmentMember("المبيعات") ||
+                    currentUser.IsDepartmentMember("خدمة العملاء") ||
+                    currentUser.IsDepartmentMember("التوجيه الأكاديمي"),
 
                 _ => false
             };

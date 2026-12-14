@@ -36,7 +36,8 @@ const EMPTY_DRAFT: DraftFilters = { title: '', status: '', trackName: '' }
 export function CampaignsPage() {
   const { t } = useTranslation()
   const access = useAccess()
-  const canManage = access.can('campaigns.manage')
+  // تغيير الحالة من القائمة: مدير الإدارة فقط (PATCH /api/campaigns/{id}/status)
+  const canChangeStatus = access.can('campaigns.changeStatus')
 
   const [draft, setDraft] = useState<DraftFilters>(EMPTY_DRAFT)
   const [filters, setFilters] = useState<CampaignFilters>({ pageNumber: 1 })
@@ -155,7 +156,9 @@ export function CampaignsPage() {
           <div>
             <h2 className="font-semibold text-slate-900">{t('campaigns.results')}</h2>
             <p className="mt-1 text-xs leading-6 text-slate-500">
-              {canManage ? t('campaigns.resultsManageHint') : t('campaigns.resultsDescription')}
+              {canChangeStatus
+                ? t('campaigns.resultsManageHint')
+                : t('campaigns.resultsDescription')}
             </p>
           </div>
           {campaignsQuery.data && (
@@ -220,7 +223,11 @@ export function CampaignsPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {items.map((campaign) => (
-                    <CampaignRow key={campaign.id} campaign={campaign} canManage={canManage} />
+                    <CampaignRow
+                      key={campaign.id}
+                      campaign={campaign}
+                      canChangeStatus={canChangeStatus}
+                    />
                   ))}
                 </tbody>
               </table>
@@ -240,7 +247,13 @@ export function CampaignsPage() {
   )
 }
 
-function CampaignRow({ campaign, canManage }: { campaign: CampaignListItem; canManage: boolean }) {
+function CampaignRow({
+  campaign,
+  canChangeStatus,
+}: {
+  campaign: CampaignListItem
+  canChangeStatus: boolean
+}) {
   const { t } = useTranslation()
   const formatBudget = useBudgetFormatter()
   const title = campaign.title || t('campaigns.untitled')
@@ -262,7 +275,7 @@ function CampaignRow({ campaign, canManage }: { campaign: CampaignListItem; canM
       </td>
       <td className="px-4 py-3 text-slate-600 tabular-nums">{formatBudget(campaign.budget)}</td>
       <td className="px-4 py-3">
-        {canManage ? (
+        {canChangeStatus ? (
           <CampaignStatusSelect
             campaignId={campaign.id}
             campaignTitle={title}

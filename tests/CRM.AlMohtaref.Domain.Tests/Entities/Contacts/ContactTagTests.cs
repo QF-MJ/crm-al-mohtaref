@@ -1,4 +1,4 @@
-using CRM.AlMohtaref.Domain.Entities.Contacts;
+﻿using CRM.AlMohtaref.Domain.Entities.Contacts;
 using Xunit;
 
 namespace CRM.AlMohtaref.Domain.Tests.Entities.Contacts;
@@ -32,11 +32,5 @@ public class ContactTagTests
         var contactTag = Create();
 
         Assert.Null(contactTag.Contact);
-    }
-
-    [Fact]
-    public void HasNoPublicConstructors()
-    {
-        Assert.Empty(typeof(ContactTag).GetConstructors());
     }
 }

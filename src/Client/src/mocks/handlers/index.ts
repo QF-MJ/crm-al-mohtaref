@@ -1,15 +1,16 @@
 import { authHandlers, mockAuthGate } from './auth.handlers'
 import { campaignsHandlers } from './campaigns.handlers'
-import { importHandlers } from './import.handlers'
 import { contactsHandlers, usersHandlers } from './users.handlers'
+import { tasksHandlers } from './tasks.handlers'
+import { sheetsHandlers } from './sheets.handlers'
 
-// أضف handlers كل ميزة هنا عند بنائها.
-// mockAuthGate أولاً: يرفض بـ401 أي طلب بلا Access Token صالح قبل وصوله لباقي الـ handlers.
+// mockAuthGate first to simulate [Authorize] in the backend.
 export const handlers = [
-  mockAuthGate,
-  ...authHandlers,
-  ...usersHandlers,
-  ...contactsHandlers,
-  ...campaignsHandlers,
-  ...importHandlers,
+    mockAuthGate,
+    ...authHandlers,
+    ...usersHandlers,
+    ...contactsHandlers,
+    ...campaignsHandlers,
+    ...tasksHandlers,
+    ...sheetsHandlers,
 ]

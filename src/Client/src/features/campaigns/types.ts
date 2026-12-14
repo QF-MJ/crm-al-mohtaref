@@ -35,23 +35,25 @@ export interface CampaignPlatform {
   name: string
 }
 
-/** CampaignDto كما يعيده GET /api/campaigns/{id} */
-export interface CampaignDetailsDto extends CampaignListItemDto {
+/**
+ * CampaignDto كما يعيده GET /api/campaigns/{id}.
+ * المسار يأتي ككائن { id, name } وليس trackName، والحالة بالاسم العربي فقط.
+ */
+export interface CampaignDetailsDto extends Omit<CampaignListItemDto, 'trackName'> {
   description: string | null
-  url: string | null
-  createdByUserFullName: string | null
-  platformsNames: string[] | null
-  // أضيفت في الباك لتعبئة فورم التعديل (قد تغيب في نسخ أقدم من الباك)
+  spreadsheetId: string | null
+  track?: CampaignPlatform | null
+  /** Optional fields returned by older/current API variants. */
   trackId?: string | null
   status?: CampaignStatus | null
+  createdByUserFullName: string | null
+  /** يُحذف من الرد إذا كان null (JsonIgnore WhenWritingNull) */
   platforms?: CampaignPlatform[] | null
-  /** معرّف ملف Google Sheets المربوط بالحملة (PATCH /campaigns/{id}/spreadsheet) */
-  spreadsheetId?: string | null
-  /** تبويبات الملف بعد المزامنة (POST /campaigns/{id}/sheets/sync)، null قبلها */
+  /** الشيتات المرتبطة بعد المزامنة (CampaignSheetDto)؛ تُحذف من الرد إذا كانت null */
   sheets?: CampaignSheet[] | null
 }
 
-/** CampaignSheetDto: تبويب من ملف Google Sheets المربوط بالحملة */
+/** CampaignSheetDto: تبويب (Sheet) من ملف غوغل شيت بعد المزامنة */
 export interface CampaignSheet {
   id: string
   name: string
@@ -65,24 +67,24 @@ export interface CampaignsPageDto {
 
 /**
  * جسم POST /api/campaigns (CreateCampaignRequest).
- * لا حالة هنا: الباك ينشئ الحملة بحالة New (حقل StatusId في الـ request غير مستخدم).
+ * لا حالة هنا: الباك ينشئ الحملة بحالة New.
  */
 export interface CreateCampaignRequest {
   title: string
   description: string
   trackId: string
-  url: string
   budget: number
   platformIds: string[]
 }
 
-/** جسم PUT /api/campaigns/{id} (UpdateCampaignRequest) */
+/**
+ * جسم PUT /api/campaigns/{id} (UpdateCampaignRequest).
+ * لا حالة هنا: الحالة تتغير فقط عبر PATCH /api/campaigns/{id}/status.
+ */
 export interface UpdateCampaignRequest {
   title: string
   description: string
-  status: CampaignStatus
   trackId: string
-  url: string
   budget: number
   platformIds: string[]
 }
@@ -101,13 +103,12 @@ export interface CampaignListItem {
 
 export interface CampaignDetails extends CampaignListItem {
   description: string
-  url: string
   createdByUserFullName: string
   platformsNames: string[]
   /** '' إذا لم يرسله الباك */
   trackId: string
   platforms: CampaignPlatform[]
-  /** '' إذا لم يُربط ملف بعد */
+  /** معرّف ملف غوغل شيت فقط ('' إن لم يُربط)؛ الرابط الكامل تبنيه الواجهة */
   spreadsheetId: string
   sheets: CampaignSheet[]
 }

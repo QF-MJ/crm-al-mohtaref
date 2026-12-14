@@ -1,5 +1,8 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Entities.Tasks;
+
+using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
 
 namespace CRM.AlMohtaref.Domain.Extensions
 {
@@ -20,16 +23,53 @@ namespace CRM.AlMohtaref.Domain.Extensions
             return status switch
             {
                 LeadStatus.New => "جديد",
-                LeadStatus.Contacting => "قيد التواصل",
+                LeadStatus.Contacting => "جاري التواصل",
                 LeadStatus.ContactFailed => "فشل التواصل",
-                LeadStatus.Responded => "حدثت استجابة",
-                LeadStatus.FollowingUp => "قيد المتابعة",
+                LeadStatus.Responded => "تم الرد",
+                LeadStatus.FollowingUp => "جاري المتابعة",
                 LeadStatus.FollowUpFailed => "فشلت المتابعة",
                 LeadStatus.Confirming => "قيد التثبيت",
-                LeadStatus.Confirmed => "تم التثبيت",
+                LeadStatus.Confirmed => "مثبّت",
                 LeadStatus.Assigning => "قيد التسكين",
                 LeadStatus.Assigned => "تم التسكين",
+                LeadStatus.Interested => "مهتم",
+                LeadStatus.WaitingForPayment => "بانتظار الدفع",
+                LeadStatus.ContactLater => "تواصل لاحقاً",
+                LeadStatus.ThinkingTime => "وقت للتفكير",
+                LeadStatus.TimeObjection => "اعتراض الوقت",
+                LeadStatus.NeedsDiscount => "يحتاج خصم",
+                LeadStatus.NeedsInstallment => "يحتاج تقسيط",
+                LeadStatus.NextCourse => "دورة قادمة",
                 _ => status.ToString()
+            };
+        }
+
+        public static string ToTaskTypeString(this TaskType taskType)
+        {
+            return taskType switch
+            {
+                TaskType.Normal => "مهمة عادية",
+                TaskType.Issue => "مشكلة",
+                TaskType.Campaign => "حملة",
+                TaskType.Contact => "تواصل",
+                TaskType.FollowUp => "متابعة",
+                TaskType.Confirmation => "تثبيت",
+                TaskType.Placement => "تسكين",
+                TaskType.SubTask => "مهمة فرعية",
+                _ => taskType.ToString()
+            };
+        }
+
+        public static string ToTaskStatusString(this TaskStatus taskStatus)
+        {
+            return taskStatus switch
+            {
+                TaskStatus.Pending => "قيد الانتظار",
+                TaskStatus.InProgress => "قيد التنفيذ",
+                TaskStatus.Completed => "مكتملة",
+                TaskStatus.Cancelled => "ملغاة",
+                TaskStatus.OnHold => "معلقة",
+                _ => taskStatus.ToString()
             };
         }
     }

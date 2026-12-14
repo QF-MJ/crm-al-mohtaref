@@ -7,7 +7,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories;
 
 public class QuestionConfigurationRepository(AppDbContext context) : IQuestionConfigurationRepository
 {
-    public Task<Guid?> FindIdAsync(QuestionType type, QuestionTarget target, Guid? fieldId, CancellationToken cancellationToken = default)
+    public Task<Guid?> FindIdAsync(QuestionType type, QuestionTarget? target, Guid? fieldId, CancellationToken cancellationToken = default)
     {
         return context.QuestionConfigurations
             .AsNoTracking()

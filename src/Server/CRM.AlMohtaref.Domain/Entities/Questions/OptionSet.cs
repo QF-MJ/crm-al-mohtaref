@@ -9,13 +9,13 @@ public class OptionSet
 
     public ICollection<OptionSetItem> Items { get; private set; }
 
-    public ICollection<QuestionCampaign> QuestionCampaigns { get; private set; }
+    public ICollection<QuestionSheet> QuestionSheets { get; private set; }
 
     private OptionSet()
     {
         ContentHash = string.Empty;
         Items = new List<OptionSetItem>();
-        QuestionCampaigns = new List<QuestionCampaign>();
+        QuestionSheets = new List<QuestionSheet>();
     }
 
     public OptionSet(string contentHash) : this()

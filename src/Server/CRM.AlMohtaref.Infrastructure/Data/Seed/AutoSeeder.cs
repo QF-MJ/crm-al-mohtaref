@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 using Bogus;
+using CRM.AlMohtaref.Domain.Entities.Users;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -21,6 +22,12 @@ namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 // - FK named CreatedBy* / UpdatedBy* / ModifiedBy* always points to the first row of the parent (the admin)
 // - any property whose name contains "password" gets the hash of SeedRules.PlainPassword
 // - an entity with a CHECK constraint and 2+ optional FKs gets only ONE of them per row (like ContactTag)
+// - SeedRules.FirstRowOnly: a combination (admin = manager + administration) that only row 0 may have
+// - UserPermission: row 0 = admin (manager + administration). For the other users, the first user found in each
+//   department (except administration) is a Manager of it, everybody else is an Employee. The first users also get
+//   a second permission (Employee) in the next department; a manager skips it.
+// - Task / StudentTask / Issue are NOT generated here: they have their own folders (Tasks, StudentTasks, Issues)
+//   with <Entity>Seeder + <Entity>SeedRules, run by DataSeeder after this seeder
 internal sealed class AutoSeeder
 {
     private sealed class Row : Dictionary<string, object?> { }
@@ -38,6 +45,10 @@ internal sealed class AutoSeeder
     private readonly Dictionary<IEntityType, HashSet<int>> _used = new();
     private readonly Dictionary<IEntityType, int> _rowCache = new();
     private readonly List<Pending> _pending = new();
+
+    // UserPermission bookkeeping: departments that already have a manager, and the users who are managers
+    private readonly HashSet<Guid> _managedDepartments = new();
+    private readonly HashSet<Guid> _managerUsers = new();
 
     public AutoSeeder(AppDbContext db, CancellationToken ct)
     {
@@ -80,7 +91,23 @@ internal sealed class AutoSeeder
 
     private static bool IsSeedable(IEntityType et)
     {
-        return !et.IsOwned()
+        // Entities with dedicated seeders must never be generated automatically.
+        return et.ClrType.Name is not (
+                   "Field"
+                   or "QuestionConfiguration"
+                   or "Option"
+                   or "OptionSet"
+                   or "OptionSetItem"
+                   or "OptionTag"
+                   or "Question"
+                   or "Sheet"
+                   or "QuestionSheet"
+                   or "UserRefreshToken"
+                   or "Task"
+                   or "StudentTask"
+                   or "Issue"
+               )
+               && !et.IsOwned()
                && !et.ClrType.IsAbstract
                && et.BaseType == null
                && !et.HasSharedClrType
@@ -322,6 +349,7 @@ internal sealed class AutoSeeder
         {
             var values = new Dictionary<IProperty, object?>();
             var rowPlaceholders = new List<(IForeignKey Fk, object Value)>();
+            var picked = new Dictionary<string, Row>(); // FK property name -> chosen parent row
 
             var account = et.ClrType.Name == "User"
                 ? (i == 0 ? SeedRules.AdminAccount : "user" + i.ToString("00"))
@@ -337,8 +365,31 @@ internal sealed class AutoSeeder
                     parent = _rows[fk.PrincipalEntityType].FirstOrDefault(r => r.TryGetValue("Name", out var nm) && nm as string == wanted);
 
                 parent ??= Pick(fk, _rows[fk.PrincipalEntityType], i);
+                picked[fk.Properties[0].Name] = parent;
                 for (var j = 0; j < fk.Properties.Count; j++)
                     values[fk.Properties[j]] = parent[fk.PrincipalKey.Properties[j].Name];
+            }
+
+            // SeedRules.FirstRowOnly: only row 0 (the admin) may be "manager + administration".
+            // Any other row with that combination keeps its role and takes another department.
+            if (i > 0)
+            {
+                foreach (var rule in SeedRules.FirstRowOnly)
+                {
+                    if (rule.Entity != et.ClrType.Name) continue;
+                    if (!picked.TryGetValue(rule.RoleFk, out var first) || !picked.TryGetValue(rule.DepartmentFk, out var second)) continue;
+                    if (first.GetValueOrDefault("Name") as string != rule.RoleName || second.GetValueOrDefault("Name") as string != rule.DepartmentName) continue;
+
+                    var fkB = normal.First(k => k.Properties[0].Name == rule.DepartmentFk);
+                    var alternative = _rows[fkB.PrincipalEntityType]
+                        .Where(r => r.GetValueOrDefault("Name") as string != rule.DepartmentName)
+                        .ToList();
+                    if (alternative.Count == 0) continue;
+
+                    var replacement = alternative[i % alternative.Count];
+                    for (var j = 0; j < fkB.Properties.Count; j++)
+                        values[fkB.Properties[j]] = replacement[fkB.PrincipalKey.Properties[j].Name];
+                }
             }
 
             foreach (var fk in placeholders)
@@ -369,6 +420,64 @@ internal sealed class AutoSeeder
 
                 var v = MakeValue(et, p, i, account, unique);
                 if (v != null) values[p] = v;
+            }
+
+            // UserPermission.Role is an enum (NOT a foreign key), so FirstRow / FirstRowOnly cannot reach it.
+            //  - row 0 (the admin) is (Manager, Administration) and nobody else may have that combination
+            //  - rows 1..(users - 1) are the FIRST permission of every other user (department = round-robin):
+            //    the first user found in each department (administration excluded) is its Manager,
+            //    everybody else is an Employee
+            //  - the remaining rows are a SECOND permission (Employee) in the next department for the first users;
+            //    a user who is already a manager skips it, so a manager never also works as an employee
+            // This gives every department (but administration) one manager + several employees, which the tasks need.
+            if (et.ClrType.Name == "UserPermission")
+            {
+                var roleProp = et.GetProperties().FirstOrDefault(p => p.Name == "Role");
+                var deptIdProp = et.GetProperties().FirstOrDefault(p => p.Name == "DepartmentId");
+                var userIdProp = et.GetProperties().FirstOrDefault(p => p.Name == "UserId");
+                var deptRows = RowsOf("Department");
+
+                if (roleProp != null && deptIdProp != null && deptRows.Count > 0)
+                {
+                    var adminDeptId = deptRows
+                        .FirstOrDefault(r => r.GetValueOrDefault("Name") as string == SeedRules.AdminDepartment)
+                        ?.GetValueOrDefault("Id") as Guid?;
+
+                    var userCount = RowsOf("User").Count;
+                    var secondary = i >= userCount;
+
+                    Guid? userId = userIdProp != null && values.TryGetValue(userIdProp, out var userObj) && userObj is Guid userGuid
+                        ? userGuid
+                        : null;
+
+                    if (secondary)
+                        values[deptIdProp] = deptRows[(i + 1) % deptRows.Count]["Id"];
+
+                    Guid? deptId = values.TryGetValue(deptIdProp, out var deptObj) && deptObj is Guid deptGuid
+                        ? deptGuid
+                        : null;
+
+                    if (i == 0 && adminDeptId.HasValue)
+                    {
+                        values[roleProp] = Role.Manager;
+                        values[deptIdProp] = adminDeptId.Value;
+                        if (userId.HasValue) _managerUsers.Add(userId.Value);
+                    }
+                    else if (secondary)
+                    {
+                        if (userId.HasValue && _managerUsers.Contains(userId.Value)) continue; // managers have no second permission
+                        values[roleProp] = Role.Employee;
+                    }
+                    else if (deptId.HasValue && deptId != adminDeptId && _managedDepartments.Add(deptId.Value))
+                    {
+                        values[roleProp] = Role.Manager;
+                        if (userId.HasValue) _managerUsers.Add(userId.Value);
+                    }
+                    else
+                    {
+                        values[roleProp] = Role.Employee;
+                    }
+                }
             }
 
             // join tables with a composite key: skip duplicates
@@ -527,12 +636,12 @@ internal sealed class AutoSeeder
             if (n.Contains("accountname") || n.Contains("username") || n == "login") { s = account; exact = true; }
             else if (n.Contains("email")) { s = account + "@almohtaref.local"; exact = true; }
             else if (n.Contains("phone") || n.Contains("mobile")) { s = "09" + (31000000 + i * 137911).ToString("00000000"); exact = true; }
-            else if (n.Contains("url") || n.Contains("link")) { s = "https://example.com/seed-" + (i + 1); exact = true; }
+            else if (n.Contains("spreadsheetId") || n.Contains("link")) { s = "https://example.com/seed-" + (i + 1); exact = true; }
             else if (n == "fullname") s = entity == "Person" && i == 0 ? SeedRules.AdminFullName : _f.Name.FullName();
             else if (n.Contains("firstname")) s = _f.Name.FirstName();
             else if (n.Contains("lastname") || n.Contains("familyname")) s = _f.Name.LastName();
             else if (n.Contains("address")) s = _f.Address.StreetAddress();
-            else if (n.Contains("description") || n.Contains("note") || n.Contains("comment") || n.Contains("message")) s = "بيانات تجريبية " + (i + 1);
+            else if (n.Contains("description") || n.Contains("note") || n.Contains("comment") || n.Contains("message")) s = SeedRules.SampleText + " " + (i + 1);
             else if (n.Contains("name") || n.Contains("title")) s = _f.Lorem.Word() + " " + (i + 1);
             else s = _f.Lorem.Sentence(3);
 
@@ -559,6 +668,15 @@ internal sealed class AutoSeeder
         if (t == typeof(TimeSpan)) return TimeSpan.FromMinutes(_f.Random.Int(1, 600));
         if (t == typeof(byte[])) return _f.Random.Bytes(16);
 
+        // lead statuses: every status is represented, and every campaign gets a MIX of statuses.
+        // Leads go round-robin over the campaigns (row % campaigns), so a plain "i % 10" would give all the
+        // leads of one campaign the same status. The shift (i / 10) breaks that link.
+        if (t.IsEnum && t.Name == "LeadStatus")
+        {
+            var statuses = Enum.GetValues(t);
+            return statuses.GetValue((i + i / 10) % statuses.Length);
+        }
+
         if (t.IsEnum)
         {
             var all = Enum.GetValues(t);
@@ -566,5 +684,13 @@ internal sealed class AutoSeeder
         }
 
         return null; // complex types: left to the entity default
+    }
+
+    // ---------------------------------------------------------------- helpers
+    // (Task / StudentTask / Issue: see the Tasks, StudentTasks and Issues folders)
+
+    private List<Row> RowsOf(string clrName)
+    {
+        return _rows.FirstOrDefault(kv => kv.Key.ClrType.Name == clrName).Value ?? new List<Row>();
     }
 }

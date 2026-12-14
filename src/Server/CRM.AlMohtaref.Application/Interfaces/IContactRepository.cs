@@ -17,4 +17,5 @@ public interface IContactRepository
 
     Task<bool> PhoneExistsAsync(Guid id, string phoneNumber, CancellationToken ct);
 
+    Task<bool> ValidateContactsWithStudentsAsync(Dictionary<Guid, List<Guid>> contactStudentsMap, CancellationToken ct = default);
 }

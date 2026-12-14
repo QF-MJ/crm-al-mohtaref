@@ -23,6 +23,14 @@ export function statusFromArabicName(name?: string | null): CampaignStatus | nul
   return BY_ARABIC_NAME.get(name.trim().replace(/\s+/g, ' ')) ?? null
 }
 
+// UpdateCampaignCommandHandler يرفض التعديل (409) إلا في هاتين الحالتين.
+// الحالة غير المعروفة (null) تُعامل كغير قابلة للتعديل، والباك هو الحكم النهائي.
+const EDITABLE_STATUSES: readonly CampaignStatus[] = ['New', 'NeedsModification']
+
+export function isCampaignEditable(status: CampaignStatus | null): boolean {
+  return status !== null && EDITABLE_STATUSES.includes(status)
+}
+
 export const STATUS_VARIANTS: Record<CampaignStatus, BadgeVariant> = {
   New: 'info',
   Approved: 'success',

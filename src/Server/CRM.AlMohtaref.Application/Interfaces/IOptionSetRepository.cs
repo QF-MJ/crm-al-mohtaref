@@ -6,7 +6,7 @@ public interface IOptionSetRepository
 {
     Task<Guid?> GetIdByHashAsync(string hash, CancellationToken cancellationToken = default);
 
-    Task<bool> IsUsedByOtherAsync(Guid optionSetId, Guid questionCampaignId, CancellationToken cancellationToken);
+    Task<bool> IsUsedByOtherAsync(Guid optionSetId, Guid questionSheetId, CancellationToken cancellationToken);
 
     void Add(OptionSet optionSet);
 

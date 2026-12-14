@@ -1,4 +1,4 @@
-namespace CRM.AlMohtaref.Domain.Entities.Questions;
+﻿namespace CRM.AlMohtaref.Domain.Entities.Questions;
 
 // How a question is handled: its answer type, who it applies to and the field it maps to.
 public class QuestionConfiguration
@@ -10,7 +10,7 @@ public class QuestionConfiguration
 
     public QuestionType Type { get; private set; }
 
-    public QuestionTarget Target { get; private set; }
+    public QuestionTarget? Target { get; private set; }
 
     public Field? Field { get; private set; }
 
@@ -21,7 +21,7 @@ public class QuestionConfiguration
         Questions = new List<Question>();
     }
 
-    public QuestionConfiguration(QuestionType type, QuestionTarget target, Guid? fieldId = null) : this()
+    public QuestionConfiguration(QuestionType type, QuestionTarget? target, Guid? fieldId = null) : this()
     {
         Type = type;
         Target = target;

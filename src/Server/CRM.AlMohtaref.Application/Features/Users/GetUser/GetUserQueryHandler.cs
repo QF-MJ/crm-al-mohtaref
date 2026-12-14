@@ -1,5 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Common;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Users;
@@ -22,11 +23,11 @@ public sealed class GetUserQueryHandler(IUserRepository userRepository, ICurrent
 
     public Task<bool> IsOwnerAsync(UserDetailDto user, CancellationToken ct)
     {
-        bool isAllowed = currentUser.HasDepartment("الإدارة") || currentUser.UserId == user.Id;
+        bool isAllowed = currentUser.IsAdministrationManager() || currentUser.UserId == user.Id;
 
         if (!isAllowed )
         {
-            if (!currentUser.HasAnyDepartment(user.Permissions))
+            if (!currentUser.IsManagerInAnyDepartment(user.Permissions))
             {
                 return Task.FromResult(false);
             }
