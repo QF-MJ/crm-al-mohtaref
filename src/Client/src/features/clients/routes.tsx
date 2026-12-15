@@ -14,7 +14,7 @@ export const clientsRoutes: AppRoute[] = [
     // الملف الموحد يُفتح بمعرّف الطالب لأن GET /api/contacts/by-student/{studentId}
     path: 'clients/students/:studentId',
     element: <CustomerProfilePage />,
-    handle: { capability: 'contacts.view' },
+    handle: { capability: 'contacts.profile' },
   },
   {
     // تعديل بيانات جهة التواصل انطلاقاً من الطالب المفتوح

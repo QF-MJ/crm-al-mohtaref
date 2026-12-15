@@ -295,7 +295,9 @@ function Card({
         )}
         {card.contacts?.map((contact) => (
           <Meta key={contact.id} icon={<Phone aria-hidden="true" className="size-3" />}>
-            <span dir="auto">{contact.fullName}</span>
+            <span dir="auto" className="truncate">
+              {contact.fullName}
+            </span>
             <span dir="ltr" className="ms-1 text-slate-400">
               {contact.phoneNumber}
             </span>

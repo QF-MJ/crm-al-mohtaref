@@ -33,10 +33,20 @@ export function TaskContactsList({
       {contacts.map((contact) => (
         <li key={contact.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
-              <UserRound aria-hidden="true" className="size-4 text-slate-400" />
-              <span dir="auto">{contact.fullName || '—'}</span>
-            </span>
+            {contact.students?.[0]?.studentId ? (
+              <Link
+                to={paths.studentProfile(contact.students[0].studentId)}
+                className="flex items-center gap-2 text-sm font-medium text-slate-800 underline-offset-2 hover:text-teal-700 hover:underline"
+              >
+                <UserRound aria-hidden="true" className="size-4 text-slate-400" />
+                <span dir="auto">{contact.fullName || '—'}</span>
+              </Link>
+            ) : (
+              <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                <UserRound aria-hidden="true" className="size-4 text-slate-400" />
+                <span dir="auto">{contact.fullName || '—'}</span>
+              </span>
+            )}
             <a
               href={`tel:${contact.phoneNumber}`}
               className="flex items-center gap-1.5 text-xs text-teal-700 hover:underline"

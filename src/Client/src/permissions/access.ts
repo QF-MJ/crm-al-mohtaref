@@ -36,6 +36,7 @@ export type Capability =
     | 'users.update'
     | 'users.resetPassword'
     | 'contacts.view'
+    | 'contacts.profile'
     | 'contacts.filter'
     | 'contacts.edit'
     | 'contacts.import'
@@ -120,6 +121,13 @@ export function buildAccess(
 
             case 'contacts.view':
             case 'contacts.filter':
+                return isAdmin || isSalesManager
+
+            // Unified profile is opened from tasks/clients; allow any authenticated employee.
+            // Backend still enforces section/ownership rules and returns 403 when needed.
+            case 'contacts.profile':
+                return true
+
             case 'contacts.edit':
             case 'contacts.import':
                 return isAdmin || isSalesManager
