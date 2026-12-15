@@ -129,7 +129,17 @@ export function buildAccess(
                 return true
 
             case 'contacts.edit':
+                // Matches backend UpdateContactCommand (sales/marketing/academic/customer-service, employee or manager; admin manager included).
+                return (
+                    isAdmin ||
+                    departments.includes(DEPARTMENT.sales) ||
+                    departments.includes(DEPARTMENT.marketing) ||
+                    departments.includes(DEPARTMENT.customerService) ||
+                    departments.includes(DEPARTMENT.academic)
+                )
+
             case 'contacts.import':
+                // Keep existing import UI restriction unless backend contract is confirmed otherwise.
                 return isAdmin || isSalesManager
 
             case 'tasks.view':
