@@ -5,8 +5,9 @@ namespace CRM.AlMohtaref.Application.Interfaces;
 
 public interface IQuestionRepository
 {
+    record MatchedQuestionResult(Question Question, Guid? OptionSetId, Guid? ConfigurationId);
 
-    Task<Dictionary<string, (Question Question, Guid? OptionSetId)>> GetMatchedQuestionsWithOptionSetAsync(Guid campaignId, IEnumerable<string> questions, CancellationToken cancellationToken);
+    Task<Dictionary<string, MatchedQuestionResult>> GetMatchedQuestionsAsync(Guid campaignId, IEnumerable<string> questions, CancellationToken cancellationToken);
 
     void Add(Question question);
 }

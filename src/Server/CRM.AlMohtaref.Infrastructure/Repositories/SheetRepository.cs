@@ -19,11 +19,11 @@ public class SheetRepository(AppDbContext context) : ISheetRepository
                 s.QuestionSheets.Select(qs => new SheetQuestionDto(
                     qs.Question.Id,
                     qs.Question.Text,
-                    qs.Question.Configuration != null ? qs.Question.Configuration.Type : null,
-                    qs.Question.Configuration != null ? qs.Question.Configuration.Target : null,
-                    qs.Question.Configuration != null ? qs.Question.Configuration.FieldId : null,
-                    qs.Question.Configuration != null && qs.Question.Configuration.Field != null
-                        ? qs.Question.Configuration.Field.DisplayName
+                    qs.Configuration != null ? qs.Configuration.Type : null,
+                    qs.Configuration != null ? qs.Configuration.Target : null,
+                    qs.Configuration != null ? qs.Configuration.FieldId : null,
+                    qs.Configuration != null && qs.Configuration.Field != null
+                        ? qs.Configuration.Field.DisplayName
                         : null,
                     qs.OptionSet != null
                         ? qs.OptionSet.Items.Select(osi => new SheetQuestionOptionDto(

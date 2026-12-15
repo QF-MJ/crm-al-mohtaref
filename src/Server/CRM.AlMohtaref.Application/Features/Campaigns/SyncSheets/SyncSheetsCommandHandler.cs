@@ -55,7 +55,7 @@ public class SyncSheetsCommandHandler(ICampaignRepository campaignRepository, IG
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var existingQuestions = await questionRepository.GetMatchedQuestionsWithOptionSetAsync(request.CampaignId, questions, ct);
+        var existingQuestions = await questionRepository.GetMatchedQuestionsAsync(request.CampaignId, questions, ct);
 
         foreach (var sheet in sheetQuestions)
         {
@@ -66,22 +66,24 @@ public class SyncSheetsCommandHandler(ICampaignRepository campaignRepository, IG
             {
                 Guid questionId;
                 Guid? optionSetId = null;
+                Guid? configurationId = null;
 
                 if (existingQuestions.TryGetValue(question, out var matched))
                 {
                     questionId = matched.Question.Id;
                     optionSetId = matched.OptionSetId;
+                    configurationId = matched.ConfigurationId;
                 }
                 else
                 {
                     var newQuestion = new Question(Guid.NewGuid(), question);
                     questionRepository.Add(newQuestion);
-                    existingQuestions.Add(question, (newQuestion, optionSetId));
+                    existingQuestions.Add(question, new IQuestionRepository.MatchedQuestionResult(newQuestion, optionSetId, configurationId));
 
                     questionId = newQuestion.Id;
                 }
 
-                var questionSheet = new QuestionSheet(questionId, newSheet.Id, optionSetId);
+                var questionSheet = new QuestionSheet(questionId, newSheet.Id, configurationId, optionSetId);
                 questionSheetRepository.Add(questionSheet);
             }
         }

@@ -1,15 +1,9 @@
-using CRM.AlMohtaref.Application.Interfaces;
+﻿using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Entities.Questions;
 using Microsoft.EntityFrameworkCore;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
-// QuestionSheet: needs Question, OptionSet (for choice questions) and Sheet.
-// Sheet is not created here: the questions are linked to the sheets that already exist and match a form
-// (QuestionSheetSeedRules.Forms). Run it again after a sheet has been created and it links that sheet too.
-// Additive: a (sheet, question) link that already exists is kept. The only thing it may change on an existing
-// link is an EMPTY OptionSetId (links created by the app before the options were seeded): it is filled in,
-// never replaced.
 internal sealed class QuestionSheetSeeder
 {
     private readonly AppDbContext _db;
@@ -33,10 +27,10 @@ internal sealed class QuestionSheetSeeder
             .ToListAsync(_ct);
 
         var questions = await LoadQuestionsAsync();
+        var configurations = await LoadConfigurationsAsync();
         var options = await OptionLookup.LoadAsync(_db, _ct);
         var optionSets = await LoadOptionSetsAsync();
 
-        // tracked on purpose: a link without option set is updated below
         var existing = (await _db.Set<QuestionSheet>().ToListAsync(_ct))
             .ToDictionary(x => (x.SheetId, x.QuestionId));
 
@@ -58,6 +52,11 @@ internal sealed class QuestionSheetSeeder
                     throw new InvalidOperationException(
                         "Seed: QuestionSheet needs Question \"" + rule.Text + "\". Seed Question first.");
 
+                if (!configurations.TryGetValue(rule.ConfigKey, out var configurationId))
+                    throw new InvalidOperationException(
+                        "Seed: QuestionSheet needs the QuestionConfiguration \"" + rule.ConfigKey +
+                        "\". Seed QuestionConfiguration first.");
+
                 Guid? optionSetId = null;
                 if (rule.Options.Length > 0)
                 {
@@ -72,16 +71,27 @@ internal sealed class QuestionSheetSeeder
 
                 if (existing.TryGetValue((sheet.Id, questionId), out var link))
                 {
+                    var updated = false;
+
+                    if (link.ConfigurationId == null)
+                    {
+                        link.ChangeConfiguration(configurationId);
+                        updated = true;
+                    }
+
                     if (link.OptionSetId == null && optionSetId != null)
                     {
                         link.ChangeOptionSet(optionSetId);
-                        filled++;
+                        updated = true;
                     }
+
+                    if (updated)
+                        filled++;
 
                     continue;
                 }
 
-                link = new QuestionSheet(questionId, sheet.Id, optionSetId);
+                link = new QuestionSheet(questionId, sheet.Id, configurationId, optionSetId);
                 _db.Add(link);
                 existing[(sheet.Id, questionId)] = link;
                 created++;
@@ -93,7 +103,7 @@ internal sealed class QuestionSheetSeeder
 
         _db.ChangeTracker.Clear();
         Console.WriteLine("[seed-question-sheet] QuestionSheet: " + created + " new rows, " + filled +
-            " option sets filled in (" + linkedSheets + " matching sheets)");
+            " configurations/option sets filled in (" + linkedSheets + " matching sheets)");
 
         if (linkedSheets == 0)
             Console.WriteLine("[seed-question-sheet] no sheet matches a form yet (" +
@@ -110,6 +120,23 @@ internal sealed class QuestionSheetSeeder
         var result = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
             result.TryAdd(row.Text, row.Id);
+
+        return result;
+    }
+
+    private async Task<Dictionary<string, Guid>> LoadConfigurationsAsync()
+    {
+        var rows = await _db.Set<QuestionConfiguration>().AsNoTracking()
+            .OrderBy(c => c.Id)
+            .Select(c => new { c.Id, c.Type, c.Target, FieldName = c.Field != null ? c.Field.Name : null })
+            .ToListAsync(_ct);
+
+        var result = new Dictionary<string, Guid>();
+        foreach (var row in rows)
+        {
+            var key = QuestionConfigurationSeedRules.Key(row.Type, row.Target, row.FieldName);
+            result.TryAdd(key, row.Id);
+        }
 
         return result;
     }
