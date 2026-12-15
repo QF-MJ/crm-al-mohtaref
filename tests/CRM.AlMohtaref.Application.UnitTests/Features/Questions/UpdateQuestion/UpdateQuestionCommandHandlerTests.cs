@@ -45,10 +45,10 @@ public class UpdateQuestionCommandHandlerTests
 
     private QuestionSheet ArrangeLink(OptionSet? optionSet = null)
     {
-        var question = new Question("Question", _currentConfigurationId);
+        var question = new Question("Question");
         Set(question, nameof(Question.Id), _questionId);
 
-        var link = new QuestionSheet(_questionId, _sheetId, optionSet?.Id);
+        var link = new QuestionSheet(_questionId, _sheetId, _currentConfigurationId, optionSet?.Id);
         Set(link, nameof(QuestionSheet.Id), Guid.NewGuid());
         Set(link, nameof(QuestionSheet.Question), question);
         Set(link, nameof(QuestionSheet.OptionSet), optionSet);
@@ -63,10 +63,6 @@ public class UpdateQuestionCommandHandlerTests
         => _configurations.Setup(r => r.FindIdAsync(It.IsAny<QuestionType>(), It.IsAny<QuestionTarget>(),
                 It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(configurationId);
-
-    private void ArrangeQuestionUsedByOtherSheets(bool used)
-        => _sheets.Setup(r => r.IsUsedByOtherSheetsAsync(_sheetId, _questionId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(used);
 
     private void ArrangeOptionSetShared(OptionSet set, QuestionSheet link, bool shared)
         => _optionSets.Setup(r => r.IsUsedByOtherAsync(set.Id, link.Id, It.IsAny<CancellationToken>()))
@@ -104,47 +100,6 @@ public class UpdateQuestionCommandHandlerTests
         await Assert.ThrowsAsync<NotFoundException>(() => Handle(ChoiceCommand("A")));
 
         VerifySaved(Times.Never());
-    }
-
-    [Fact]
-    public async Task ChangingConfigurationOfSharedQuestion_ThrowsConflict_AndChangesNothing()
-    {
-        var link = ArrangeLink();
-        ArrangeConfiguration(Guid.NewGuid());
-        ArrangeQuestionUsedByOtherSheets(true);
-
-        await Assert.ThrowsAsync<ConflictException>(() => Handle(ChoiceCommand("A")));
-
-        Assert.Equal(_currentConfigurationId, link.Question.ConfigurationId);
-        _options.Verify(r => r.Add(It.IsAny<Option>()), Times.Never());
-        VerifySaved(Times.Never());
-    }
-
-    [Fact]
-    public async Task ChangingConfigurationOfUnsharedQuestion_UpdatesConfiguration()
-    {
-        var link = ArrangeLink();
-        var newConfigurationId = Guid.NewGuid();
-        ArrangeConfiguration(newConfigurationId);
-        ArrangeQuestionUsedByOtherSheets(false);
-
-        await Handle(TextCommand());
-
-        Assert.Equal(newConfigurationId, link.Question.ConfigurationId);
-        VerifySaved(Times.Once());
-    }
-
-    [Fact]
-    public async Task SharedQuestionWithSameConfiguration_CanStillChangeOptions()
-    {
-        var link = ArrangeLink();
-        ArrangeConfiguration(_currentConfigurationId);
-        ArrangeQuestionUsedByOtherSheets(true);
-
-        await Handle(ChoiceCommand("A"));
-
-        Assert.NotNull(link.OptionSetId);
-        VerifySaved(Times.Once());
     }
 
     // ---------- Options ----------
@@ -270,7 +225,6 @@ public class UpdateQuestionCommandHandlerTests
         var oldSet = new OptionSet("old-hash");
         var link = ArrangeLink(oldSet);
         ArrangeConfiguration(Guid.NewGuid());
-        ArrangeQuestionUsedByOtherSheets(false);
         ArrangeOptionSetShared(oldSet, link, shared);
 
         await Handle(TextCommand());

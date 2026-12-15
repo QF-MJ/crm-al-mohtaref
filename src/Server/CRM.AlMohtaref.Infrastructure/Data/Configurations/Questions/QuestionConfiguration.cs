@@ -18,10 +18,5 @@ public sealed class QuestionEntityConfiguration : IEntityTypeConfiguration<Quest
 
         builder.HasIndex(q => q.Text)
             .IsUnique();
-
-        builder.HasOne(q => q.Configuration)
-            .WithMany(c => c.Questions)
-            .HasForeignKey(q => q.ConfigurationId)
-            .OnDelete(DeleteBehavior.Restrict);
     }
 }

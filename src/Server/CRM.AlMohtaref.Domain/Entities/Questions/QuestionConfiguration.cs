@@ -14,11 +14,11 @@ public class QuestionConfiguration
 
     public Field? Field { get; private set; }
 
-    public ICollection<Question> Questions { get; private set; }
+    public ICollection<QuestionSheet> QuestionSheets { get; private set; }
 
     private QuestionConfiguration()
     {
-        Questions = new List<Question>();
+        QuestionSheets = new List<QuestionSheet>();
     }
 
     public QuestionConfiguration(QuestionType type, QuestionTarget? target, Guid? fieldId = null) : this()

@@ -25,6 +25,11 @@ public sealed class QuestionSheetConfiguration : IEntityTypeConfiguration<Questi
             .HasForeignKey(x => x.SheetId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasOne(x => x.Configuration)
+            .WithMany(c => c.QuestionSheets)
+            .HasForeignKey(x => x.ConfigurationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasOne(x => x.OptionSet)
             .WithMany(s => s.QuestionSheets)
             .HasForeignKey(x => x.OptionSetId)
