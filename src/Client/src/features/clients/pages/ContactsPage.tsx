@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, Info, Search, StickyNote, Upload, UsersRound, X } from 'lucide-react'
+import { Check, Info, ListPlus, Search, StickyNote, Upload, UsersRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -12,8 +12,11 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
 import { paths } from '@/app/router/paths'
+import { usePersistedSearchParams, toSearchParams } from '@/hooks/usePersistedSearchParams'
 import { useAccess } from '@/permissions/useAccess'
+import { useAuthStore } from '@/stores/auth.store'
 import { useContactLookups } from '@/features/lookups'
+import type { TaskCreateState } from '@/features/tasks'
 import { useContacts } from '../api/contacts.queries'
 import { LEAD_STATUS_OPTIONS } from '../leadStatuses'
 import type { Contact, ContactFilters } from '../types'
@@ -38,24 +41,71 @@ const EMPTY_DRAFT: DraftFilters = {
   tagIds: [],
 }
 
+// الفلاتر المطبقة ورقم الصفحة تعيش في الرابط، فتبقى عند الرجوع من صفحة أخرى
+function filtersFromParams(params: URLSearchParams): ContactFilters {
+  const page = Number(params.get('page'))
+  const lead = params.get('lead')
+  const tags = params.get('tags')?.split(',').filter(Boolean)
+  return {
+    pageNumber: Number.isInteger(page) && page > 1 ? page : 1,
+    contactName: params.get('contact') || undefined,
+    studentName: params.get('student') || undefined,
+    phoneNumber: params.get('phone') || undefined,
+    campaignId: params.get('campaign') || undefined,
+    trackId: params.get('track') || undefined,
+    leadStatus: lead && !Number.isNaN(Number(lead)) ? Number(lead) : undefined,
+    tagIds: tags?.length ? tags : undefined,
+  }
+}
+
+function paramsFromFilters(filters: ContactFilters) {
+  return toSearchParams({
+    contact: filters.contactName,
+    student: filters.studentName,
+    phone: filters.phoneNumber,
+    campaign: filters.campaignId,
+    track: filters.trackId,
+    lead: filters.leadStatus,
+    tags: filters.tagIds?.join(','),
+    page: filters.pageNumber > 1 ? filters.pageNumber : undefined,
+  })
+}
+
+function draftFromFilters(filters: ContactFilters): DraftFilters {
+  return {
+    contactName: filters.contactName ?? '',
+    studentName: filters.studentName ?? '',
+    phoneNumber: filters.phoneNumber ?? '',
+    campaignId: filters.campaignId ?? '',
+    trackId: filters.trackId ?? '',
+    leadStatus: filters.leadStatus === undefined ? '' : String(filters.leadStatus),
+    tagIds: filters.tagIds ?? [],
+  }
+}
+
 export function ContactsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const access = useAccess()
   const canFilter = access.can('contacts.filter')
-  const [searchParams] = useSearchParams()
-  // بعد الاستيراد نعود لصفحة العملاء مع تصفية الحملة تلقائياً
-  const initialCampaignId = searchParams.get('campaignId') ?? ''
 
-  const [draft, setDraft] = useState<DraftFilters>(() => ({
-    ...EMPTY_DRAFT,
-    campaignId: initialCampaignId,
-  }))
-  const [filters, setFilters] = useState<ContactFilters>({
-    pageNumber: 1,
-    campaignId: initialCampaignId || undefined,
-  })
-  const [selected, setSelected] = useState<Set<string>>(new Set())
+  // مفتاح لكل مستخدم: من يسجّل الدخول بعد غيره في نفس التبويب لا يرث فلاتره
+  const userId = useAuthStore((state) => state.user?.id) ?? ''
+  const [params, setParams] = usePersistedSearchParams(`contacts:${userId}`)
+  const filters = useMemo(() => filtersFromParams(params), [params])
+  const setFilters = (next: ContactFilters | ((current: ContactFilters) => ContactFilters)) =>
+    setParams(paramsFromFilters(typeof next === 'function' ? next(filters) : next))
+
+  // المسودة تتبع الرابط: عند الرجوع للصفحة تُعبّأ الحقول بالفلاتر المطبقة
+  const paramsKey = params.toString()
+  const [draft, setDraft] = useState<DraftFilters>(() => draftFromFilters(filters))
+  const [syncedKey, setSyncedKey] = useState(paramsKey)
+  if (syncedKey !== paramsKey) {
+    setSyncedKey(paramsKey)
+    setDraft(draftFromFilters(filters))
+  }
+  // نحفظ العميل كاملاً (مع طلابه) لأن إنشاء المهمة يحتاج معرّفات الطلاب، والتحديد يبقى عبر الصفحات
+  const [selected, setSelected] = useState<Map<string, Contact>>(new Map())
   const [tagQuery, setTagQuery] = useState('')
 
   const lookupsQuery = useContactLookups()
@@ -87,11 +137,11 @@ export function ContactsPage() {
   const allOnPageSelected = pageIds.length > 0 && selectedOnPage === pageIds.length
   const someOnPageSelected = selectedOnPage > 0 && !allOnPageSelected
 
-  const toggleOne = (id: string) => {
+  const toggleOne = (contact: Contact) => {
     setSelected((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
+      const next = new Map(current)
+      if (next.has(contact.id)) next.delete(contact.id)
+      else next.set(contact.id, contact)
       return next
     })
   }
@@ -99,14 +149,33 @@ export function ContactsPage() {
   // تحديد/إلغاء تحديد كل المعروضين في الصفحة الحالية
   const toggleAllOnPage = () => {
     setSelected((current) => {
-      const next = new Set(current)
+      const next = new Map(current)
       if (allOnPageSelected) pageIds.forEach((id) => next.delete(id))
-      else pageIds.forEach((id) => next.add(id))
+      else pageItems.forEach((contact) => next.set(contact.id, contact))
       return next
     })
   }
 
-  const clearSelection = () => setSelected(new Set())
+  const clearSelection = () => setSelected(new Map())
+
+  // حالة العميل مرتبطة بالحملة، فإنشاء مهمة للمحددين يتطلب حملة مطبقة في الفلتر
+  const appliedCampaign = filters.campaignId
+    ? lookupsQuery.data?.campaigns?.find((campaign) => String(campaign.id) === filters.campaignId)
+    : undefined
+
+  // تواصل/متابعة/تثبيت/تسكين: ننقل الحملة والعملاء المحددين وطلابهم إلى صفحة إنشاء المهمة
+  const createTaskForSelected = () => {
+    if (!appliedCampaign) return
+    const state: TaskCreateState = {
+      campaign: { id: String(appliedCampaign.id), name: appliedCampaign.name },
+      customers: [...selected.values()].map((contact) => ({
+        id: contact.id,
+        name: contact.name,
+        students: contact.students,
+      })),
+    }
+    navigate(paths.taskNew, { state })
+  }
 
   const openNoteFor = (studentId: string) => {
     void navigate({ pathname: paths.studentProfile(studentId), search: '?note=1' })
@@ -136,7 +205,7 @@ export function ContactsPage() {
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSelected(new Set())
+    setSelected(new Map())
     setFilters({
       pageNumber: 1,
       contactName: draft.contactName.trim() || undefined,
@@ -151,7 +220,7 @@ export function ContactsPage() {
 
   const clearFilters = () => {
     setDraft(EMPTY_DRAFT)
-    setSelected(new Set())
+    setSelected(new Map())
     setFilters({ pageNumber: 1 })
     setTagQuery('')
   }
@@ -287,12 +356,12 @@ export function ContactsPage() {
                           key={tag.id}
                           type="button"
                           onClick={() => toggleTag(String(tag.id))}
-                          className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-teal-600 bg-teal-600 pe-2 ps-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                          className="group inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border border-teal-600 bg-teal-600 py-0.5 pe-1.5 ps-2.5 text-[11px] font-medium leading-4 text-white transition-colors duration-150 hover:bg-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
                           title={tag.name}
                         >
                           <span className="truncate">{tag.name}</span>
-                          <span className="grid size-5 place-items-center rounded-full bg-white/15 transition-colors group-hover:bg-white/25">
-                            <X aria-hidden="true" className="size-3.5" />
+                          <span className="grid size-3.5 shrink-0 place-items-center rounded-full bg-white/15 transition-colors group-hover:bg-white/25">
+                            <X aria-hidden="true" className="size-3" />
                           </span>
                         </button>
                       ))}
@@ -337,14 +406,14 @@ export function ContactsPage() {
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleTag(String(tag.id))}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-1 ${
+                          className={`inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium leading-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 ${
                             active
                               ? 'border-teal-600 bg-teal-50 text-teal-800 shadow-sm'
                               : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800'
                           }`}
                         >
-                          {active && <Check aria-hidden="true" className="size-3.5" />}
-                          <span>{tag.name}</span>
+                          {active && <Check aria-hidden="true" className="size-3" />}
+                          <span className="max-w-40 truncate">{tag.name}</span>
                         </button>
                       )
                     })
@@ -402,13 +471,35 @@ export function ContactsPage() {
 
         {selected.size > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-teal-50/50 px-4 py-3 sm:px-5">
-            <p className="text-sm font-medium text-teal-900">
-              {t('contacts.selectedCount', { count: selected.size })}
-            </p>
+            <div>
+              <p className="text-sm font-medium text-teal-900">
+                {t('contacts.selectedCount', { count: selected.size })}
+              </p>
+              {access.isManager && !appliedCampaign && (
+                <p id="create-task-needs-campaign" className="mt-1 text-xs text-amber-700">
+                  {t('contacts.createTaskNeedsCampaign')}
+                </p>
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-3">
               <span className="hidden text-xs text-teal-800/80 sm:block">
                 {t('contacts.selectionHint')}
               </span>
+              {access.isManager && (
+                // الزر المعطّل لا يستقبل مرور الفأرة في بعض المتصفحات، فالتلميح على الغلاف
+                <span title={appliedCampaign ? undefined : t('contacts.createTaskNeedsCampaign')}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={createTaskForSelected}
+                    disabled={!appliedCampaign}
+                    aria-describedby={appliedCampaign ? undefined : 'create-task-needs-campaign'}
+                  >
+                    <ListPlus aria-hidden="true" />
+                    {t('contacts.createTaskForSelected')}
+                  </Button>
+                </span>
+              )}
               <Button type="button" variant="outline" size="sm" onClick={clearSelection}>
                 {t('contacts.clearSelection')}
               </Button>
@@ -493,11 +584,9 @@ export function ContactsPage() {
                       key={contact.id}
                       contact={contact}
                       selected={selected.has(contact.id)}
-                      onToggle={() => toggleOne(contact.id)}
+                      onToggle={() => toggleOne(contact)}
                       onOpenNote={
-                        contact.students[0]
-                          ? () => openNoteFor(contact.students[0].id)
-                          : undefined
+                        contact.students[0] ? () => openNoteFor(contact.students[0].id) : undefined
                       }
                     />
                   ))}

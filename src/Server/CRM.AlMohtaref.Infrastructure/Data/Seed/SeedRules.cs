@@ -10,17 +10,31 @@ internal static class SeedRules
     public const string AdminAccount = "admin";
     public const string AdminFullName = "مدير النظام";
 
+    // the department of the admin (must match the "Department" lookup below)
+    public const string AdminDepartmentName = "الإدارة";
+
+    // filler text for descriptions / notes (kept here so AutoSeeder.cs holds no Arabic text)
+    public const string SampleText = "بيانات تجريبية";
+
     public const int DefaultRows = 20;
+
+    // the administration department (must match the Department lookup below). The department names used by the
+    // task rules are in Tasks/TaskSeedRules.cs.
+    public const string AdminDepartment = "الإدارة";
 
     // rows per entity (default = DefaultRows). The generator may raise a number when
     // a one-to-one relation needs more parents (e.g. Person must cover User + Contact + Student).
+    // Task / StudentTask / Issue are not listed: they have their own seeders (Tasks, StudentTasks, Issues folders).
     public static readonly Dictionary<string, int> RowCounts = new()
     {
-        ["User"] = 25,      // admin + 24 employees
+        ["User"] = 25,
         ["Contact"] = 30,
         ["Student"] = 45,
         ["Campaign"] = 10,
-        ["UserPermission"] = 35 // >= users: every user gets at least one permission, the first 10 get a second one
+        ["CampaignLead"] = 45,
+        ["UserPermission"] = 35,
+
+        ["Note"] = 0
     };
 
     // parent chosen by its Name for the FIRST row of an entity ("Entity.FkProperty" -> parent Name).
@@ -29,6 +43,13 @@ internal static class SeedRules
     {
         ["UserPermission.RoleId"] = "مدير",
         ["UserPermission.DepartmentId"] = "الإدارة"
+    };
+
+    // combination (role + department) that ONLY row 0 may have (the admin).
+    // Any other row that would get it keeps its role and moves to another department.
+    public static readonly (string Entity, string RoleFk, string RoleName, string DepartmentFk, string DepartmentName)[] FirstRowOnly =
+    {
+        ("UserPermission", "RoleId", "مدير", "DepartmentId", "الإدارة")
     };
 
     // lookup tables with fixed meaningful values: one row per item, written to the "Name" property.
@@ -40,7 +61,7 @@ internal static class SeedRules
 
         ["Track"] = new[] { "البرمجة للأطفال", "اللغة الإنجليزية للأطفال" },
 
-        ["LeadStatus"] = new[] { "جديد", "تم التواصل", "مسجل", "غير مهتم" },
+        ["CampaginStatus"] = new[] { "مسودة", "نشطة", "متوقفة مؤقتاً", "منتهية", "ملغاة" },
 
         ["Tag"] = new[]
         {

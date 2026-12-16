@@ -6,6 +6,7 @@ using CRM.AlMohtaref.Application.Features.Campaigns.SyncSheets;
 using CRM.AlMohtaref.Application.Features.Users;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -60,6 +61,13 @@ namespace CRM.AlMohtaref.Api.Controllers
         {
             await sender.Send(request.ToCommand(id), ct);
 
+            return NoContent();
+        }
+
+        [HttpPatch("leads/{id:guid}/status")]
+        public async Task<IActionResult> UpdateLeadStatus(Guid id, [FromBody] UpdateLeadStatusRequest request, CancellationToken ct)
+        {
+            await sender.Send(request.ToCommand(id), ct);
             return NoContent();
         }
 

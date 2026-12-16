@@ -52,12 +52,16 @@ public static class DependencyInjection
         services.AddScoped<IQuestionConfigurationRepository, QuestionConfigurationRepository>();
         services.AddScoped<IOptionRepository, OptionRepository>();
         services.AddScoped<IOptionSetRepository, OptionSetRepository>();
+        services.AddScoped<INoteRepository, NoteRepository>();
+        services.AddScoped<ITagRepository, TagRepository>();
         services.AddScoped<IUserRefreshTokenRepository, UserRefreshTokenRepository>();
         services.AddScoped<ISheetRepository, SheetRepository>();
         services.AddScoped<IQuestionRepository, QuestionRepository>();
         services.AddScoped<ITagRepository, TagRepository>();
-        services.AddScoped<INoteRepository, NoteRepository>();
-        services.AddScoped<ITagRepository, TagRepository>();
+        services.AddScoped<ITaskRepository, TaskRepository>();
+        services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
+        services.AddScoped<IIssueRepository, IssueRepository>();
+        services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
 
         return services;
     }

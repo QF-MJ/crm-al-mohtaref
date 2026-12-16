@@ -12,6 +12,7 @@ public class TagRepository(AppDbContext db)
     {
         db.Tags.Add(tag);
     }
+
     public async Task<bool> AllExistAsync(IReadOnlyCollection<Guid>? tagIds, CancellationToken ct)
     { 
         if (tagIds is null)
@@ -21,7 +22,6 @@ public class TagRepository(AppDbContext db)
 
         var existingCount = await db.Tags
             .CountAsync(t => tagIds.Contains(t.Id), ct);
-
         return existingCount == tagIds.Count;
     }
 
@@ -29,5 +29,6 @@ public class TagRepository(AppDbContext db)
     {
         return await db.Tags
             .AnyAsync(t => t.Name == name);
+
     }
 }

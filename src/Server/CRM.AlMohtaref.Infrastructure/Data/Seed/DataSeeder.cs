@@ -73,6 +73,15 @@ public static class DataSeeder
             if (targets.HasFlag(SeedTargets.QuestionSheet))
                 await new QuestionSheetSeeder(db, services.GetRequiredService<IOptionSetHashService>(), ct).RunAsync();   // needs Question + OptionSet + Sheet
 
+            if (targets.HasFlag(SeedTargets.Task))
+                await new TaskSeeder(db, ct).RunAsync();                       // needs users, permissions, students, campaigns, leads
+
+            if (targets.HasFlag(SeedTargets.StudentTask))
+                await new StudentTaskSeeder(db, ct).RunAsync();                // needs Task
+
+            if (targets.HasFlag(SeedTargets.Issue))
+                await new IssueSeeder(db, ct).RunAsync();                      // needs Task
+
             await tx.CommitAsync(ct);
         });
     }

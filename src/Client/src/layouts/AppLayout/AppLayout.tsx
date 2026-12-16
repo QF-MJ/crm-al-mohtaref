@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { navItems } from './nav'
 
 export function AppLayout() {
   const { t } = useTranslation()
+  const location = useLocation()
   const access = useAccess()
   const user = useAuthStore((state) => state.user)
   const { mutate: logout, isPending } = useLogout()
@@ -18,6 +19,11 @@ export function AppLayout() {
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   const visibleItems = navItems.filter((item) => access.can(item.capability))
+  // لا نعيد تشغيل انتقال الصفحة عند تبديل studentId داخل ملف ولي الأمر نفسه.
+  const pageAnimationKey = location.pathname.replace(
+    /\/clients\/students\/[^/]+$/,
+    '/clients/students/:studentId',
+  )
   const roleSummary = access.pairs
     .map((pair) => `${pair.roleName} · ${pair.departmentName}`)
     .join(' | ')
@@ -55,7 +61,7 @@ export function AppLayout() {
                   end={item.to === '/'}
                   onClick={() => setNavigationExpanded(false)}
                   className={({ isActive }) =>
-                    `nav-shift group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium ${
+                    `nav-shift group flex items-center gap-3 rounded-xl border-s-2 px-3.5 py-3 text-sm font-medium ${
                       isActive
                         ? 'border-s-teal-600 bg-teal-50 text-teal-800'
                         : 'border-s-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -82,8 +88,10 @@ export function AppLayout() {
           </div>
         </aside>
 
-        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6 xl:p-10">
-          <Outlet />
+        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6 xl:p-8">
+          <div key={pageAnimationKey} className="ui-page-enter min-w-0">
+            <Outlet />
+          </div>
         </main>
       </div>
 

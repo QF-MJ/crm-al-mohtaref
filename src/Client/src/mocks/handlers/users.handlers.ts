@@ -1,14 +1,8 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
-import type {
-  Contact,
-  ContactsPage,
-  ContactNote,
-  UnifiedProfile,
-} from '@/features/clients'
+import type { Contact, ContactNote, ContactsPage, UnifiedProfile } from '@/features/clients'
 import type { LookupsResponse } from '@/features/lookups'
 import { campaignLookupItems, campaignStatuses, platforms } from './campaigns.handlers'
-import { MOCK_FIELDS } from './sheets.store'
 import { registerMockPasswordChange } from './auth.handlers'
 import { fields, tags } from './sheets.handlers'
 import type {
@@ -211,7 +205,6 @@ export const usersHandlers = [
       tracks: includes('Tracks') ? tracks : undefined,
       leadStatuses: includes('LeadStatuses') ? leadStatuses : undefined,
       tags: includes('Tags') ? tags : undefined,
-      // نفس معرّفات حملات campaigns.handlers حتى تعمل تفاصيل الحملة من القائمة
       campaigns: includes('Campaigns') ? campaignLookupItems() : undefined,
       campaignStatuses: includes('CampaignStatuses') ? campaignStatuses : undefined,
       platforms: includes('Platforms') ? platforms : undefined,

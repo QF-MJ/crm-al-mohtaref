@@ -1,16 +1,24 @@
-﻿namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
+﻿
+namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
-// What DataSeeder should seed. Combine flags: SeedTargets.Field | SeedTargets.Question
-// or set the environment variable SEED_ENTITIES="Field,QuestionConfiguration,Question" at deployment.
+// What DataSeeder should seed.
+// Combine flags, for example:
+// SeedTargets.Field | SeedTargets.Question
+//
+// Or set the environment variable:
+// SEED_ENTITIES="Field,QuestionConfiguration,Question"
+//
 // Nothing set = All.
 [Flags]
 public enum SeedTargets
 {
     None = 0,
 
-    // AutoSeeder: every entity that has no seeder of its own (Tag, User, the fake campaigns, ...)
+    // AutoSeeder: every entity that has no dedicated seeder.
+    // Examples: Tag, User, departments, students, leads, etc.
     General = 1 << 0,
 
+    // Question-related entities
     Field = 1 << 1,
     QuestionConfiguration = 1 << 2,
     Question = 1 << 3,
@@ -20,16 +28,34 @@ public enum SeedTargets
     OptionSetItem = 1 << 7,
     QuestionSheet = 1 << 8,
 
+    // Campaign-related entities
     Platform = 1 << 9,
     Campaign = 1 << 10,
     PlatformCampaign = 1 << 11,
     Sheet = 1 << 12,
 
-    // campaign data that is seeded on purpose (the campaign with a Google spreadsheet), in dependency order
+    // Task-related entities
+    Task = 1 << 13,
+    StudentTask = 1 << 14,
+    Issue = 1 << 15,
+
+    // Campaign data seeded intentionally, in dependency order.
     CampaignData = Platform | Campaign | PlatformCampaign | Sheet,
 
-    // the eight question entities, in dependency order
-    QuestionData = Field | QuestionConfiguration | Question | Option | OptionTag | OptionSet | OptionSetItem | QuestionSheet,
+    // Question entities, in dependency order.
+    QuestionData =
+        Field |
+        QuestionConfiguration |
+        Question |
+        Option |
+        OptionTag |
+        OptionSet |
+        OptionSetItem |
+        QuestionSheet,
 
-    All = General | CampaignData | QuestionData
+    // Task entities.
+    TaskData = Task | StudentTask | Issue,
+
+    // Everything.
+    All = General | CampaignData | QuestionData | TaskData
 }

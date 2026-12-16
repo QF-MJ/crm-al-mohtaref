@@ -5,7 +5,7 @@ import type {
   SheetImportSummaryDto,
   UpdateSheetQuestionRequest,
 } from '@/features/clients/importer/types'
-import { canManage, findMockCampaign } from './campaigns.handlers'
+import { canManage, findMockCampaign, getActiveImportCampaigns } from './campaigns.handlers'
 import {
   campaignSheets,
   findSheet,
@@ -66,63 +66,75 @@ export const importHandlers = [
     return HttpResponse.json(sheetDetails(sheet))
   }),
 
-  http.put(
-    `${env.apiUrl}/sheets/:sheetId/questions/:questionId`,
-    async ({ params, request }) => {
-      await delay(300)
-      if (!canManage(request)) return forbidden()
-      const sheet = findSheet(String(params.sheetId))
-      const questionId = String(params.questionId)
-      if (!sheet || !sheetHasQuestion(sheet, questionId)) {
-        return errorResponse(404, 'السؤال غير موجود في هذا الشيت')
-      }
-      const body = (await request.json().catch(() => null)) as UpdateSheetQuestionRequest | null
-      const problem = validateQuestion(body)
-      if (problem) return errorResponse(400, problem)
-      updateQuestionConfig(questionId, {
-        type: body!.type,
-        target: body!.target,
-        fieldId: body!.fieldId,
-        options: (body!.options ?? []).map((option) => ({
-          id: crypto.randomUUID(),
-          optionText: option.optionText.trim(),
-          tagIds: option.tagIds,
-        })),
-      })
-      return new HttpResponse(null, { status: 204 })
-    },
-  ),
+  http.put(`${env.apiUrl}/sheets/:sheetId/questions/:questionId`, async ({ params, request }) => {
+    await delay(300)
+    if (!canManage(request)) return forbidden()
+    const sheet = findSheet(String(params.sheetId))
+    const questionId = String(params.questionId)
+    if (!sheet || !sheetHasQuestion(sheet, questionId)) {
+      return errorResponse(404, 'السؤال غير موجود في هذا الشيت')
+    }
+    const body = (await request.json().catch(() => null)) as UpdateSheetQuestionRequest | null
+    const problem = validateQuestion(body)
+    if (problem) return errorResponse(400, problem)
+    updateQuestionConfig(questionId, {
+      type: body!.type,
+      target: body!.target,
+      fieldId: body!.fieldId,
+      options: (body!.options ?? []).map((option) => ({
+        id: crypto.randomUUID(),
+        optionText: option.optionText.trim(),
+        tagIds: option.tagIds,
+      })),
+    })
+    return new HttpResponse(null, { status: 204 })
+  }),
 
-  // نفس ImportContactsCommandHandler: الحملة النشطة فقط، وأخطاء لكل تبويب ولكل صف
+  // نفس ImportContactsCommandHandler: يدعم حملة محددة أو كل الحملات قيد التنفيذ (بدون campaignId)
   http.post(`${env.apiUrl}/contacts/import`, async ({ request }) => {
     await delay(900)
     const campaignId = new URL(request.url).searchParams.get('campaignId')
-    const campaign = findMockCampaign(campaignId)
-    if (!campaign || campaign.status !== 'InProgress') {
-      return errorResponse(404, 'الحملة المطلوبة غير موجودة أو غير نشطة')
-    }
 
-    if (!campaign.spreadsheetId) {
-      const body: ImportContactsResultDto = {
-        totalSheetsProcessed: 0,
-        totalImportedContacts: 0,
-        totalFailedContacts: 0,
-        campaignErrors: [
-          {
-            campaignId: campaign.id,
-            campaignTitle: campaign.title,
-            errorMessage: 'لم يتم ربط الحملة بملف جدول بيانات (Google Sheet)',
-          },
-        ],
-        sheetResults: [],
+    const targets = campaignId
+      ? [findMockCampaign(campaignId)].filter(Boolean)
+      : getActiveImportCampaigns()
+
+    if (campaignId) {
+      const campaign = targets[0]
+      if (!campaign || campaign.status !== 'InProgress') {
+        return errorResponse(404, 'الحملة المطلوبة غير موجودة أو غير نشطة')
       }
-      return HttpResponse.json(body)
     }
 
-    const sheetResults: SheetImportSummaryDto[] = campaignSheets(campaign.id).map(
-      (sheet, index) => {
+    const campaignErrors: ImportContactsResultDto['campaignErrors'] = []
+    const sheetResults: SheetImportSummaryDto[] = []
+
+    for (const campaign of targets) {
+      if (!campaign) continue
+      if (campaign.status !== 'InProgress') continue
+
+      if (!campaign.spreadsheetId) {
+        campaignErrors.push({
+          campaignId: campaign.id,
+          campaignTitle: campaign.title,
+          errorMessage: 'لم يتم ربط الحملة بملف جدول بيانات (Google Sheet)',
+        })
+        continue
+      }
+
+      const sheets = campaignSheets(campaign.id)
+      if (sheets.length === 0) {
+        campaignErrors.push({
+          campaignId: campaign.id,
+          campaignTitle: campaign.title,
+          errorMessage: 'لا توجد تبويبات مزامنة لهذه الحملة',
+        })
+        continue
+      }
+
+      sheets.forEach((sheet, index) => {
         if (!sheetHasPhone(sheet)) {
-          return {
+          sheetResults.push({
             sheetId: sheet.id,
             sheetName: sheet.name,
             isSuccess: false,
@@ -130,13 +142,19 @@ export const importHandlers = [
             importedCount: 0,
             failedCount: 0,
             rowErrors: [],
-          }
+          })
+          return
         }
+
         const rowErrors = [
           { rowNumber: 7 + index, identifier: '09••••12', errorMessage: 'رقم الهاتف غير صالح' },
-          { rowNumber: 15 + index, identifier: 'سلمى ديب', errorMessage: 'رقم الهاتف مطلوب' },
+          {
+            rowNumber: 15 + index,
+            identifier: 'سلمى ديب',
+            errorMessage: 'رقم الهاتف مطلوب',
+          },
         ]
-        return {
+        sheetResults.push({
           sheetId: sheet.id,
           sheetName: sheet.name,
           isSuccess: true,
@@ -144,15 +162,15 @@ export const importHandlers = [
           importedCount: 18 + index * 7,
           failedCount: rowErrors.length,
           rowErrors,
-        }
-      },
-    )
+        })
+      })
+    }
 
     const body: ImportContactsResultDto = {
       totalSheetsProcessed: sheetResults.length,
       totalImportedContacts: sheetResults.reduce((sum, sheet) => sum + sheet.importedCount, 0),
       totalFailedContacts: sheetResults.reduce((sum, sheet) => sum + sheet.failedCount, 0),
-      campaignErrors: [],
+      campaignErrors,
       sheetResults,
     }
     return HttpResponse.json(body)

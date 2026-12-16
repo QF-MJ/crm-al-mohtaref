@@ -21,4 +21,6 @@ public interface IContactRepository
     Task<List<Contact>> GetMatchingAsync(IReadOnlyCollection<string> phones, IReadOnlyCollection<string> names, CancellationToken ct = default);
 
     void Add(Contact contact);
+
+    Task<bool> ValidateContactsWithStudentsAsync(Dictionary<Guid, List<Guid>> contactStudentsMap, CancellationToken ct = default);
 }

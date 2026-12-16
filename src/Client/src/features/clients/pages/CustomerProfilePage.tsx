@@ -1,8 +1,9 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { toast } from 'sonner'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
   ArrowRight,
@@ -26,13 +27,15 @@ import type {
   ProfileSectionState,
   UnifiedProfile,
 } from '../types'
-import { useContactProfile } from '../api/contacts.profile.queries'
+import { contactProfileKey, useContactProfile } from '../api/contacts.profile.queries'
+import { getContactProfile } from '../api/contacts.profile.api'
 import { useCreateNote } from '../api/contacts.queries'
 import { useAccess } from '@/permissions/useAccess'
 import { NoteForm } from '../components/NoteForm'
 import type { NoteFormValues } from '../schemas/note.schema'
 
 const SECTION_ORDER = ['campaigns', 'notes', 'tags'] as const
+const PROFILE_STALE_TIME = 5 * 60_000
 
 const STATE_VARIANT: Record<ProfileSectionState, BadgeVariant> = {
   loaded: 'success',
@@ -125,14 +128,40 @@ function toSection(
   }
 }
 
+type ProfileLocationState = {
+  from?: string
+  fromLabel?: string
+}
+
 export function CustomerProfilePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
   const { studentId } = useParams<{ studentId: string }>()
   const access = useAccess()
   const canEdit = access.can('contacts.edit')
   const [searchParams, setSearchParams] = useSearchParams()
+  const queryClient = useQueryClient()
   const profileQuery = useContactProfile(studentId)
+
+  // بعد أول فتح لملف ولي الأمر، نحمّل ملفات جميع أبنائه بالخلفية.
+  // كل طالب له queryKey مستقل، لذلك يصبح التبديل بين الطلاب قراءة فورية من الكاش.
+  useEffect(() => {
+    const siblingIds = profileQuery.data?.contact?.students?.map((student) => student.id) ?? []
+    if (siblingIds.length < 2) return
+
+    void Promise.all(
+      siblingIds
+        .filter((id) => id && id !== studentId)
+        .map((id) =>
+          queryClient.prefetchQuery({
+            queryKey: contactProfileKey(id),
+            queryFn: ({ signal }) => getContactProfile(id, signal),
+            staleTime: PROFILE_STALE_TIME,
+          }),
+        ),
+    )
+  }, [profileQuery.data?.contact?.students, queryClient, studentId])
   const profile = useMemo(
     () => (profileQuery.data ? buildProfileView(profileQuery.data, t) : undefined),
     [profileQuery.data, t],
@@ -141,6 +170,9 @@ export function CustomerProfilePage() {
   // القادم من زر «إضافة ملاحظة» في الجدول يصل بـ ?note=1 فيفتح النموذج مباشرة
   const [noteOpen, setNoteOpen] = useState(() => searchParams.get('note') === '1')
   const [noteError, setNoteError] = useState('')
+  const backTarget = (location.state as ProfileLocationState | null)?.from
+  const backLabel =
+    (location.state as ProfileLocationState | null)?.fromLabel ?? t('contacts.profile.backToList')
 
   const closeNoteForm = () => {
     setNoteOpen(false)
@@ -172,6 +204,8 @@ export function CustomerProfilePage() {
 
   const header = (
     <PageHeader
+      backTo={backTarget || paths.clients}
+      backLabel={backLabel}
       breadcrumb={
         <>
           <Link to={paths.clients} className="hover:text-primary hover:underline">
@@ -188,7 +222,11 @@ export function CustomerProfilePage() {
           <Button
             type="button"
             size="sm"
-            onClick={() => navigate(paths.studentProfileEdit(studentId))}
+            onClick={() =>
+              navigate(paths.studentProfileEdit(studentId), {
+                state: backTarget ? { from: backTarget, fromLabel: backLabel } : undefined,
+              })
+            }
           >
             <Pencil aria-hidden="true" />
             {t('actions.edit')}
@@ -205,7 +243,7 @@ export function CustomerProfilePage() {
       <section className="space-y-5">
         {header}
         <ErrorState error={{ status: 404, message: t('contacts.profile.notFound') }} />
-        <BackLink />
+        <BackLink to={backTarget} label={backLabel} />
       </section>
     )
   }
@@ -255,7 +293,7 @@ export function CustomerProfilePage() {
             />
           </div>
         )}
-        <BackLink />
+        <BackLink to={backTarget} label={backLabel} />
       </section>
     )
   }
@@ -321,118 +359,118 @@ export function CustomerProfilePage() {
       </section>
 
       <div className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <h2 className="text-base font-semibold text-slate-900">
-              {t('contacts.profile.students')}
-            </h2>
-            <p className="text-xs leading-6 text-slate-500">
-              {t('contacts.profile.studentsHint')}
-            </p>
-          </div>
-
-          {students.length === 0 ? (
-            <div className="mt-4 flex items-start gap-2 rounded-md border-s-2 border-primary bg-slate-50 px-3 py-3 text-xs leading-6 text-slate-600">
-              <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-              <span>
-                <b className="font-semibold text-slate-800">
-                  {t('contacts.profile.noStudents')}
-                </b>{' '}
-                {t('contacts.profile.noStudentsHint')}
-              </span>
-            </div>
-          ) : (
-            <>
-              <div className="mt-3 space-y-1.5 border-s border-slate-200 ps-5">
-                <p className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                  <span aria-hidden="true" className="size-2.5 rounded-full border-2 border-primary bg-primary" />
-                  <span dir="auto">{profile.name}</span>
-                </p>
-                <div className="space-y-1.5" role="tablist" aria-label={t('contacts.profile.students')}>
-                  {students.map((student, index) => {
-                    const selected = activeStudent?.id === student.id
-                    const loadedSections = student.sections.filter(
-                      (section) => section.state === 'loaded',
-                    ).length
-                    return (
-                      <button
-                        key={student.id}
-                        id={`contact-student-tab-${student.id}`}
-                        type="button"
-                        role="tab"
-                        aria-selected={selected}
-                        aria-controls="contact-profile-panels"
-                        tabIndex={selected ? 0 : -1}
-                        onClick={() => navigate(paths.studentProfile(student.id))}
-                        onKeyDown={(event) => handleTabKeyDown(event, index)}
-                        className={`relative flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-start transition-colors ${
-                          selected
-                            ? 'border-primary bg-teal-50/60'
-                            : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100'
-                        }`}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="absolute -start-5 top-1/2 h-px w-4 bg-slate-200"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className={`size-2.5 shrink-0 rounded-full border-2 border-primary ${
-                            selected ? 'bg-primary' : 'bg-white'
-                          }`}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-slate-800" dir="auto">
-                            {student.name}
-                          </span>
-                          {student.grade && (
-                            <span className="block text-xs text-slate-500" dir="auto">
-                              {student.grade}
-                            </span>
-                          )}
-                        </span>
-                        {selected ? (
-                          <Badge variant="info">
-                            {t('contacts.profile.recordCount', { count: loadedSections })}
-                          </Badge>
-                        ) : (
-                          <ArrowUpRight
-                            aria-hidden="true"
-                            className="size-4 shrink-0 text-slate-400"
-                          />
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-start gap-2 rounded-md border-s-2 border-primary bg-slate-50 px-3 py-2 text-xs leading-6 text-slate-600">
-                <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                <span>
-                  {t('contacts.profile.scopeNote', { name: activeStudent?.name ?? '' })}
-                </span>
-              </div>
-
-              <div
-                id="contact-profile-panels"
-                role="tabpanel"
-                aria-labelledby={
-                  activeStudent ? `contact-student-tab-${activeStudent.id}` : undefined
-                }
-                className="mt-3"
-              >
-                {activeStudent &&
-                  SECTION_ORDER.map((key) => (
-                    <ProfileSectionCard
-                      key={key}
-                      sectionKey={key}
-                      section={sectionsByKey.get(key)}
-                    />
-                  ))}
-              </div>
-            </>
-          )}
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-base font-semibold text-slate-900">
+            {t('contacts.profile.students')}
+          </h2>
+          <p className="text-xs leading-6 text-slate-500">{t('contacts.profile.studentsHint')}</p>
         </div>
+
+        {students.length === 0 ? (
+          <div className="mt-4 flex items-start gap-2 rounded-md border-s-2 border-primary bg-slate-50 px-3 py-3 text-xs leading-6 text-slate-600">
+            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+            <span>
+              <b className="font-semibold text-slate-800">{t('contacts.profile.noStudents')}</b>{' '}
+              {t('contacts.profile.noStudentsHint')}
+            </span>
+          </div>
+        ) : (
+          <>
+            <div className="mt-3 space-y-1.5 border-s border-slate-200 ps-5">
+              <p className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 rounded-full border-2 border-primary bg-primary"
+                />
+                <span dir="auto">{profile.name}</span>
+              </p>
+              <div
+                className="space-y-1.5"
+                role="tablist"
+                aria-label={t('contacts.profile.students')}
+              >
+                {students.map((student, index) => {
+                  const selected = activeStudent?.id === student.id
+                  const loadedSections = student.sections.filter(
+                    (section) => section.state === 'loaded',
+                  ).length
+                  return (
+                    <button
+                      key={student.id}
+                      id={`contact-student-tab-${student.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-controls="contact-profile-panels"
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => navigate(paths.studentProfile(student.id))}
+                      onKeyDown={(event) => handleTabKeyDown(event, index)}
+                      className={`relative flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-start transition-colors ${
+                        selected
+                          ? 'border-primary bg-teal-50/60'
+                          : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute -start-5 top-1/2 h-px w-4 bg-slate-200"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`size-2.5 shrink-0 rounded-full border-2 border-primary ${
+                          selected ? 'bg-primary' : 'bg-white'
+                        }`}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className="block truncate text-sm font-semibold text-slate-800"
+                          dir="auto"
+                        >
+                          {student.name}
+                        </span>
+                        {student.grade && (
+                          <span className="block text-xs text-slate-500" dir="auto">
+                            {student.grade}
+                          </span>
+                        )}
+                      </span>
+                      {selected ? (
+                        <Badge variant="info">
+                          {t('contacts.profile.recordCount', { count: loadedSections })}
+                        </Badge>
+                      ) : (
+                        <ArrowUpRight
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-slate-400"
+                        />
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-start gap-2 rounded-md border-s-2 border-primary bg-slate-50 px-3 py-2 text-xs leading-6 text-slate-600">
+              <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+              <span>{t('contacts.profile.scopeNote', { name: activeStudent?.name ?? '' })}</span>
+            </div>
+
+            <div
+              id="contact-profile-panels"
+              role="tabpanel"
+              aria-labelledby={
+                activeStudent ? `contact-student-tab-${activeStudent.id}` : undefined
+              }
+              className="mt-3"
+            >
+              {activeStudent &&
+                SECTION_ORDER.map((key) => (
+                  <ProfileSectionCard key={key} sectionKey={key} section={sectionsByKey.get(key)} />
+                ))}
+            </div>
+          </>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
         {canEdit ? (
@@ -443,7 +481,7 @@ export function CustomerProfilePage() {
         <span>{canEdit ? t('contacts.profile.editHint') : t('contacts.profile.readOnlyHint')}</span>
       </div>
 
-      <BackLink />
+      <BackLink to={backTarget} label={backLabel} />
     </section>
   )
 }
@@ -469,11 +507,15 @@ function IdentityCard({ profile }: { profile: ContactProfile }) {
             {t('contacts.profile.contactHint')}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Badge variant="info">
+            <Badge variant="info" className="min-h-5 px-2 py-0 text-[10px] leading-4">
               {t('contacts.profile.studentsCount', { count: profile.students.length })}
             </Badge>
             {profile.tags.map((tag) => (
-              <Badge key={tag.id} variant="neutral">
+              <Badge
+                key={tag.id}
+                variant="neutral"
+                className="min-h-5 px-2 py-0 text-[10px] leading-4"
+              >
                 {tag.name}
               </Badge>
             ))}
@@ -514,7 +556,10 @@ function ProfileSectionCard({
         <h3 className="m-0 text-sm font-semibold text-slate-900">
           {t(`contacts.profile.sections.${sectionKey}`)}
         </h3>
-        <Badge variant={STATE_VARIANT[state]} className="ms-auto">
+        <Badge
+          variant={STATE_VARIANT[state]}
+          className="ms-auto min-h-5 px-2 py-0 text-[10px] leading-4"
+        >
           {t(`contacts.profile.states.${state}`)}
         </Badge>
       </summary>
@@ -577,22 +622,25 @@ function DetailItem({
   return (
     <div className="space-y-1">
       <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="truncate text-sm font-medium text-slate-800" dir={ltr ? 'ltr' : 'auto'} title={value}>
+      <dd
+        className="truncate text-sm font-medium text-slate-800"
+        dir={ltr ? 'ltr' : 'auto'}
+        title={value}
+      >
         {value?.trim() || '—'}
       </dd>
     </div>
   )
 }
 
-function BackLink() {
-  const { t } = useTranslation()
+function BackLink({ to, label }: { to?: string; label: string }) {
   return (
     <Link
-      to={paths.clients}
+      to={to || paths.clients}
       className="inline-flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline"
     >
       <ArrowRight aria-hidden="true" className="size-4" />
-      {t('contacts.profile.backToList')}
+      {label}
     </Link>
   )
 }

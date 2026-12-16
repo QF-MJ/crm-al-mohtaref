@@ -10,7 +10,6 @@ import {
   type CreateCampaignRequest,
   type UpdateCampaignRequest,
 } from '@/features/campaigns'
-import { campaignSheets, syncCampaignSheets } from './sheets.store'
 
 // محاكاة مطابقة للباك الفعلي (CampaignsController في فرع get-campaign):
 // - GET /campaigns يعيد { items, page: { pageNumber, hasNextPage } } مثل CampaignRepository.GetAllAsync
@@ -137,12 +136,12 @@ const trackName = (trackId: string) => TRACKS.find((track) => track.id === track
 export const findMockCampaign = (campaignId: unknown) =>
   campaigns.find((item) => item.id === campaignId)
 
-// GET /lookups?include=Campaigns يعيد كل الحملات (LookupRepository.GetCampaignsAsync)
+export const getActiveImportCampaigns = () =>
+  campaigns.filter((campaign) => campaign.status === 'InProgress')
+
+// GET /lookups?include=Campaigns يعيد كل الحملات.
 export const campaignLookupItems = () =>
   campaigns.map((campaign) => ({ id: campaign.id, name: campaign.title }))
-
-// نفس شروط UpdateSpreadsheetCommandValidator
-const SPREADSHEET_URL = /^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{20,})(?:\/|$|\?|#)/i
 
 const toListItem = (campaign: MockCampaign): CampaignListItemDto => ({
   id: campaign.id,
@@ -192,7 +191,7 @@ function isManagerOf(request: Request, departments: readonly string[]) {
 }
 
 // الإنشاء والتعديل: مدير التسويق أو مدير الإدارة
-const canManage = (request: Request) => isManagerOf(request, ['التسويق', 'الإدارة'])
+export const canManage = (request: Request) => isManagerOf(request, ['التسويق', 'الإدارة'])
 // تغيير الحالة: مدير الإدارة فقط (UpdateCampaignStatusCommand)
 const canChangeStatus = (request: Request) => isManagerOf(request, ['الإدارة'])
 
@@ -262,47 +261,8 @@ export const campaignsHandlers = [
       track: { id: campaign.trackId, name: trackName(campaign.trackId) ?? '' },
       createdByUserFullName: 'أمجد عاشور',
       platforms: platforms.filter((platform) => campaign.platformIds.includes(platform.id)),
-      spreadsheetId: campaign.spreadsheetId ?? null,
-      // الباك يعيد null بدل قائمة فارغة قبل المزامنة
-      sheets: campaignSheets(campaign.id).length
-        ? campaignSheets(campaign.id).map(({ id, name }) => ({ id, name }))
-        : null,
     }
     return HttpResponse.json(body)
-  }),
-
-  // نفس قواعد UpdateSpreadsheetCommandValidator و UpdateSpreadsheetCommandHandler
-  http.patch(`${env.apiUrl}/campaigns/:campaignId/spreadsheet`, async ({ params, request }) => {
-    await delay(400)
-    if (!canManage(request)) return forbidden()
-    const campaign = findMockCampaign(params.campaignId)
-    if (!campaign) return notFound()
-    const body = (await request.json().catch(() => null)) as { url?: string } | null
-    const match = SPREADSHEET_URL.exec(body?.url?.trim() ?? '')
-    if (!match) return invalid('رابط غوغل شيت يجب أن يحتوي على معرّف شيت (Spreadsheet ID) صالح')
-    if (campaign.status !== 'Approved') {
-      return invalid('لا يمكن تحديث رابط الحملة لأن الحملة لم تتم الموافقة عليها بعد')
-    }
-    if (campaignSheets(campaign.id).length > 0) {
-      return HttpResponse.json(
-        { status: 409, message: 'لا يمكن تعديل الرابط لأن الحملة مرتبطة بملفات غوغل شيت بالفعل' },
-        { status: 409 },
-      )
-    }
-    campaign.spreadsheetId = match[1]
-    saveEdits(campaign)
-    return new HttpResponse(null, { status: 204 })
-  }),
-
-  // نفس SyncSheetsCommandHandler: يضيف التبويبات الجديدة وأسئلتها فقط
-  http.post(`${env.apiUrl}/campaigns/:campaignId/sheets/sync`, async ({ params, request }) => {
-    await delay(700)
-    if (!canManage(request)) return forbidden()
-    const campaign = findMockCampaign(params.campaignId)
-    if (!campaign) return notFound()
-    if (!campaign.spreadsheetId) return invalid('معرّف ملف Google Sheets غير مرتبط بهذه الحملة')
-    syncCampaignSheets(campaign.id)
-    return new HttpResponse(null, { status: 204 })
   }),
 
   http.patch(`${env.apiUrl}/campaigns/:campaignId/status`, async ({ params, request }) => {
@@ -342,7 +302,6 @@ export const campaignsHandlers = [
     saveEdits(campaign)
     return new HttpResponse(null, { status: 204 })
   }),
-
   http.patch(`${env.apiUrl}/campaigns/:campaignId/spreadsheet`, async ({ params, request }) => {
     await delay(400)
     if (!canManage(request)) return forbidden()

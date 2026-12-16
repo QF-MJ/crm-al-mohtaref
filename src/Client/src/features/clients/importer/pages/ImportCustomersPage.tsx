@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { ArrowRight } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import type { SelectOption } from '@/components/ui/select'
 import { paths } from '@/app/router/paths'
@@ -71,26 +70,16 @@ export function ImportCustomersPage() {
   return (
     <section className="space-y-5">
       <PageHeader
+        backTo={paths.clients}
         breadcrumb={t('contacts.import.breadcrumb')}
         title={t('contacts.import.title')}
         description={t('contacts.import.subtitle')}
-        actions={
-          step !== 2 ? (
-            <Link
-              to={paths.clients}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
-              <ArrowRight aria-hidden="true" className="size-4" />
-              {t('contacts.import.backToClients')}
-            </Link>
-          ) : null
-        }
       />
 
       <ImportStepper current={step} />
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-        <h2 className="mb-4 font-semibold text-slate-900">
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
+        <h2 className="mb-4 font-semibold text-card-foreground">
           {step === 1 && t('contacts.import.campaignTitle')}
           {step === 2 && t('contacts.import.resultTitle')}
         </h2>

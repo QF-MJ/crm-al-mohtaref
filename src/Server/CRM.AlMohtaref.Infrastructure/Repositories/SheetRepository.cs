@@ -48,14 +48,14 @@ public class SheetRepository(AppDbContext context) : ISheetRepository
 
         var rows = await context.QuestionSheets
             .AsNoTracking()
-            .Where(qs => ids.Contains(qs.SheetId) && qs.Question.Configuration != null)
+            .Where(qs => ids.Contains(qs.SheetId) && qs.Configuration != null)
             .Select(qs => new
             {
                 qs.SheetId,
                 qs.Question.Text,
-                qs.Question.Configuration.Type,
-                qs.Question.Configuration.Target,
-                FieldName = qs.Question.Configuration.Field != null ? qs.Question.Configuration.Field.Name : null,
+                qs.Configuration.Type,
+                qs.Configuration.Target,
+                FieldName = qs.Configuration.Field != null ? qs.Configuration.Field.Name : null,
                 Options = qs.OptionSet == null
                     ? null
                     : qs.OptionSet.Items

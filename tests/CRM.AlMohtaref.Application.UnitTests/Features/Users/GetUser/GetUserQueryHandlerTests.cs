@@ -28,7 +28,7 @@ public class GetUserQueryHandlerTests
     }
 
     private void CallerIsAdmin()
-        => _currentUser.Setup(x => x.HasDepartment(UsersTestData.AdminDepartment)).Returns(true);
+        => _currentUser.Setup(x => x.IsAdministrationManager()).Returns(true);
 
     [Fact]
     public async Task UserNotFound_ThrowsNotFound_AndSkipsOwnershipChecks()
@@ -39,7 +39,7 @@ public class GetUserQueryHandlerTests
         var ex = await Assert.ThrowsAsync<NotFoundException>(() => Sut.Handle(new GetUserQuery(id), CancellationToken.None));
 
         Assert.Contains(id.ToString(), ex.Message);
-        _currentUser.Verify(x => x.HasDepartment(It.IsAny<string>()), Times.Never());
+        _currentUser.Verify(x => x.IsDepartmentManager(It.IsAny<string>()), Times.Never());
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class GetUserQueryHandlerTests
         var result = await Sut.Handle(new GetUserQuery(dto.Id), CancellationToken.None);
 
         Assert.Same(dto, result);
-        _currentUser.Verify(x => x.HasAnyDepartment(dto.Permissions), Times.Never());
+        _currentUser.Verify(x => x.IsManagerInAnyDepartment(dto.Permissions), Times.Never());
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class GetUserQueryHandlerTests
     {
         var dto = ArrangeUser();
         _currentUser.SetupGet(x => x.UserId).Returns(Guid.NewGuid());
-        _currentUser.Setup(x => x.HasAnyDepartment(dto.Permissions)).Returns(true);
+        _currentUser.Setup(x => x.IsManagerInAnyDepartment(dto.Permissions)).Returns(true);
 
         var result = await Sut.Handle(new GetUserQuery(dto.Id), CancellationToken.None);
 
@@ -82,7 +82,7 @@ public class GetUserQueryHandlerTests
     {
         var dto = ArrangeUser();
         _currentUser.SetupGet(x => x.UserId).Returns(Guid.NewGuid());
-        _currentUser.Setup(x => x.HasAnyDepartment(dto.Permissions)).Returns(false);
+        _currentUser.Setup(x => x.IsManagerInAnyDepartment(dto.Permissions)).Returns(false);
 
         var ex = await Assert.ThrowsAsync<ForbiddenException>(
             () => Sut.Handle(new GetUserQuery(dto.Id), CancellationToken.None));

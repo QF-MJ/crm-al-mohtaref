@@ -8,6 +8,7 @@ public enum LookupType
     Departments,
     Tracks,
     Tags,
+    Issues,
     Campaigns,
     Platforms,
     Fields

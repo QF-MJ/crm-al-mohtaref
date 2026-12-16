@@ -2,6 +2,9 @@
 // الباك يرسل camelCase، و`expiresIn` تاريخ انتهاء (DateTime) وليس عدد ثوانٍ،
 // و`userId` و`id` معرّفات Guid وليست أرقاماً.
 
+// حالة الدخول التي تتفاعل معها الشخصيات في شاشة الدخول
+export type LoginMascotStatus = 'idle' | 'success' | 'error'
+
 export interface PermissionDto {
   id: string
   departmentName: string

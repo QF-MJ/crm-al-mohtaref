@@ -18,6 +18,9 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories;
 public class CampaignRepository(AppDbContext db)
     : ICampaignRepository
 {
+   
+
+
     public async Task<bool> ExistsAsync(Guid id, string title, CancellationToken ct = default)
     {
         return await db.Campaigns
@@ -48,7 +51,7 @@ public class CampaignRepository(AppDbContext db)
                 c.CampaignStatus.ToArabicName())
             {
                 Platforms = c.PlatformCampaigns
-                    .Select(p => new LookupItemDto(p.PlatformId, p.Platform.Name))
+                    .Select(p => new LookupItemDto(p.PlatformId, p.Platform.Name, null))
                     .ToList(),
                 Sheets = c.Sheets.Any()
                     ? c.Sheets.Select(s => new CampaignSheetDto(s.Id, s.Name)).ToList()
