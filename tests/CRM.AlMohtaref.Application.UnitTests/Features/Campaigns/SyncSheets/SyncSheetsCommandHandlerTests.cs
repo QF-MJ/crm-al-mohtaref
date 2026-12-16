@@ -26,7 +26,7 @@ public class SyncSheetsCommandHandlerTests
     private readonly List<Sheet> _addedSheets = new();
     private readonly List<Question> _addedQuestions = new();
     private readonly List<QuestionSheet> _addedQuestionSheets = new();
-    private readonly Dictionary<string, (Question Question, Guid? OptionSetId)> _existing =
+    private readonly Dictionary<string, IQuestionRepository.MatchedQuestionResult> _existing =
         new(StringComparer.OrdinalIgnoreCase);
 
     public SyncSheetsCommandHandlerTests()
@@ -37,7 +37,7 @@ public class SyncSheetsCommandHandlerTests
         _unitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
         _questionRepo
-            .Setup(r => r.GetMatchedQuestionsWithOptionSetAsync(It.IsAny<Guid>(), It.IsAny<List<string>>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetMatchedQuestionsAsync(It.IsAny<Guid>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(_existing);
     }
 
@@ -199,7 +199,7 @@ public class SyncSheetsCommandHandlerTests
 
         await Handle();
 
-        _questionRepo.Verify(r => r.GetMatchedQuestionsWithOptionSetAsync(
+        _questionRepo.Verify(r => r.GetMatchedQuestionsAsync(
             _command.CampaignId,
             It.Is<List<string>>(l => l.Count == 3 && l.Contains("a") && l.Contains("b") && l.Contains("c")),
             It.IsAny<CancellationToken>()), Times.Once);
@@ -210,8 +210,9 @@ public class SyncSheetsCommandHandlerTests
     {
         var existingQuestion = new Question(Guid.NewGuid(), "old");
         var optionSetId = Guid.NewGuid();
-        _existing["old"] = (existingQuestion, optionSetId);
+        var configurationId = Guid.NewGuid();
         Arrange(("S", new[] { "old" }));
+        _existing["old"] = new IQuestionRepository.MatchedQuestionResult(existingQuestion, optionSetId, configurationId);
 
         await Handle();
 
@@ -219,14 +220,16 @@ public class SyncSheetsCommandHandlerTests
         var link = Assert.Single(_addedQuestionSheets);
         Assert.Equal(existingQuestion.Id, link.QuestionId);
         Assert.Equal(optionSetId, link.OptionSetId);
+        Assert.Equal(configurationId, link.ConfigurationId);
         Assert.Equal(_addedSheets.Single().Id, link.SheetId);
     }
+
 
     [Fact]
     public async Task ExistingQuestionWithoutOptionSet_IsLinkedWithNullOptionSet()
     {
         var existingQuestion = new Question(Guid.NewGuid(), "free text");
-        _existing["free text"] = (existingQuestion, null);
+        _existing["free text"] = new IQuestionRepository.MatchedQuestionResult(existingQuestion, null, null);
         Arrange(("S", new[] { "free text" }));
 
         await Handle();
@@ -234,6 +237,7 @@ public class SyncSheetsCommandHandlerTests
         var link = Assert.Single(_addedQuestionSheets);
         Assert.Equal(existingQuestion.Id, link.QuestionId);
         Assert.Null(link.OptionSetId);
+        Assert.Null(link.ConfigurationId);
     }
 
     [Fact]
@@ -320,7 +324,7 @@ public class SyncSheetsCommandHandlerTests
         _campaignRepo.Verify(r => r.GetByIdAsync(_command.CampaignId, token), Times.Once);
         _googleSheets.Verify(g => g.GetSheetNames(SpreadsheetId, token), Times.Once);
         _googleSheets.Verify(g => g.GetQuestionsBatchAsync(SpreadsheetId, It.IsAny<List<string>>(), token), Times.Once);
-        _questionRepo.Verify(r => r.GetMatchedQuestionsWithOptionSetAsync(_command.CampaignId, It.IsAny<List<string>>(), token), Times.Once);
+        _questionRepo.Verify(r => r.GetMatchedQuestionsAsync(_command.CampaignId, It.IsAny<List<string>>(), token), Times.Once);
         _unitOfWork.Verify(u => u.SaveChangesAsync(token), Times.Once);
     }
 }

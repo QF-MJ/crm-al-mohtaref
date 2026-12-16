@@ -19,17 +19,24 @@ public class QuestionSheet
 
     public OptionSet? OptionSet { get; private set; }
 
+    public Guid? ConfigurationId { get; private set; }
+
+    public QuestionConfiguration Configuration { get; private set; }
+
+
     private QuestionSheet()
     {
         Question = null!;
         Sheet = null!;
+        Configuration = null!;
     }
 
-    public QuestionSheet(Guid questionId, Guid sheetId, Guid? optionSetId = null) : this()
+    public QuestionSheet(Guid questionId, Guid sheetId, Guid? configurationId = null, Guid? optionSetId = null) : this()
     {
         QuestionId = questionId;
         SheetId = sheetId;
         OptionSetId = optionSetId;
+        ConfigurationId = configurationId;
     }
 
     public void ChangeOptionSet(Guid? optionSetId)
@@ -39,14 +46,19 @@ public class QuestionSheet
 
     public bool IsConfigurationChanged(Guid configurationId)
     {
-        return Question.ConfigurationId != configurationId;
+        return ConfigurationId != configurationId;
     }
 
     public void Update(Guid configurationId, Guid? optionSetId)
     {
         if (IsConfigurationChanged(configurationId))
-            Question.ChangeConfiguration(configurationId);
+            ChangeConfiguration(configurationId);
 
         ChangeOptionSet(optionSetId);
+    }
+
+    public void ChangeConfiguration(Guid configurationId)
+    {
+        ConfigurationId = configurationId;
     }
 }

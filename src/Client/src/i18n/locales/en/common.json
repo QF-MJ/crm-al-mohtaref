@@ -764,7 +764,11 @@
       "optionTextMax": "Option text must be at most {{max}} characters.",
       "optionDuplicate": "This option is repeated.",
       "tagRequired": "Choose at least one tag."
-    }
+    },
+    "createTagNamed": "Create “{{name}}”",
+    "noTagsMatchCreate": "No tag with this name. Create it with the button or press Enter.",
+    "fieldTargetHint": "The party is set automatically from the chosen field.",
+    "targetFromField": "Set by the field"
   },
   "session": {
     "restoring": "Renewing your session..."

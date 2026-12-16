@@ -30,13 +30,6 @@ public class UpdateQuestionCommandHandler(IQuestionSheetRepository questionCampa
             throw new NotFoundException($"لا توجد إعدادات مطابقة للسؤال {request.QuestionId}");
         }
 
-        // Prevent modifying configuration if the question is shared with other sheets
-        if (link.IsConfigurationChanged(configurationId.Value)
-            && await questionCampaignRepository.IsUsedByOtherSheetsAsync(request.SheetId, request.QuestionId, cancellationToken))
-        {
-            throw new ConflictException($"لا يمكن تغيير إعدادات سؤال مرتبط ب sheets أخرى: {request.QuestionId}");
-        }
-
         var oldOptionSet = link.OptionSet;
 
         Guid? newOptionSetId = null;

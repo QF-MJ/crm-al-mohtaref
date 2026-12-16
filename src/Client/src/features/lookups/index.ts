@@ -5,4 +5,4 @@ export {
     useLookups,
     useQuestionLookups,
 } from './api/lookups.queries'
-export type { LookupId, LookupItem, LookupType, LookupsResponse } from './types'
+export type { LookupField, LookupId, LookupItem, LookupType, LookupsResponse } from './types'

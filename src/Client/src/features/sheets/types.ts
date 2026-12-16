@@ -5,7 +5,7 @@
 export const QUESTION_TYPES = ['Text', 'Choice', 'MultipleChoice', 'Boolean', 'Skip'] as const
 export type QuestionType = (typeof QUESTION_TYPES)[number]
 
-/** QuestionTarget في الباك. None موجودة في الـ enum لكن لا إعداد (QuestionConfiguration) يستخدمها */
+/** QuestionTarget in the backend. None is only used by text questions on fields without a party. */
 export type QuestionTarget = 'Student' | 'Contact' | 'None'
 
 export interface SheetOptionTag {

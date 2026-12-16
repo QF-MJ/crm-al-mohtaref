@@ -7,16 +7,11 @@ public class Question
 
     public string Text { get; private set; }
 
-    public Guid? ConfigurationId { get; private set; }
-
-    public QuestionConfiguration Configuration { get; private set; }
-
     public ICollection<QuestionSheet> QuestionSheets { get; private set; }
 
     private Question()
     {
         Text = string.Empty;
-        Configuration = null!;
         QuestionSheets = new List<QuestionSheet>();
     }
 
@@ -28,14 +23,8 @@ public class Question
         Text = text.Trim();
     }
 
-    public Question(string text, Guid configurationId) : this()
+    public Question(string text) : this()
     {
-        ConfigurationId = configurationId;
         Text = text.Trim();
-    }
-
-    public void ChangeConfiguration(Guid configurationId)
-    {
-        ConfigurationId = configurationId;
     }
 }

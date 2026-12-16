@@ -1,3 +1,4 @@
+import type { LookupField } from '@/features/lookups'
 import type { QuestionTarget, QuestionType } from '../types'
 
 // قواعد UpdateQuestionCommandValidator و QuestionConfigurationSeedRules في الباك، في مكان واحد.
@@ -14,6 +15,17 @@ export const needsField = (type: QuestionType | '') => type === 'Text'
 /** Choice و MultipleChoice و Boolean: خيارات لكل منها وسم واحد على الأقل */
 export const needsOptions = (type: QuestionType | '') =>
   type === 'Choice' || type === 'MultipleChoice' || type === 'Boolean'
+
+/**
+ * A text question's target comes from its field (the backend matches type + target + field).
+ * None is valid here, e.g. the platform field.
+ */
+export const fieldTarget = (field: LookupField | undefined): QuestionTarget | undefined =>
+  field?.target ?? undefined
+
+/** Older APIs send fields without a target; then the target is still picked by hand. */
+export const fieldsHaveTargets = (fields: LookupField[]) =>
+  fields.some((field) => field.target !== undefined)
 
 export const OPTION_TEXT_MAX = 300
 export const TAG_NAME_MAX = 100
