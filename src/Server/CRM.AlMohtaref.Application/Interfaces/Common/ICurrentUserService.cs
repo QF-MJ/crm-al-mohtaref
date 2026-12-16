@@ -13,6 +13,9 @@ namespace CRM.AlMohtaref.Application.Interfaces
 
         List<UserPermission>? Permissions { get; }
 
+        bool IsSystem { get; }
+
+
         bool IsDepartmentManager(string? department);
 
         bool IsDepartmentMember(string departmentName);
@@ -22,6 +25,6 @@ namespace CRM.AlMohtaref.Application.Interfaces
         bool IsAdministrationManager();
 
 
-
+        IDisposable BeginSystemScope();
     }
 }

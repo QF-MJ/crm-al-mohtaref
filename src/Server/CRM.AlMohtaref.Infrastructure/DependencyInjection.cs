@@ -1,7 +1,7 @@
-﻿using CRM.AlMohtaref.Api.BackgroundJobs;
-using CRM.AlMohtaref.Application.Interfaces;
+﻿using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Domain.Entities.Questions;
+using CRM.AlMohtaref.Infrastructure.BackgroundService;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
@@ -76,7 +76,9 @@ public static class DependencyInjection
         services.AddSingleton<IFieldBinder, FieldBinder>();
         services.AddScoped<ISheetRowParser, SheetRowParser>();
         services.AddScoped<IContactResolver, ContactResolver>();
-        services.AddHostedService<AutoImportContactsJob>();
+        // Disabled for now until the notification system is implemented.
+        // Once notifications are ready, this job will be enabled and linked to fetch data and notify the Sales Manager for lead distribution.
+        //services.AddHostedService<AutoImportContactsJob>();
         services.AddScoped<IContactsImportService, ContactsImportService>();
         services.Configure<GoogleSheetsSettings>(
         configuration.GetSection(GoogleSheetsSettings.SectionName));

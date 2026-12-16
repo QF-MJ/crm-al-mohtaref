@@ -1,44 +1,50 @@
 ﻿using CRM.AlMohtaref.Application.Common.Dtos;
-using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using Microsoft.AspNetCore.Http;
-using System.Data;
 using System.Security.Claims;
-
 
 namespace CRM.AlMohtaref.Infrastructure.ExternalServices
 {
-
     public class CurrentUserService : ICurrentUserService
     {
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private static readonly AsyncLocal<bool> _isSystem = new();
 
         public CurrentUserService(IHttpContextAccessor httpContextAccessor)
             => _httpContextAccessor = httpContextAccessor;
 
         private ClaimsPrincipal? User => _httpContextAccessor.HttpContext?.User;
 
-        public Guid? UserId =>
-            Guid.TryParse(User?.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+        public Guid? UserId => IsSystem
+            ? null
+            : (Guid.TryParse(User?.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null);
 
-        public string? Email => User?.FindFirstValue(ClaimTypes.Email);
+        public string? Email => IsSystem ? null : User?.FindFirstValue(ClaimTypes.Email);
 
-        public bool IsAuthenticated => User?.Identity?.IsAuthenticated ?? false;
+        public bool IsAuthenticated => IsSystem || (User?.Identity?.IsAuthenticated ?? false);
 
-        public List<UserPermission>? Permissions 
+        public bool IsSystem => _isSystem.Value;
+
+        public List<UserPermission>? Permissions
         {
             get
             {
-               return  User?.FindAll("permission").Select(p => p.Value.Split(':'))
-                        .Where(parts => parts.Length == 2)
-                        .Select(parts => new UserPermission(parts[0], parts[1]))
-                        .ToList();
+                if (IsSystem)
+                    return [];
+
+                return User?.FindAll("permission").Select(p => p.Value.Split(':'))
+                         .Where(parts => parts.Length == 2)
+                         .Select(parts => new UserPermission(parts[0], parts[1]))
+                         .ToList();
             }
         }
 
         public bool IsDepartmentManager(string? department)
         {
+            if (IsSystem)
+                return true;
+
             if (string.IsNullOrWhiteSpace(department) || Permissions is null)
                 return false;
 
@@ -50,6 +56,9 @@ namespace CRM.AlMohtaref.Infrastructure.ExternalServices
 
         public bool IsDepartmentMember(string departmentName)
         {
+            if (IsSystem)
+                return true;
+
             if (string.IsNullOrWhiteSpace(departmentName) || Permissions is null)
                 return false;
 
@@ -60,6 +69,9 @@ namespace CRM.AlMohtaref.Infrastructure.ExternalServices
 
         public bool IsManagerInAnyDepartment(IEnumerable<PermissionDto>? permissions)
         {
+            if (IsSystem)
+                return true;
+
             if (Permissions is null || permissions is null)
                 return false;
 
@@ -77,9 +89,11 @@ namespace CRM.AlMohtaref.Infrastructure.ExternalServices
                 p.Role == Role.Manager);
         }
 
-
         public bool IsAdministrationManager()
         {
+            if (IsSystem)
+                return true;
+
             if (Permissions is null)
                 return false;
 
@@ -88,6 +102,16 @@ namespace CRM.AlMohtaref.Infrastructure.ExternalServices
                 p.Role == Role.Manager);
         }
 
-       
+        public IDisposable BeginSystemScope()
+        {
+            var previousValue = _isSystem.Value;
+            _isSystem.Value = true;
+            return new SystemScope(() => _isSystem.Value = previousValue);
+        }
+
+        private sealed class SystemScope(Action onDispose) : IDisposable
+        {
+            public void Dispose() => onDispose();
+        }
     }
 }

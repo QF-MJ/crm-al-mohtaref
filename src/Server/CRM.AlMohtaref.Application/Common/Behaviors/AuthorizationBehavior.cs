@@ -22,6 +22,9 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
+        if (_currentUser.IsSystem)
+            return await next();
+
         var attributes = request.GetType()
             .GetCustomAttributes<AuthorizePermisionsAttribute>(inherit: true)
             .ToList();
@@ -34,7 +37,7 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
 
         var userPermissions = _currentUser.Permissions;
 
-        if(userPermissions == null)
+        if (userPermissions == null)
             throw new ForbiddenException("ليس لديك صلاحية لتنفيذ هذا الإجراء");
 
         bool allowed = attributes.Any(attribute =>
