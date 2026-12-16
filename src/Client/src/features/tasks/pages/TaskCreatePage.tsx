@@ -192,7 +192,7 @@ export function TaskCreatePage() {
   if (blockedReason) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={t('tasks.createBreadcrumb')} title={t('tasks.createTitle')} />
+        <PageHeader backTo={paths.tasks} breadcrumb={t('tasks.createBreadcrumb')} title={t('tasks.createTitle')} />
         <Notice>{blockedReason}</Notice>
         {withCustomers ? (
           <BackLink to={paths.clients} label={t('tasks.backToCustomers')} />
@@ -249,6 +249,7 @@ export function TaskCreatePage() {
   return (
     <section className="space-y-5">
       <PageHeader
+        backTo={paths.tasks}
         breadcrumb={t('tasks.createBreadcrumb')}
         title={t('tasks.createTitle')}
         description={withCustomers ? t('tasks.createFromCustomers') : t('tasks.createSubtitle')}

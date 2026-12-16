@@ -28,7 +28,8 @@ export function UserDetailPage() {
   if (userQuery.isLoading) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={t('users.breadcrumb')} title={t('users.detailTitle')} />
+        <PageHeader backTo={paths.users}
+        breadcrumb={t('users.breadcrumb')} title={t('users.detailTitle')} />
         <div
           className="space-y-3 rounded-lg border border-slate-200 bg-white p-6"
           aria-busy="true"
@@ -44,7 +45,8 @@ export function UserDetailPage() {
   if (userQuery.isError || !userQuery.data) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={t('users.breadcrumb')} title={t('users.detailTitle')} />
+        <PageHeader backTo={paths.users}
+        breadcrumb={t('users.breadcrumb')} title={t('users.detailTitle')} />
         <div className="rounded-lg border border-slate-200 bg-white">
           <ErrorState error={userQuery.error} onRetry={() => void userQuery.refetch()} />
         </div>
@@ -59,6 +61,7 @@ export function UserDetailPage() {
   return (
     <section className="space-y-5">
       <PageHeader
+        backTo={paths.users}
         breadcrumb={t('users.breadcrumb')}
         title={user.fullName?.trim() || user.accountName}
         description={isSelf ? t('users.selfNote') : t('users.detailSubtitle')}

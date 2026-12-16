@@ -37,15 +37,21 @@ void i18n.use(initReactI18next).init({
 })
 
 // الاتجاه والعنوان يتبعان اللغة تلقائياً
-function applyLanguage(lng: string) {
-  document.documentElement.lang = lng
-  document.documentElement.dir = lng === 'ar' ? 'rtl' : 'ltr'
+function applyLanguage(lng: string, animate = true) {
+  const root = document.documentElement
+  const shouldAnimate = animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (shouldAnimate) root.classList.add('ui-language-transition')
+  root.lang = lng
+  root.dir = lng === 'ar' ? 'rtl' : 'ltr'
+  if (shouldAnimate) {
+    window.setTimeout(() => root.classList.remove('ui-language-transition'), 160)
+  }
   persistLanguage(lng)
   const title = i18n.t('pageTitle', { ns: 'auth', lng })
   if (title && typeof title === 'string') document.title = title
 }
 
-applyLanguage(i18n.language)
+applyLanguage(i18n.language, false)
 i18n.on('languageChanged', applyLanguage)
 
 export default i18n

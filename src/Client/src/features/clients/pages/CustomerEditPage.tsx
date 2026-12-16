@@ -51,6 +51,7 @@ export function CustomerEditPage() {
 
   const header = (
     <PageHeader
+      backTo={studentId ? paths.studentProfile(studentId) : paths.clients}
       breadcrumb={
         <>
           <Link to={paths.clients} className="hover:text-primary hover:underline">

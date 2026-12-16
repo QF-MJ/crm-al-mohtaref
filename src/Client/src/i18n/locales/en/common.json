@@ -25,7 +25,8 @@
     "search": "Search",
     "view": "View",
     "edit": "Edit",
-    "retry": "Try again"
+    "retry": "Try again",
+    "back": "Back"
   },
   "navigation": {
     "workspace": "Workspace",
@@ -510,6 +511,7 @@
         "statusLabel": "Result status",
         "statusSuccess": "Completed with no issues",
         "statusProblems": "Needs review",
+        "successRate": "Import success rate",
         "distributionTitle": "Import result distribution",
         "distributionHint": "Imported rows compared with rows that were not imported.",
         "distributionAria": "Import distribution: {{imported}} imported, {{failed}} not imported",

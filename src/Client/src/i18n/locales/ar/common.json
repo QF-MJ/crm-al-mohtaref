@@ -25,7 +25,8 @@
     "search": "بحث",
     "view": "عرض",
     "edit": "تعديل",
-    "retry": "إعادة المحاولة"
+    "retry": "إعادة المحاولة",
+    "back": "رجوع"
   },
   "navigation": {
     "workspace": "مساحة العمل",
@@ -510,6 +511,7 @@
         "statusLabel": "حالة النتيجة",
         "statusSuccess": "مكتملة بدون مشاكل",
         "statusProblems": "تحتاج مراجعة",
+        "successRate": "نسبة نجاح الاستيراد",
         "distributionTitle": "توزيع نتيجة الاستيراد",
         "distributionHint": "نسبة الصفوف المستوردة مقابل الصفوف التي لم تُستورد.",
         "distributionAria": "توزيع الاستيراد: {{imported}} مستورد، {{failed}} لم يُستورد",

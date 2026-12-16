@@ -62,7 +62,7 @@ export function TaskEditPage() {
     return [...options.values()]
   }, [task, sessionUser, managedUsersQuery.data])
 
-  const header = <PageHeader breadcrumb={t('tasks.editBreadcrumb')} title={t('tasks.editTitle')} />
+  const header = <PageHeader backTo={taskId ? paths.task(taskId) : paths.tasks} breadcrumb={t('tasks.editBreadcrumb')} title={t('tasks.editTitle')} />
 
   if (taskQuery.isLoading || (access.isManager && managedUsersQuery.isLoading)) {
     return (
@@ -142,6 +142,7 @@ export function TaskEditPage() {
   return (
     <section className="space-y-5">
       <PageHeader
+        backTo={taskId ? paths.task(taskId) : paths.tasks}
         breadcrumb={t('tasks.editBreadcrumb')}
         title={t('tasks.editTitle')}
         description={task.title}

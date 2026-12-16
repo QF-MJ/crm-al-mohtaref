@@ -33,7 +33,8 @@ export function SheetDetailPage() {
   if (sheetQuery.isLoading) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={breadcrumb} title={t('sheets.title')} />
+        <PageHeader backTo={paths.campaign(campaignId)}
+        breadcrumb={breadcrumb} title={t('sheets.title')} />
         <div
           className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6"
           aria-busy="true"
@@ -49,7 +50,8 @@ export function SheetDetailPage() {
   if (sheetQuery.isError || !sheetQuery.data) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={breadcrumb} title={t('sheets.title')} />
+        <PageHeader backTo={paths.campaign(campaignId)}
+        breadcrumb={breadcrumb} title={t('sheets.title')} />
         <div className="rounded-2xl border border-slate-200 bg-white">
           <ErrorState
             error={sheetQuery.error ?? { status: 404, message: t('sheets.notFound') }}
@@ -67,6 +69,7 @@ export function SheetDetailPage() {
   return (
     <section className="space-y-5">
       <PageHeader
+        backTo={paths.campaign(campaignId)}
         breadcrumb={breadcrumb}
         title={sheet.name || t('sheets.title')}
         description={t('sheets.subtitle')}

@@ -40,7 +40,8 @@ export function TaskDetailPage() {
   if (taskQuery.isLoading) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={t('tasks.detailBreadcrumb')} title={t('tasks.detailTitle')} />
+        <PageHeader backTo={paths.tasks}
+        breadcrumb={t('tasks.detailBreadcrumb')} title={t('tasks.detailTitle')} />
         <div
           className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6"
           aria-busy="true"
@@ -61,7 +62,8 @@ export function TaskDetailPage() {
   if (!taskId || taskQuery.isError || !taskQuery.data) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={t('tasks.detailBreadcrumb')} title={t('tasks.detailTitle')} />
+        <PageHeader backTo={paths.tasks}
+        breadcrumb={t('tasks.detailBreadcrumb')} title={t('tasks.detailTitle')} />
         <div className="rounded-2xl border border-slate-200 bg-white">
           <ErrorState
             error={taskQuery.error ?? { status: 404, message: t('tasks.notFound') }}
@@ -91,6 +93,7 @@ export function TaskDetailPage() {
   return (
     <section className="space-y-5">
       <PageHeader
+        backTo={paths.tasks}
         breadcrumb={t('tasks.detailBreadcrumb')}
         title={task.title?.trim() || t('tasks.untitled')}
         description={t('tasks.detailSubtitle', {

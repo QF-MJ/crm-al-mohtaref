@@ -27,7 +27,8 @@ export function CampaignDetailPage() {
   if (campaignQuery.isLoading) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={t('campaigns.breadcrumb')} title={t('campaigns.detailsTitle')} />
+        <PageHeader backTo={paths.campaigns}
+        breadcrumb={t('campaigns.breadcrumb')} title={t('campaigns.detailsTitle')} />
         <div
           className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6"
           aria-busy="true"
@@ -43,7 +44,8 @@ export function CampaignDetailPage() {
   if (!campaignId || campaignQuery.isError || !campaignQuery.data) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={t('campaigns.breadcrumb')} title={t('campaigns.detailsTitle')} />
+        <PageHeader backTo={paths.campaigns}
+        breadcrumb={t('campaigns.breadcrumb')} title={t('campaigns.detailsTitle')} />
         <div className="rounded-2xl border border-slate-200 bg-white">
           <ErrorState
             error={campaignQuery.error ?? { status: 404, message: t('campaigns.notFound') }}
@@ -67,6 +69,7 @@ export function CampaignDetailPage() {
   return (
     <section className="space-y-5">
       <PageHeader
+        backTo={paths.campaigns}
         breadcrumb={t('campaigns.breadcrumb')}
         title={title}
         description={t('campaigns.detailsSubtitle')}

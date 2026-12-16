@@ -356,12 +356,12 @@ export function ContactsPage() {
                           key={tag.id}
                           type="button"
                           onClick={() => toggleTag(String(tag.id))}
-                          className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-teal-600 bg-teal-600 pe-2 ps-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                          className="group inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border border-teal-600 bg-teal-600 py-0.5 pe-1.5 ps-2.5 text-[11px] font-medium leading-4 text-white transition-colors duration-150 hover:bg-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
                           title={tag.name}
                         >
                           <span className="truncate">{tag.name}</span>
-                          <span className="grid size-5 place-items-center rounded-full bg-white/15 transition-colors group-hover:bg-white/25">
-                            <X aria-hidden="true" className="size-3.5" />
+                          <span className="grid size-3.5 shrink-0 place-items-center rounded-full bg-white/15 transition-colors group-hover:bg-white/25">
+                            <X aria-hidden="true" className="size-3" />
                           </span>
                         </button>
                       ))}
@@ -406,14 +406,14 @@ export function ContactsPage() {
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleTag(String(tag.id))}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-1 ${
+                          className={`inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium leading-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 ${
                             active
                               ? 'border-teal-600 bg-teal-50 text-teal-800 shadow-sm'
                               : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800'
                           }`}
                         >
-                          {active && <Check aria-hidden="true" className="size-3.5" />}
-                          <span>{tag.name}</span>
+                          {active && <Check aria-hidden="true" className="size-3" />}
+                          <span className="max-w-40 truncate">{tag.name}</span>
                         </button>
                       )
                     })
@@ -586,9 +586,7 @@ export function ContactsPage() {
                       selected={selected.has(contact.id)}
                       onToggle={() => toggleOne(contact)}
                       onOpenNote={
-                        contact.students[0]
-                          ? () => openNoteFor(contact.students[0].id)
-                          : undefined
+                        contact.students[0] ? () => openNoteFor(contact.students[0].id) : undefined
                       }
                     />
                   ))}
