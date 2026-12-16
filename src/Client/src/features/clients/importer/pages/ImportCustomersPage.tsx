@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -14,6 +14,13 @@ import type { ImportResult } from '../types'
 import { CampaignStep } from '../components/CampaignStep'
 import { ImportStepper, type ImportStep } from '../components/ImportStepper'
 import { ResultStep } from '../components/ResultStep'
+import {
+  RESULTS_VIEW_PARAM,
+  RESULTS_VIEW_VALUE,
+  clearImportResult,
+  loadImportResult,
+  saveImportResult,
+} from '../lib/resultStorage'
 
 export function ImportCustomersPage() {
   const { t } = useTranslation()
@@ -22,9 +29,14 @@ export function ImportCustomersPage() {
   const lookupsQuery = useImportLookups()
   const importMutation = useImportContacts()
 
-  const [step, setStep] = useState<ImportStep>(1)
-  const [campaignId, setCampaignId] = useState('')
-  const [result, setResult] = useState<ImportResult | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  // Restore the last result when coming back from a student profile.
+  const [restored] = useState(() =>
+    searchParams.get(RESULTS_VIEW_PARAM) === RESULTS_VIEW_VALUE ? loadImportResult() : null,
+  )
+  const [step, setStep] = useState<ImportStep>(restored ? 2 : 1)
+  const [campaignId, setCampaignId] = useState(restored?.campaignId ?? '')
+  const [result, setResult] = useState<ImportResult | null>(restored?.result ?? null)
   const [importError, setImportError] = useState('')
 
   const campaignQuery = useCampaign(campaignId || undefined)
@@ -54,6 +66,12 @@ export function ImportCustomersPage() {
       onSuccess: (data) => {
         setResult(data)
         setStep(2)
+        saveImportResult({
+          result: data,
+          campaignId,
+          campaignName: campaign?.title ?? t('contacts.import.campaign.allOption'),
+        })
+        setSearchParams({ [RESULTS_VIEW_PARAM]: RESULTS_VIEW_VALUE }, { replace: true })
         const needsReview =
           data.failedCount > 0 ||
           data.importedWithWarningsCount > 0 ||
@@ -86,6 +104,8 @@ export function ImportCustomersPage() {
     setStep(1)
     setResult(null)
     setImportError('')
+    clearImportResult()
+    setSearchParams({}, { replace: true })
   }
 
   return (
@@ -128,8 +148,10 @@ export function ImportCustomersPage() {
         {step === 2 && result && (
           <ResultStep
             result={result}
-            campaignId={campaign?.id}
-            campaignName={campaign?.title ?? t('contacts.import.campaign.allOption')}
+            campaignId={campaign?.id ?? (campaignId || undefined)}
+            campaignName={
+              campaign?.title ?? restored?.campaignName ?? t('contacts.import.campaign.allOption')
+            }
             onAnother={startAnotherImport}
           />
         )}
