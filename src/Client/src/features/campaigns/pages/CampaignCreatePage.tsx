@@ -28,6 +28,7 @@ export function CampaignCreatePage() {
 
   const header = (
     <PageHeader
+      backTo={paths.campaigns}
       breadcrumb={t('campaigns.breadcrumb')}
       title={t('campaigns.createTitle')}
       description={t('campaigns.createSubtitle')}

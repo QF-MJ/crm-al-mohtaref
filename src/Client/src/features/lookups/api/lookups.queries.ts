@@ -5,6 +5,7 @@ import { getLookups, getManagedUsers } from './lookups.api'
 
 // Campaigns
 const campaignLookupTypes: LookupType[] = ['Tracks', 'Platforms']
+const importLookupTypes: LookupType[] = ['Campaigns', 'Tags', 'Fields']
 
 // Departments
 const departmentLookupTypes: LookupType[] = ['Departments']
@@ -95,4 +96,22 @@ export function useManagedUsers(
         staleTime: 5 * 60_000,
         enabled: enabled && Boolean(managerId),
     })
+}
+
+// The whole request fails if the API does not know one type (older APIs have no Fields),
+// so retry without it to still list the campaigns.
+export function useImportLookups(enabled = true) {
+  return useQuery({
+    queryKey: ['lookups', 'import'],
+    queryFn: async ({ signal }) => {
+      try {
+        return await getLookups(importLookupTypes, signal)
+      } catch {
+        return getLookups(['Campaigns', 'Tags'], signal)
+      }
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+    enabled,
+  })
 }

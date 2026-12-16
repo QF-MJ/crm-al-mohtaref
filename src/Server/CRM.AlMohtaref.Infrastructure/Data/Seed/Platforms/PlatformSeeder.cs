@@ -1,4 +1,4 @@
-using CRM.AlMohtaref.Domain.Entities.Campaigns;
+﻿using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using Microsoft.EntityFrameworkCore;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
@@ -74,10 +74,10 @@ internal sealed class PlatformSeeder
 
             // 2) move the leads (CampaignLead.PlatformCampaignId is a required FK) to the replacement link
             var extraLinkIds = extraLinks.Select(x => x.Id).ToList();
-            var leads = await _db.Set<CampaignLead>().Where(l => extraLinkIds.Contains(l.PlatformCampaignId)).ToListAsync(_ct);
+            var leads = await _db.Set<CampaignLead>().Where(l => extraLinkIds.Contains(l.PlatformCampaignId!.Value)).ToListAsync(_ct);
             var campaignOf = extraLinks.ToDictionary(x => x.Id, x => x.CampaignId);
             foreach (var lead in leads)
-                _db.Entry(lead).Property("PlatformCampaignId").CurrentValue = target[campaignOf[lead.PlatformCampaignId]].Id;
+                _db.Entry(lead).Property("PlatformCampaignId").CurrentValue = target[campaignOf[lead.PlatformCampaignId!.Value]].Id;
 
             await _db.SaveChangesAsync(_ct);
 

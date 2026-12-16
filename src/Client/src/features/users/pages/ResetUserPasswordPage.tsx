@@ -157,7 +157,7 @@ export function ResetUserPasswordPage() {
   if (userQuery.isLoading) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={t('users.breadcrumb')} title={t('users.resetPassword.title')} />
+        <PageHeader backTo={userId ? paths.user(userId) : paths.users} breadcrumb={t('users.breadcrumb')} title={t('users.resetPassword.title')} />
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]" aria-busy="true">
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6">
             {Array.from({ length: 6 }, (_, index) => (
@@ -173,7 +173,7 @@ export function ResetUserPasswordPage() {
   if (userQuery.isError || !userQuery.data) {
     return (
       <section className="space-y-5">
-        <PageHeader breadcrumb={t('users.breadcrumb')} title={t('users.resetPassword.title')} />
+        <PageHeader backTo={userId ? paths.user(userId) : paths.users} breadcrumb={t('users.breadcrumb')} title={t('users.resetPassword.title')} />
         <div className="rounded-2xl border border-slate-200 bg-white">
           <ErrorState error={userQuery.error} onRetry={() => void userQuery.refetch()} />
         </div>
@@ -258,15 +258,8 @@ export function ResetUserPasswordPage() {
 
   return (
     <section className="space-y-5">
-      <Link
-        to={paths.user(user.id)}
-        className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-      >
-        <ArrowRight aria-hidden="true" className="size-4" />
-        {t('users.resetPassword.backToProfile')}
-      </Link>
-
       <PageHeader
+        backTo={userId ? paths.user(userId) : paths.users}
         breadcrumb={t('users.resetPassword.breadcrumb', { name })}
         title={t('users.resetPassword.title')}
         description={t('users.resetPassword.subtitle', { name })}

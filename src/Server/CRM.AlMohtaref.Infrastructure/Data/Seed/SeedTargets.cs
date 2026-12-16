@@ -1,4 +1,4 @@
-
+﻿
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
 // What DataSeeder should seed.

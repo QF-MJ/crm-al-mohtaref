@@ -7,8 +7,8 @@ using MediatR;
 namespace CRM.AlMohtaref.Application.Features.Questions;
 
 
-[AuthorizePermisions(Role = Role.Manager, Department = "التسويق")]
-[AuthorizePermisions(Role = Role.Manager, Department = "الإدارة")]
+[AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]
+[AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
 
 public record UpdateQuestionCommand(
     Guid SheetId,

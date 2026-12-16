@@ -133,6 +133,16 @@ function saveEdits(campaign: MockCampaign) {
 
 const trackName = (trackId: string) => TRACKS.find((track) => track.id === trackId)?.name ?? null
 
+export const findMockCampaign = (campaignId: unknown) =>
+  campaigns.find((item) => item.id === campaignId)
+
+export const getActiveImportCampaigns = () =>
+  campaigns.filter((campaign) => campaign.status === 'InProgress')
+
+// GET /lookups?include=Campaigns يعيد كل الحملات.
+export const campaignLookupItems = () =>
+  campaigns.map((campaign) => ({ id: campaign.id, name: campaign.title }))
+
 const toListItem = (campaign: MockCampaign): CampaignListItemDto => ({
   id: campaign.id,
   title: campaign.title,
@@ -181,7 +191,7 @@ function isManagerOf(request: Request, departments: readonly string[]) {
 }
 
 // الإنشاء والتعديل: مدير التسويق أو مدير الإدارة
-const canManage = (request: Request) => isManagerOf(request, ['التسويق', 'الإدارة'])
+export const canManage = (request: Request) => isManagerOf(request, ['التسويق', 'الإدارة'])
 // تغيير الحالة: مدير الإدارة فقط (UpdateCampaignStatusCommand)
 const canChangeStatus = (request: Request) => isManagerOf(request, ['الإدارة'])
 
@@ -292,7 +302,6 @@ export const campaignsHandlers = [
     saveEdits(campaign)
     return new HttpResponse(null, { status: 204 })
   }),
-
   http.patch(`${env.apiUrl}/campaigns/:campaignId/spreadsheet`, async ({ params, request }) => {
     await delay(400)
     if (!canManage(request)) return forbidden()

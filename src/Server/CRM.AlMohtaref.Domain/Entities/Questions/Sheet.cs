@@ -14,6 +14,14 @@ public class Sheet
 
     public ICollection<QuestionSheet> QuestionSheets { get; private set; }
 
+    public int LastImportedRow { get; private set; }
+
+    public void UpdateLastImportedRow(int rowCount)
+    {
+        LastImportedRow = rowCount;
+    }
+
+
     private Sheet()
     {
         Name = string.Empty;

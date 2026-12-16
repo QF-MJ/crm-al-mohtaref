@@ -1,5 +1,4 @@
 import { z } from 'zod'
-
 // نفس قواعد CreateCampaignCommandValidator و UpdateCampaignCommandValidator في الباك.
 // الرسائل مفاتيح ترجمة (campaigns.validation.* أو validation.*).
 

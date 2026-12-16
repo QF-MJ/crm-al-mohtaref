@@ -1,0 +1,68 @@
+﻿using CRM.AlMohtaref.Application.Common.Exceptions;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
+using CRM.AlMohtaref.Application.Interfaces;
+using MediatR;
+
+namespace CRM.AlMohtaref.Application.Features.Contacts;
+
+public sealed class GetContactQueryHandler(IContactRepository contactRepository, ICurrentUserService currentUser)
+    : IOwnershipChecker<List<UnifiedProfileSection>>, IRequestHandler<GetContactQuery, ContactDetailDto>
+{
+    public async Task<ContactDetailDto> Handle(GetContactQuery request, CancellationToken ct)
+    {
+        if (!await IsOwnerAsync(request.Sections, ct))
+        {
+            throw new ForbiddenException("لا تملك صلاحيات لعرض أحد الأقسام المطلوبة");
+        }
+
+        var contact = await contactRepository.GetDetailAsync(request, ct);
+
+        if (contact == null)
+        {
+            throw new NotFoundException($"الطالب أو جهة الاتصال بالمعرف {request.StudentId} غير موجودة");
+        }
+
+        return contact;
+    }
+
+    public Task<bool> IsOwnerAsync(List<UnifiedProfileSection> sections, CancellationToken ct)
+    {
+        if (currentUser.IsAdministrationManager())
+            return Task.FromResult(true);
+
+        foreach (var section in sections)
+        {
+            bool allowed = section switch
+            {
+                UnifiedProfileSection.ContactMainInfo or
+                UnifiedProfileSection.ContactStudents => true,
+
+                UnifiedProfileSection.ContactNotes =>
+                    currentUser.IsDepartmentMember("المبيعات") ||
+                    currentUser.IsDepartmentMember("خدمة العملاء") ||
+                    currentUser.IsDepartmentMember("التوجيه الأكاديمي"),
+
+                UnifiedProfileSection.ContactTags or
+                UnifiedProfileSection.StudentTags =>
+                    currentUser.IsDepartmentMember("المبيعات") ||
+                    currentUser.IsDepartmentMember("التوجيه الأكاديمي"),
+
+                UnifiedProfileSection.StudentCampaignLeads or
+                UnifiedProfileSection.StudentPayments =>
+                    currentUser.IsDepartmentMember("المبيعات"),
+
+                UnifiedProfileSection.StudentEnrollments =>
+                    currentUser.IsDepartmentMember("المبيعات") ||
+                    currentUser.IsDepartmentMember("خدمة العملاء") ||
+                    currentUser.IsDepartmentMember("التوجيه الأكاديمي"),
+
+                _ => false
+            };
+
+            if (!allowed)
+                return Task.FromResult(false);
+        }
+
+        return Task.FromResult(true);
+    }
+}

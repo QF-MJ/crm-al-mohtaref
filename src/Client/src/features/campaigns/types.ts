@@ -41,12 +41,16 @@ export interface CampaignPlatform {
  */
 export interface CampaignDetailsDto extends Omit<CampaignListItemDto, 'trackName'> {
   description: string | null
-  spreadsheetId: string | null
-  track: CampaignPlatform | null
+  track?: CampaignPlatform | null
+  /** Optional fields returned by older/current API variants. */
+  trackId?: string | null
+  status?: CampaignStatus | null
   createdByUserFullName: string | null
   /** يُحذف من الرد إذا كان null (JsonIgnore WhenWritingNull) */
   platforms?: CampaignPlatform[] | null
-  /** الشيتات المرتبطة بعد المزامنة (CampaignSheetDto)؛ تُحذف من الرد إذا كانت null */
+  /** معرّف ملف Google Sheets المربوط بالحملة (PATCH /campaigns/{id}/spreadsheet) */
+  spreadsheetId?: string | null
+  /** تبويبات الملف بعد المزامنة (POST /campaigns/{id}/sheets/sync)، null قبلها */
   sheets?: CampaignSheet[] | null
 }
 

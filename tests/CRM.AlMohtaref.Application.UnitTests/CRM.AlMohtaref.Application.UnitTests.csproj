@@ -33,9 +33,14 @@
 	  <Folder Include="Features\Tasks\DeleteTask\" />
 	  <Folder Include="Features\Campaigns\UpdateCampaignStatus\" />
 	  <Folder Include="Features\Campaigns\UpdateCampaign\" />
+	  <Folder Include="Features\Contacts\ImportContacts\" />
 	  <Folder Include="Features\Questions\UpdateQuestion\" />
 	  <Folder Include="Features\Sheets\GetSheet\" />
 	  <Folder Include="Features\Users\" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Folder Include="Features\GetContact\" />
 	</ItemGroup>
 
 </Project>

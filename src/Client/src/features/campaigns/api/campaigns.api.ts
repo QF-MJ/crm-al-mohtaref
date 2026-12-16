@@ -1,6 +1,7 @@
 import { api } from '@/api/client'
 import { statusFromArabicName } from '../lib/campaignStatus'
 import {
+  CAMPAIGN_STATUSES,
   type CampaignDetails,
   type CampaignDetailsDto,
   type CampaignFilters,
@@ -95,6 +96,9 @@ function toListItem(dto: CampaignListItemDto): CampaignListItem {
   }
 }
 
+const isStatus = (value: unknown): value is CampaignStatus =>
+  typeof value === 'string' && (CAMPAIGN_STATUSES as readonly string[]).includes(value)
+
 function toDetails(dto: CampaignDetailsDto): CampaignDetails {
   const platforms = Array.isArray(dto?.platforms)
     ? dto.platforms
@@ -103,7 +107,8 @@ function toDetails(dto: CampaignDetailsDto): CampaignDetails {
     : []
   return {
     ...toListItem({ ...dto, trackName: dto?.track?.name ?? null }),
-    trackId: dto?.track?.id ? String(dto.track.id) : '',
+    status: isStatus(dto?.status) ? dto.status : statusFromArabicName(dto?.campaignStatus),
+    trackId: dto?.track?.id ? String(dto.track.id) : dto?.trackId ? String(dto.trackId) : '',
     platforms,
     description: dto?.description?.trim() ?? '',
     createdByUserFullName: dto?.createdByUserFullName?.trim() ?? '',

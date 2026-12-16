@@ -6,7 +6,7 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Auth.ResetPassword
 {
-    [AuthorizePermisions(Role = Role.Manager , Department = "الإدارة")]
+    [AuthorizePermissions(Role = Role.Manager , Department = "الإدارة")]
     public sealed record ResetPasswordCommand(
         Guid userId , string newPassword , string confirmPassword) : IRequest<bool>;
 }

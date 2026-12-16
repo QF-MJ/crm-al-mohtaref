@@ -149,14 +149,16 @@ export function TagPicker({
                 aria-pressed={active}
                 onClick={() => toggle(String(tag.id))}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600',
+                  'inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium leading-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2',
                   active
                     ? 'border-teal-600 bg-teal-50 text-teal-800'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
                 )}
               >
                 {active && <Check aria-hidden="true" className="size-3" />}
-                <span dir="auto">{tag.name}</span>
+                <span dir="auto" className="max-w-40 truncate">
+                  {tag.name}
+                </span>
               </button>
             )
           })

@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Contacts;
+﻿using CRM.AlMohtaref.Domain.Entities.Academy;
 
 namespace CRM.AlMohtaref.Domain.Entities.Campaigns;
 
@@ -8,13 +8,13 @@ public class CampaignLead
 
     public Guid CampaignId { get; private set; }
 
-    public Guid PlatformCampaignId { get; private set; }
+    public Guid? PlatformCampaignId { get; private set; }
 
     public Guid StudentId { get; private set; }
 
     public Campaign Campaign { get; private set; }
 
-    public PlatformCampaign PlatformCampaign { get; private set; }
+    public PlatformCampaign? PlatformCampaign { get; private set; }
 
     public LeadStatus Status { get; private set; }
 
@@ -23,17 +23,25 @@ public class CampaignLead
     private CampaignLead()
     {
         Campaign = null!;
-        PlatformCampaign = null!;
         Status = LeadStatus.New;
         Student = null!;
     }
 
-    public CampaignLead(Guid campaignId, Guid platformCampaignId, LeadStatus status, Guid studentId) : this()
+    public CampaignLead(Guid campaignId, Guid? platformCampaignId, LeadStatus status, Guid studentId) : this()
     {
         CampaignId = campaignId;
         PlatformCampaignId = platformCampaignId;
         Status = status;
         StudentId = studentId;
+    }
+
+    // used when the student is new (its Id is generated on save)
+    public CampaignLead(Guid campaignId, Guid? platformCampaignId, LeadStatus status, Student student) : this()
+    {
+        CampaignId = campaignId;
+        PlatformCampaignId = platformCampaignId;
+        Status = status;
+        Student = student;
     }
 
     public void ChangeStatus(LeadStatus status)

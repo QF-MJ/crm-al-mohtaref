@@ -22,6 +22,21 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Campaigns.CampaginStatus", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CampaignStatuses", (string)null);
+                });
+
             modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Campaigns.Campaign", b =>
                 {
                     b.Property<Guid>("Id")
@@ -82,7 +97,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Property<Guid>("CampaignId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("PlatformCampaignId")
+                    b.Property<Guid?>("PlatformCampaignId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Status")
@@ -143,25 +158,6 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("PlatformCampaigns", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Campaigns.Track", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Tracks", (string)null);
-                });
-
             modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Contacts.Contact", b =>
                 {
                     b.Property<Guid>("Id")
@@ -213,7 +209,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("ContactTags", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Contacts.Student", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Contacts.Note", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -222,13 +218,13 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Property<Guid>("ContactId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("CreatedByUserId")
+                    b.Property<Guid>("CreatedByUserId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("FullName")
+                    b.Property<string>("Text")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.HasKey("Id");
 
@@ -236,7 +232,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
 
                     b.HasIndex("CreatedByUserId");
 
-                    b.ToTable("Students", (string)null);
+                    b.ToTable("Notes", (string)null);
                 });
 
             modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Contacts.StudentTag", b =>
@@ -520,6 +516,9 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Property<Guid>("CampaignId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("LastImportedRow")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("varchar(200)");
@@ -717,7 +716,82 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("UserPermissions", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Users.UserRefreshToken", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Academy.Course", b =>
+                {
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Academy.Track", "Track")
+                        .WithMany("Courses")
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Track");
+                });
+
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Academy.Enrollment", b =>
+                {
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Academy.Course", "Course")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Users.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Academy.Student", "Student")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Academy.Payment", b =>
+                {
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Users.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Academy.Enrollment", "Enrollment")
+                        .WithMany("Payments")
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Enrollment");
+                });
+
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Academy.Student", b =>
+                {
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Contacts.Contact", "Contact")
+                        .WithMany("Students")
+                        .HasForeignKey("ContactId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Users.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Contact");
+
+                    b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Campaigns.Campaign", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -780,10 +854,9 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.HasOne("CRM.AlMohtaref.Domain.Entities.Campaigns.PlatformCampaign", "PlatformCampaign")
                         .WithMany("Leads")
                         .HasForeignKey("PlatformCampaignId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Contacts.Student", "Student")
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Academy.Student", "Student")
                         .WithMany("CampaignLeads")
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -843,18 +916,19 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Navigation("Tag");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Contacts.Student", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Contacts.Note", b =>
                 {
                     b.HasOne("CRM.AlMohtaref.Domain.Entities.Contacts.Contact", "Contact")
-                        .WithMany("Students")
+                        .WithMany("Notes")
                         .HasForeignKey("ContactId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("CRM.AlMohtaref.Domain.Entities.Users.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Contact");
 
@@ -863,7 +937,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
 
             modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Contacts.StudentTag", b =>
                 {
-                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Contacts.Student", "Student")
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Academy.Student", "Student")
                         .WithMany("StudentTags")
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -1065,7 +1139,33 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Users.UserRefreshToken", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Academy.Course", b =>
+                {
+                    b.Navigation("Enrollments");
+                });
+
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Academy.Enrollment", b =>
+                {
+                    b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Academy.Student", b =>
+                {
+                    b.Navigation("CampaignLeads");
+
+                    b.Navigation("Enrollments");
+
+                    b.Navigation("StudentTags");
+                });
+
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Academy.Track", b =>
+                {
+                    b.Navigation("Campaigns");
+
+                    b.Navigation("Courses");
+                });
+
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Campaigns.CampaginStatus", b =>
                 {
                     b.HasOne("CRM.AlMohtaref.Domain.Entities.Users.User", "User")
                         .WithMany("userRefreshTokens")
@@ -1095,23 +1195,13 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Navigation("Leads");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Campaigns.Track", b =>
-                {
-                    b.Navigation("Campaigns");
-                });
-
             modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Contacts.Contact", b =>
                 {
                     b.Navigation("ContactTags");
 
+                    b.Navigation("Notes");
+
                     b.Navigation("Students");
-                });
-
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Contacts.Student", b =>
-                {
-                    b.Navigation("CampaignLeads");
-
-                    b.Navigation("StudentTags");
                 });
 
             modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Contacts.Tag", b =>

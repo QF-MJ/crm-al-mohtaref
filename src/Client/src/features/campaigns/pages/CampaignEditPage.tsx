@@ -51,6 +51,7 @@ export function CampaignEditPage() {
 
   const header = (
     <PageHeader
+      backTo={paths.campaign(campaignId)}
       breadcrumb={t('campaigns.breadcrumb')}
       title={t('campaigns.editTitle')}
       description={campaignQuery.data?.title || t('campaigns.editSubtitle')}

@@ -84,3 +84,160 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+/* حركة خفيفة لعناصر التنقل الجانبي عند hover — اتجاهها يتبع لغة الواجهة */
+.nav-shift {
+  transition:
+    translate 200ms ease-out,
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+[dir='rtl'] .nav-shift:hover {
+  translate: -0.25rem 0;
+}
+[dir='ltr'] .nav-shift:hover {
+  translate: 0.25rem 0;
+}
+
+/* حركات قصيرة ومحايدة تخدم التنقل والقوائم والنوافذ دون تغيير الهوية البصرية */
+@keyframes ui-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ui-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ui-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ui-popover-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ui-popover-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes ui-popover-in-above {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ui-page-enter {
+  animation: ui-page-in 180ms ease-out both;
+}
+
+.ui-overlay-enter {
+  animation: ui-overlay-in 150ms ease-out both;
+}
+
+.ui-panel-enter {
+  animation: ui-panel-in 180ms ease-out both;
+}
+
+.ui-popover[data-state='open'] {
+  animation: ui-popover-in 160ms ease-out both;
+}
+
+.ui-popover[data-state='closed'] {
+  animation: ui-popover-out 140ms ease-in both;
+}
+
+.ui-popover[data-placement='above'][data-state='open'] {
+  animation-name: ui-popover-in-above;
+}
+
+/* انتقال مريح لتبديل الثيم: نحرّك الألوان فقط ولا نؤخر التفاعلات أو الحركة. */
+.ui-theme-transitioning *,
+.ui-theme-transitioning *::before,
+.ui-theme-transitioning *::after {
+  transition:
+    color 220ms ease,
+    background-color 220ms ease,
+    border-color 220ms ease,
+    text-decoration-color 220ms ease,
+    fill 220ms ease,
+    stroke 220ms ease,
+    box-shadow 220ms ease !important;
+}
+
+/* تخفيف بصري قصير أثناء قلب اتجاه الواجهة بين العربية والإنجليزية. */
+.ui-language-transition #root {
+  animation: ui-language-change 150ms ease both;
+}
+
+@keyframes ui-language-change {
+  0% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-theme-transitioning *,
+  .ui-theme-transitioning *::before,
+  .ui-theme-transitioning *::after {
+    transition: none !important;
+  }
+
+  .ui-language-transition #root {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .nav-shift:hover {
+    translate: 0 0;
+  }
+}

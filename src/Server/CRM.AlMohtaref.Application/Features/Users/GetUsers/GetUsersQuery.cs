@@ -5,11 +5,11 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Users;
 
-[AuthorizePermisions(Role = Domain.Entities.Users.Role.Manager, Department = "الإدارة")]
-[AuthorizePermisions(Role = Domain.Entities.Users.Role.Manager, Department = "المبيعات")]
-[AuthorizePermisions(Role = Domain.Entities.Users.Role.Manager, Department = "التسويق")]
-[AuthorizePermisions(Role = Domain.Entities.Users.Role.Manager, Department = "التوجيه الأكاديمي")]
-[AuthorizePermisions(Role = Domain.Entities.Users.Role.Manager, Department = "خدمة العملاء")]
+[AuthorizePermissions(Role = Domain.Entities.Users.Role.Manager, Department = "الإدارة")]
+[AuthorizePermissions(Role = Domain.Entities.Users.Role.Manager, Department = "المبيعات")]
+[AuthorizePermissions(Role = Domain.Entities.Users.Role.Manager, Department = "التسويق")]
+[AuthorizePermissions(Role = Domain.Entities.Users.Role.Manager, Department = "التوجيه الأكاديمي")]
+[AuthorizePermissions(Role = Domain.Entities.Users.Role.Manager, Department = "خدمة العملاء")]
 
 public sealed record GetUsersQuery(
     int PageNumber = 1,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell, CheckCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { usePresence } from '@/hooks/usePresence'
 import { cn } from '@/lib/utils'
 import { useNotificationsStore } from '@/stores/notifications.store'
 
@@ -10,6 +11,7 @@ export function NotificationsMenu() {
   const items = useNotificationsStore((state) => state.items)
   const markAllRead = useNotificationsStore((state) => state.markAllRead)
   const [open, setOpen] = useState(false)
+  const { mounted, visible } = usePresence(open, 160)
   const rootRef = useRef<HTMLDivElement>(null)
 
   const unread = items.filter((item) => !item.read).length
@@ -65,11 +67,12 @@ export function NotificationsMenu() {
         )}
       </button>
 
-      {open && (
+      {mounted && (
         <div
           role="dialog"
           aria-label={t('notifications.title')}
-          className="absolute end-0 top-[calc(100%+1.25rem)] z-40 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg shadow-slate-900/5"
+          data-state={visible ? 'open' : 'closed'}
+          className="ui-popover absolute end-0 top-[calc(100%+1.25rem)] z-40 max-h-[calc(100vh-6rem)] w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg shadow-slate-900/5 data-[state=closed]:pointer-events-none"
         >
           <header className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
             <p className="text-sm font-semibold text-slate-900">{t('notifications.title')}</p>
@@ -96,7 +99,7 @@ export function NotificationsMenu() {
               </p>
             </div>
           ) : (
-            <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+            <ul className="max-h-[min(20rem,calc(100vh-10rem))] divide-y divide-slate-100 overflow-y-auto">
               {items.map((item) => (
                 <li key={item.id} className={cn('px-4 py-3', !item.read && 'bg-teal-50/40')}>
                   <p className="text-sm font-medium text-slate-800">{item.title}</p>

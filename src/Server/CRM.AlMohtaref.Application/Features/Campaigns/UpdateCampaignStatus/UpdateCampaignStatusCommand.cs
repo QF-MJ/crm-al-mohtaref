@@ -5,7 +5,7 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Campaigns;
 
-[AuthorizePermisions(Role = Role.Manager, Department = "الإدارة")]
+[AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
 public record UpdateCampaignStatusCommand(
     Guid Id,
     CampaignStatus Status

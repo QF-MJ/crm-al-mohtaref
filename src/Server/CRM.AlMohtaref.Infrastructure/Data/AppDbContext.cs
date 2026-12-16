@@ -1,6 +1,5 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Questions;
 using CRM.AlMohtaref.Application.Interfaces;
-using CRM.AlMohtaref.Domain.Entities;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Issues;
@@ -10,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using Task = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
 using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Domain.Entities.Academy;
 
 namespace CRM.AlMohtaref.Infrastructure.Data;
 
@@ -53,11 +53,21 @@ public class AppDbContext : DbContext, IUnitOfWork
 
     public DbSet<CampaignLead> CampaignLeads { get; set; }
 
+    public DbSet<Note> Notes { get; set; }
+
+
+    public DbSet<Course> Courses { get; set; }
+
+    public DbSet<Enrollment> Enrollments { get; set; }
+
+    public DbSet<Payment> Payments { get; set; }
+
+    public DbSet<Student> Students { get; set; }
+
     public DbSet<Task> Tasks { get; set; }
 
     public DbSet<Issue> Issues { get; set; }
 
-    public DbSet<Student> Students { get; set; }
 
     public DbSet<CampaignLead> campaignLeads { get; set; }
 

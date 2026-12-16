@@ -1,4 +1,5 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Contacts;
+﻿using CRM.AlMohtaref.Domain.Entities.Academy;
+using CRM.AlMohtaref.Domain.Entities.Contacts;
 using Xunit;
 
 namespace CRM.AlMohtaref.Domain.Tests.Entities.Contacts;

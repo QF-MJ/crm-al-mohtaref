@@ -6,8 +6,8 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
 
-[AuthorizePermisions(Role = Role.Manager, Department = "الإدارة")]
-[AuthorizePermisions(Role = Role.Manager, Department = "المبيعات")]
+[AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
+[AuthorizePermissions(Role = Role.Manager, Department = "المبيعات")]
 
 public record GetContactsQuery(
     int PageNumber = 1,

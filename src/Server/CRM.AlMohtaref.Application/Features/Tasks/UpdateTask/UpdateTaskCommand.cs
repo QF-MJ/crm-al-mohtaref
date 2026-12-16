@@ -6,11 +6,11 @@ using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
 namespace CRM.AlMohtaref.Application.Features.Tasks.UpdateTask;
 
 
-[AuthorizePermisions(Role = Role.Manager, Department = "الإدارة")]
-[AuthorizePermisions(Role = Role.Manager, Department = "المبيعات")]
-[AuthorizePermisions(Role = Role.Manager, Department = "التسويق")]
-[AuthorizePermisions(Role = Role.Manager, Department = "التوجيه الأكاديمي")]
-[AuthorizePermisions(Role = Role.Manager, Department = "خدمة العملاء")]
+[AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
+[AuthorizePermissions(Role = Role.Manager, Department = "المبيعات")]
+[AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]
+[AuthorizePermissions(Role = Role.Manager, Department = "التوجيه الأكاديمي")]
+[AuthorizePermissions(Role = Role.Manager, Department = "خدمة العملاء")]
 public record UpdateTaskCommand(
     Guid TaskId,
     string Title,

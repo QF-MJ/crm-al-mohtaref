@@ -36,7 +36,10 @@ export type Capability =
     | 'users.update'
     | 'users.resetPassword'
     | 'contacts.view'
+    | 'contacts.profile'
     | 'contacts.filter'
+    | 'contacts.edit'
+    | 'contacts.import'
     | 'tasks.view'
     | 'tasks.create'
     | 'tasks.update'
@@ -118,6 +121,25 @@ export function buildAccess(
 
             case 'contacts.view':
             case 'contacts.filter':
+                return isAdmin || isSalesManager
+
+            // Unified profile is opened from tasks/clients; allow any authenticated employee.
+            // Backend still enforces section/ownership rules and returns 403 when needed.
+            case 'contacts.profile':
+                return true
+
+            case 'contacts.edit':
+                // Matches backend UpdateContactCommand (sales/marketing/academic/customer-service, employee or manager; admin manager included).
+                return (
+                    isAdmin ||
+                    departments.includes(DEPARTMENT.sales) ||
+                    departments.includes(DEPARTMENT.marketing) ||
+                    departments.includes(DEPARTMENT.customerService) ||
+                    departments.includes(DEPARTMENT.academic)
+                )
+
+            case 'contacts.import':
+                // Keep existing import UI restriction unless backend contract is confirmed otherwise.
                 return isAdmin || isSalesManager
 
             case 'tasks.view':

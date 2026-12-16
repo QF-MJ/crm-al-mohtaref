@@ -200,7 +200,7 @@ export function CampaignsPage() {
           <>
             {/* التمرير الأفقي للشاشات الصغيرة فقط: على الشاشات الكبيرة نتركه visible
                 حتى لا تُقص قائمة الحالة المنسدلة في الصفوف الأخيرة */}
-            <div className="overflow-x-auto lg:overflow-visible">
+            <div className="relative overflow-x-auto lg:overflow-visible">
               <table className="w-full min-w-[760px] text-start text-sm">
                 <thead className="bg-slate-50 text-xs font-medium text-slate-500">
                   <tr>

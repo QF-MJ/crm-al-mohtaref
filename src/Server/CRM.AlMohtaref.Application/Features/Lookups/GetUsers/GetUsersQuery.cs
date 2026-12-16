@@ -6,9 +6,9 @@ using Role = CRM.AlMohtaref.Domain.Entities.Users.Role;
 
 namespace CRM.AlMohtaref.Application.Features.Lookups.GetUsers;
 
-[AuthorizePermisions(Role = Role.Manager, Department = "الإدارة")]
-[AuthorizePermisions(Role = Role.Manager, Department = "المبيعات")]
-[AuthorizePermisions(Role = Role.Manager, Department = "التسويق")]
-[AuthorizePermisions(Role = Role.Manager, Department = "التوجيه الأكاديمي")]
-[AuthorizePermisions(Role = Role.Manager, Department = "خدمة العملاء")]
+[AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
+[AuthorizePermissions(Role = Role.Manager, Department = "المبيعات")]
+[AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]
+[AuthorizePermissions(Role = Role.Manager, Department = "التوجيه الأكاديمي")]
+[AuthorizePermissions(Role = Role.Manager, Department = "خدمة العملاء")]
 public sealed record GetUsersQuery(Guid ManagerId) : IRequest<IEnumerable<LookupItemDto>>;

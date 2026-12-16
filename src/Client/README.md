@@ -9,10 +9,10 @@ npm install
 npm run dev
 ```
 
-شغّل الباك أولاً (بروفايل `https` على `https://localhost:7271`). يمرّر Vite كل طلب يبدأ بـ`/api` إلى الباك، فلا نحتاج CORS ولا نثق بشهادة HTTPS المحلية. بعد أي تغيير في `.env.local` أعد تشغيل Vite.
+شغّل الباك أولاً (بروفايل `https` على `https://localhost:7077`). يمرّر Vite كل طلب يبدأ بـ`/api` إلى الباك، فلا نحتاج CORS ولا نثق بشهادة HTTPS المحلية. بعد أي تغيير في `.env.local` أعد تشغيل Vite.
 
 - `VITE_API_URL=/api` (الافتراضي): المرور عبر proxy.
-- `VITE_API_URL=https://localhost:7271` أو `.../api`: اتصال مباشر (يتطلب شهادة موثوقة وسماح CORS).
+- `VITE_API_URL=https://localhost:7077` أو `.../api`: اتصال مباشر (يتطلب شهادة موثوقة وسماح CORS).
 - `VITE_USE_MOCKS=true`: تشغيل MSW للتطوير دون باك (الحسابات التجريبية أدناه).
 
 ## نموذج الصلاحيات

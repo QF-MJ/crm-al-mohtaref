@@ -20,6 +20,7 @@ public sealed class CampaignLeadConfiguration : IEntityTypeConfiguration<Campaig
         builder.HasOne(l => l.PlatformCampaign)
             .WithMany(p => p.Leads)
             .HasForeignKey(l => l.PlatformCampaignId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(l => l.Student)

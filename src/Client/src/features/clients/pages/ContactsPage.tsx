@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, Info, ListPlus, Search, UsersRound, X } from 'lucide-react'
+import { Check, Info, ListPlus, Search, StickyNote, Upload, UsersRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -11,12 +11,12 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
+import { paths } from '@/app/router/paths'
 import { usePersistedSearchParams, toSearchParams } from '@/hooks/usePersistedSearchParams'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useContactLookups } from '@/features/lookups'
 import type { TaskCreateState } from '@/features/tasks'
-import { paths } from '@/app/router/paths'
 import { useContacts } from '../api/contacts.queries'
 import { LEAD_STATUS_OPTIONS } from '../leadStatuses'
 import type { Contact, ContactFilters } from '../types'
@@ -85,6 +85,7 @@ function draftFromFilters(filters: ContactFilters): DraftFilters {
 
 export function ContactsPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const access = useAccess()
   const canFilter = access.can('contacts.filter')
 
@@ -105,7 +106,6 @@ export function ContactsPage() {
   }
   // نحفظ العميل كاملاً (مع طلابه) لأن إنشاء المهمة يحتاج معرّفات الطلاب، والتحديد يبقى عبر الصفحات
   const [selected, setSelected] = useState<Map<string, Contact>>(new Map())
-  const navigate = useNavigate()
   const [tagQuery, setTagQuery] = useState('')
 
   const lookupsQuery = useContactLookups()
@@ -177,6 +177,10 @@ export function ContactsPage() {
     navigate(paths.taskNew, { state })
   }
 
+  const openNoteFor = (studentId: string) => {
+    void navigate({ pathname: paths.studentProfile(studentId), search: '?note=1' })
+  }
+
   const trackOptions: SelectOption[] = [
     { value: '', label: t('contacts.allTracks') },
     ...(lookupsQuery.data?.tracks ?? []).map((track) => ({
@@ -239,9 +243,20 @@ export function ContactsPage() {
         breadcrumb={t('contacts.breadcrumb')}
         title={t('contacts.title')}
         description={t('contacts.subtitle')}
+        actions={
+          access.can('contacts.import') ? (
+            <Link
+              to={paths.clientsImport}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <Upload aria-hidden="true" className="size-4" />
+              {t('contacts.importAction')}
+            </Link>
+          ) : null
+        }
       />
 
-      <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+      <div className="flex items-start gap-3 rounded-lg border border-s-4 border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
         <Info aria-hidden="true" className="mt-0.5 size-[18px] shrink-0" />
         <p className="leading-6">{t('contacts.dataScopeNote')}</p>
       </div>
@@ -251,9 +266,22 @@ export function ContactsPage() {
           noValidate
           onSubmit={applyFilters}
           aria-label={t('contacts.filters')}
-          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+          className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
         >
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
+            <h2 className="text-sm font-semibold text-slate-800">{t('contacts.filters')}</h2>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="rounded-md text-xs font-medium text-teal-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30"
+              >
+                {t('contacts.clearFilters')}
+              </button>
+            )}
+          </div>
+
+          <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3 sm:p-5">
             <TextField
               label={t('contacts.contactName')}
               value={draft.contactName}
@@ -292,7 +320,7 @@ export function ContactsPage() {
             />
 
             {tags.length > 0 && (
-              <div className="sm:col-span-2 xl:col-span-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 sm:p-4">
+              <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 sm:col-span-2 sm:p-4 xl:col-span-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-slate-700">
@@ -328,12 +356,12 @@ export function ContactsPage() {
                           key={tag.id}
                           type="button"
                           onClick={() => toggleTag(String(tag.id))}
-                          className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-teal-600 bg-teal-600 pe-2 ps-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                          className="group inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border border-teal-600 bg-teal-600 py-0.5 pe-1.5 ps-2.5 text-[11px] font-medium leading-4 text-white transition-colors duration-150 hover:bg-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
                           title={tag.name}
                         >
                           <span className="truncate">{tag.name}</span>
-                          <span className="grid size-5 place-items-center rounded-full bg-white/15 transition-colors group-hover:bg-white/25">
-                            <X aria-hidden="true" className="size-3.5" />
+                          <span className="grid size-3.5 shrink-0 place-items-center rounded-full bg-white/15 transition-colors group-hover:bg-white/25">
+                            <X aria-hidden="true" className="size-3" />
                           </span>
                         </button>
                       ))}
@@ -378,14 +406,14 @@ export function ContactsPage() {
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleTag(String(tag.id))}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-1 ${
+                          className={`inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium leading-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 ${
                             active
                               ? 'border-teal-600 bg-teal-50 text-teal-800 shadow-sm'
                               : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800'
                           }`}
                         >
-                          {active && <Check aria-hidden="true" className="size-3.5" />}
-                          <span>{tag.name}</span>
+                          {active && <Check aria-hidden="true" className="size-3" />}
+                          <span className="max-w-40 truncate">{tag.name}</span>
                         </button>
                       )
                     })
@@ -396,12 +424,12 @@ export function ContactsPage() {
           </div>
 
           {lookupsQuery.isError && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
+            <p role="alert" className="px-4 pb-3 text-sm text-destructive sm:px-5">
               {t('contacts.lookupsError')}
             </p>
           )}
 
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
             <Button type="submit" size="sm">
               <Search aria-hidden="true" />
               {t('actions.search')}
@@ -413,10 +441,10 @@ export function ContactsPage() {
         </form>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
           <div>
-            <h2 className="font-semibold text-slate-900">{t('contacts.results')}</h2>
+            <h2 className="text-base font-semibold text-slate-900">{t('contacts.results')}</h2>
             <p className="mt-1 text-xs leading-6 text-slate-500">
               {t('contacts.resultsDescription')}
             </p>
@@ -480,7 +508,7 @@ export function ContactsPage() {
         )}
 
         {contactsQuery.isLoading ? (
-          <TableSkeleton rows={6} columns={4} />
+          <TableSkeleton rows={6} columns={5} />
         ) : contactsQuery.isError ? (
           <ErrorState
             error={contactsQuery.error}
@@ -521,10 +549,10 @@ export function ContactsPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-start text-sm">
+              <table className="w-full min-w-[760px] text-start text-sm">
                 <thead className="bg-slate-50 text-xs font-medium text-slate-500">
                   <tr>
-                    <th scope="col" className="w-12 px-4 py-3">
+                    <th scope="col" className="w-12 px-4 py-2.5">
                       <input
                         type="checkbox"
                         checked={allOnPageSelected}
@@ -536,14 +564,17 @@ export function ContactsPage() {
                         className="size-4 cursor-pointer rounded border-slate-300 accent-teal-700"
                       />
                     </th>
-                    <th scope="col" className="px-4 py-3 text-start">
+                    <th scope="col" className="px-4 py-2.5 text-start">
                       {t('contacts.contactName')}
                     </th>
-                    <th scope="col" className="px-4 py-3 text-start">
+                    <th scope="col" className="px-4 py-2.5 text-start">
                       {t('contacts.students')}
                     </th>
-                    <th scope="col" className="px-4 py-3 text-start">
+                    <th scope="col" className="px-4 py-2.5 text-start">
                       {t('contacts.studentsCountLabel')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-start">
+                      {t('contacts.actions')}
                     </th>
                   </tr>
                 </thead>
@@ -554,6 +585,9 @@ export function ContactsPage() {
                       contact={contact}
                       selected={selected.has(contact.id)}
                       onToggle={() => toggleOne(contact)}
+                      onOpenNote={
+                        contact.students[0] ? () => openNoteFor(contact.students[0].id) : undefined
+                      }
                     />
                   ))}
                 </tbody>
@@ -585,18 +619,22 @@ function ContactRow({
   contact,
   selected,
   onToggle,
+  onOpenNote,
 }: {
   contact: Contact
   selected: boolean
   onToggle: () => void
+  onOpenNote?: () => void
 }) {
   const { t } = useTranslation()
   const displayName = contact.name?.trim() || t('contacts.unnamedContact')
+  const firstStudent = contact.students[0]
+  const rowClassName = `align-top transition-colors ${
+    selected ? 'bg-teal-50/60' : 'hover:bg-teal-50/40'
+  }`
 
   return (
-    <tr
-      className={`align-top transition-colors ${selected ? 'bg-teal-50/60' : 'hover:bg-teal-50/40'}`}
-    >
+    <tr className={rowClassName}>
       <td className="px-4 py-3">
         <input
           type="checkbox"
@@ -607,32 +645,59 @@ function ContactRow({
         />
       </td>
       <td className="px-4 py-3">
-        <p className="font-medium text-slate-800" dir="auto">
-          {displayName}
-        </p>
+        {firstStudent ? (
+          <Link
+            to={paths.studentProfile(firstStudent.id)}
+            dir="auto"
+            className="font-medium text-slate-800 hover:text-primary hover:underline"
+          >
+            {displayName}
+          </Link>
+        ) : (
+          <span dir="auto" className="font-medium text-slate-800">
+            {displayName}
+          </span>
+        )}
         <p className="mt-1 text-xs text-slate-400">{t('contacts.parentAccount')}</p>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-2.5">
         {contact.students.length === 0 ? (
           <span className="text-xs text-slate-400">{t('contacts.noStudents')}</span>
         ) : (
           <ul className="flex flex-wrap gap-1.5">
             {contact.students.map((student) => (
-              <li
-                key={student.id}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700"
-                dir="auto"
-              >
-                {student.name?.trim() || '—'}
+              <li key={student.id}>
+                <Link
+                  to={paths.studentProfile(student.id)}
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 transition-colors hover:border-primary/40 hover:bg-teal-50/60 hover:text-teal-900"
+                  dir="auto"
+                  title={t('contacts.profile.openProfile')}
+                >
+                  {student.name?.trim() || '—'}
+                </Link>
               </li>
             ))}
           </ul>
         )}
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-2.5">
         <Badge variant={contact.students.length > 0 ? 'info' : 'neutral'}>
           {contact.students.length}
         </Badge>
+      </td>
+      <td className="px-4 py-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onOpenNote}
+          disabled={!onOpenNote}
+          title={onOpenNote ? undefined : t('contacts.profile.noteNeedsStudent')}
+          className="text-teal-800 hover:bg-teal-50"
+        >
+          <StickyNote aria-hidden="true" />
+          {t('contacts.addNote')}
+        </Button>
       </td>
     </tr>
   )
@@ -650,7 +715,7 @@ function TextField({
   dir?: 'ltr' | 'rtl'
 }) {
   return (
-    <label className="space-y-1.5 text-xs font-medium text-slate-500">
+    <label className="space-y-1.5 text-xs font-semibold text-slate-600">
       <span>{label}</span>
       <Input dir={dir} value={value} onChange={(event) => onChange(event.target.value)} />
     </label>
@@ -671,7 +736,7 @@ function SelectField({
   onChange: (value: string) => void
 }) {
   return (
-    <label className="space-y-1.5 text-xs font-medium text-slate-500">
+    <label className="space-y-1.5 text-xs font-semibold text-slate-600">
       <span>{label}</span>
       <Select value={value} onValueChange={onChange} options={options} disabled={disabled} />
     </label>

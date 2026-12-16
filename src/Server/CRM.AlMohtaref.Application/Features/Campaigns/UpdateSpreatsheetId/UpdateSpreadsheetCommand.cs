@@ -5,7 +5,7 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreatsheet;
 
-[AuthorizePermisions(Role = Role.Manager, Department = "التسويق")]
-[AuthorizePermisions(Role = Role.Manager, Department = "الإدارة")]
+[AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]
+[AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
 public sealed record UpdateSpreadsheetCommand(Guid CampaignId , string Url) : IRequest;
 

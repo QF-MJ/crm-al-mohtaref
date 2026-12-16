@@ -1,8 +1,11 @@
 ﻿using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Domain.Entities.Questions;
+using CRM.AlMohtaref.Infrastructure.BackgroundService;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
+using CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
+using CRM.AlMohtaref.Infrastructure.Import;
 using CRM.AlMohtaref.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -49,6 +52,8 @@ public static class DependencyInjection
         services.AddScoped<IQuestionConfigurationRepository, QuestionConfigurationRepository>();
         services.AddScoped<IOptionRepository, OptionRepository>();
         services.AddScoped<IOptionSetRepository, OptionSetRepository>();
+        services.AddScoped<INoteRepository, NoteRepository>();
+        services.AddScoped<ITagRepository, TagRepository>();
         services.AddScoped<IUserRefreshTokenRepository, UserRefreshTokenRepository>();
         services.AddScoped<ISheetRepository, SheetRepository>();
         services.AddScoped<IQuestionRepository, QuestionRepository>();
@@ -67,6 +72,14 @@ public static class DependencyInjection
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddSingleton<IOptionSetHashService, OptionSetHashService>();
+        services.AddScoped<ISheetMappingService, SheetMappingService>();
+        services.AddSingleton<IFieldBinder, FieldBinder>();
+        services.AddScoped<ISheetRowParser, SheetRowParser>();
+        services.AddScoped<IContactResolver, ContactResolver>();
+        // Disabled for now until the notification system is implemented.
+        // Once notifications are ready, this job will be enabled and linked to fetch data and notify the Sales Manager for lead distribution.
+        //services.AddHostedService<AutoImportContactsJob>();
+        services.AddScoped<IContactsImportService, ContactsImportService>();
         services.Configure<GoogleSheetsSettings>(
         configuration.GetSection(GoogleSheetsSettings.SectionName));
 

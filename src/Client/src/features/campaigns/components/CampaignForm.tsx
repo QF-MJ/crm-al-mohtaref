@@ -14,7 +14,6 @@ import {
   campaignFormSchema,
   type CampaignFormValues,
 } from '../schemas/campaign.schema'
-
 /**
  * فورم الحملة المشترك بين الإنشاء (POST) والتعديل (PUT).
  * لا يحتوي على الحالة: تغييرها يتم فقط عبر CampaignStatusSelect (PATCH .../status).

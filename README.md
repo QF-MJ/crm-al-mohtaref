@@ -1,235 +1,275 @@
-# Al-Muhtaref CRM — Customer Relationship Management System
+# CRM Al-Mohtaref
 
-> Semester project — Al-Sham Private University, Faculty of Informatics Engineering — Academic Year 2025–2026
-> And real project in the same time it's for Almohtaref startup 
-
-A web-based Customer Relationship Management (CRM) system built specifically for **"Al-Muhtaref"**, a startup in the digital education sector for children. The system provides a single, unified record for every customer (parent / student) and connects the Marketing, Sales, Customer Service, and Educational Guidance departments on one platform, replacing the scattered manual tools currently in use (Google Sheets, Excel, paper notebooks, and unstructured WhatsApp conversations).
+**CRM Al-Mohtaref** is a customer relationship management platform for an education-oriented organization. It covers the full path from lead capture to subscribed student: customer management, sales and subscription, academic follow-up, marketing campaigns, customer service ticketing, task management, and management reporting.
 
 ---
 
-## Table of Contents
+## Features
 
-- [Problem Statement](#problem-statement)
-- [Proposed Solution](#proposed-solution)
-- [Why a Custom Solution?](#why-a-custom-solution)
-- [Users and Stakeholders](#users-and-stakeholders)
-- [Features and Functional Requirements](#features-and-functional-requirements)
-- [Non-Functional Requirements](#non-functional-requirements)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Project Management](#project-management)
-- [Team](#team)
-- [References](#references)
+* **User Management**: Authentication, role-based access control, and account lifecycle. Accounts are frozen rather than deleted, so linked customer records stay intact.
+* **Customer Management**: Customer and student profiles, guardian linking, notes, contact logging, status tracking, and a unified customer file with a journey timeline.
+* **Sales Management**: Payment recording, course subscription, and enrollment editing. Subscribing a customer hands their data to the academic team without re-entry.
+* **Academic Follow-up**: Subscribed students list, placement into groups, and the student file.
+* **Campaign Management**: Registration and tracking of advertising campaigns, linked to Google Sheets lead sources.
+* **Customer Service**: Ticket creation, follow-up, action logging, status changes, and escalation handling.
+* **Task Management**: Task creation, assignment, subtasks, and status tracking per employee and department.
+* **Notifications**: In-app notifications for task events and import results.
+* **External Integration**: Customer import from Google Sheets, both on demand and on a schedule.
+* **Reporting**: Sales, marketing, and customer service indicators with a consolidated administrator dashboard.
+* **Course Management**: Maintenance of the courses offered by the organization.
 
 ---
 
-## Problem Statement
+## System Flow
 
-As the platform has grown and the number of parents using it has increased, managing customer data and coordinating between departments has become difficult. An internal survey and an interview with management revealed the following recurring problems:
+The diagram shows how the modules depend on one another. An arrow means the target module builds on the source module.
 
-| Problem | Impact |
+```mermaid
+flowchart LR
+    UM["User Management"]
+    CM["Customer Management"]
+    TM["Task Management"]
+    NT["Notification Management"]
+    IN["External Integration"]
+    SL["Sales Management"]
+    CP["Campaign Management"]
+    CS["Customer Service"]
+    AF["Academic Follow-up"]
+    RP["Reporting"]
+    CR["Course Management"]
+    style UM fill:#B3DAF2,stroke:#333,color:#000
+    style CM fill:#28A745,stroke:#333,color:#000
+    style TM fill:#C9B6F2,stroke:#333,color:#000
+    style NT fill:#9E9E9E,stroke:#333,color:#000
+    style IN fill:#0B3D91,stroke:#333,color:#fff
+    style SL fill:#FFC27A,stroke:#333,color:#000
+    style CP fill:#E8D8B9,stroke:#333,color:#000
+    style CS fill:#D73A49,stroke:#333,color:#fff
+    style AF fill:#800020,stroke:#333,color:#fff
+    style RP fill:#00BFFF,stroke:#333,color:#000
+    style CR fill:#008080,stroke:#333,color:#fff
+    UM --> CM
+    UM --> CR
+    CR --> SL
+    CM --> SL
+    SL --> AF
+    IN --> CM
+    CM --> CS
+    UM --> TM
+    NT --> TM
+    IN --> NT
+    UM --> CP
+    IN --> CP
+    CP --> RP
+    SL --> RP
+    CS --> RP
+```
+
+---
+
+## Screenshots
+
+### Access and Administration
+
+| Login | Employees and permissions |
 |---|---|
-| Customer data scattered across multiple sources | Hard to know the latest update or contact (100% of surveyed staff use Google Sheets) |
-| Multiple touchpoints between the customer and departments | Several employees contacting the same customer (66.7% of staff observed this) |
-| No unified customer status classification | Unclear which stage each customer is actually at |
-| No clear owner responsible for follow-up | Lost subscription opportunities and delayed replies |
-| Reliance on manual tools for reminders and follow-up | Forgotten follow-ups (83.4% of staff must manually contact other departments to check a customer's status) |
-| No objective performance metrics | Difficult to measure campaign effectiveness and sales team performance |
-| No clear access permissions | Risks to data integrity and conflicting edits between staff |
-| No unified interaction history | Hard to understand customer behavior; the same questions are asked repeatedly |
-| Missing essential data at first contact | Staff time wasted searching and verifying instead of following up |
-| No central system for complaints | Complaints scattered across departments and resolved late |
+| ![Login](docs/screenshots/1_login.png) | ![Employees and permissions](docs/screenshots/5_employees_permissions.png) |
 
----
+### Customers
 
-## Proposed Solution
-
-A unified CRM system that provides:
-
-- **Unified customer data:** a single trusted record (basic info, communication history, payments, enrolled courses).
-- **Faster response:** less time wasted searching for customer data and the last contact.
-- **No lost opportunities:** a clear owner for each customer and automatic follow-up reminders.
-- **Better customer service:** log issues (tickets) and track them through to resolution.
-- **Performance measurement:** customers per stage, conversion rate, and customer source.
-- **Data protection:** role-based permissions controlling what each user can view or edit.
-
----
-
-## Why a Custom Solution?
-
-Although ready-made systems exist (Salesforce, HubSpot, Zoho), management decided to build a custom solution because generic systems do not fit the company's specific workflow, are costly (priced in USD), and have complex interfaces for non-technical staff.
-
-| Feature | Al-Muhtaref CRM | Ready-made Cloud CRMs | Excel / Google Sheets |
-|---|:---:|:---:|:---:|
-| Unified 360° customer view | ✅ | ✅ | ❌ |
-| Automatic data transfer between departments | ✅ | ✅ | ❌ |
-| WhatsApp integration and conversation logging | ✅ | ❌ (extra subscription) | ❌ |
-| Automated reminders and follow-up scheduling | ✅ | ✅ | ❌ |
-| Assign a direct owner to each student | ✅ | ✅ | ❌ |
-| Interfaces tailored to non-technical staff | ✅ | ❌ (complex) | ✅ |
-| Roles and permissions system | ✅ | ✅ | ❌ |
-| Dedicated module for educational readiness and placement | ✅ | ❌ (requires custom development) | ❌ |
-| Affordable for a startup (no subscription) | ✅ | ❌ | ✅ |
-
----
-
-## Users and Stakeholders
-
-**Users**
-
-- **Customer Service staff:** need a unified view of student data and past communication.
-- **Sales / Lead follow-up staff:** need follow-up alerts and automatic lead distribution to avoid duplication.
-- **Marketing staff:** need reports on each customer's source and each campaign's effectiveness.
-- **Educational Guidance team:** need to see the courses a student is enrolled in and their learning history.
-- **Senior Management:** needs a comprehensive view of department performance and conversion indicators.
-
-**Stakeholders**
-
-- End users (staff of the four departments above)
-- Al-Muhtaref senior management
-- Parents (end customers, indirectly affected by system quality and response speed)
-- Project team / developers
-
----
-
-## Features and Functional Requirements
-
-### Customer and Data Management
-- Record basic customer data (name, phone number, subject/course of interest) at first contact.
-- Maintain one unified file per customer covering contact info, calls, messages, payments, and enrolled courses.
-- Warn when attempting to register a duplicate customer (same phone number or name).
-- Distinguish between a parent account and linked student(s) (one parent → multiple students).
-- Provide a free-text notes field for each customer.
-
-### Customer Status and Lifecycle
-- Unified statuses: `Interested` → `Contacted` → `Registered` → `Subscribed` → `Withdrawn`, with the same meaning across all departments.
-- Log the date of every status change and the user who made it.
-- Allow reactivating a customer from `Withdrawn` to `Interested` when contact is re-established.
-
-### Workflow and Lead Assignment
-- Transfer customer data between relevant departments without manual re-entry.
-- Assign each customer to a single responsible employee (automatically or manually), with the ability to reassign.
-- Show the responsible employee the customer's latest update and status before contact.
-
-### Follow-up and Reminders
-- Schedule a follow-up appointment for each customer.
-- Automatically notify the responsible employee before the follow-up date.
-- Alert employees when a customer has had no update or contact for a defined period.
-
-### Customer Service and Issue Management
-- Create a Ticket / Issue linked to the customer's file.
-- Set issue type, priority, status, and assigned employee.
-- Record issue details, actions taken, and the final resolution.
-- Escalate issues to the Technical Team or a Manager when needed.
-- Show previous issues within the customer's file.
-
-### Unified Customer Journey (Timeline)
-- Display the customer journey on a single screen in chronological order: source, first contact, calls, messages, status changes, payments, and enrolled courses.
-
-### Reports and Metrics
-- Number of customers in each lifecycle stage.
-- Conversion rate from lead to subscriber.
-- Link each customer to their source (campaign / ad) to measure campaign effectiveness.
-- Customer service metrics: open and closed issues, response and resolution time (when data is available).
-
-### Users and Permissions
-- Individual login for each employee, tied to their job role.
-- Fine-grained permissions per role (view / edit access).
-
-### External Integrations
-- **WhatsApp:** document and track customer conversations and link them to the customer record; log the delivery status of sent messages.
-- **Google Sheets:** import leads in an organized way, validating the data and checking for duplicates before adding it to the database.
-
-### Future Scope
-- A visual Kanban pipeline board showing customers by status.
-- Bulk messaging to a selected segment of customers.
-
----
-
-## Non-Functional Requirements
-
-| Requirement | Description |
+| Customers list | Unified customer profile |
 |---|---|
-| Usability | Simple, clear interface for non-technical staff |
-| Performance | Fast search and customer-file loading under normal use |
-| Security | Protect sensitive customer data and prevent unauthorized access through permissions and authentication |
-| Reliability | Stable operation during working hours without frequent interruptions |
-| Scalability | Support adding users, departments, or features without rebuilding the system |
-| Compatibility | Works on modern browsers; responsive across screen sizes |
-| Backup | Regular database backups to reduce the risk of data loss |
-| Maintainability | Organized structure that makes future changes and additions easy |
+| ![Customers list](docs/screenshots/6_clients_list.png) | ![Unified customer profile](docs/screenshots/7_client_unified_profile.png) |
+
+### Lead Import
+
+| Import results |
+|---|
+| ![Import results](docs/screenshots/3_import_results.png) |
+
+### Campaigns
+
+| Campaigns | Campaign questions setup |
+|---|---|
+| ![Campaigns](docs/screenshots/4_campaigns.png) | ![Campaign questions setup](docs/screenshots/8_campaign_questions_setup.png) |
+
+### Tasks
+
+| Subtasks board | Task details |
+|---|---|
+| ![Subtasks board](docs/screenshots/2_subtasks_kanban.png) | ![Task details](docs/screenshots/9_task_details.png) |
+
+---
+
+## Roles and Permissions
+
+Access to every feature is controlled by roles and fine-grained permissions assigned to each user by an administrator. The organization is divided into four departments: **Sales**, **Marketing**, **Customer Service**, and **Academic Advising**. Each department has an employee role and a manager role, and managers inherit the capabilities of their employees. The **Admin** role inherits from all managers and additionally administers users and permissions.
 
 ---
 
 ## Tech Stack
 
-| Category | Details |
-|---|---|
-| Platform | Web System / Web Application |
-| Backend | ASP.NET Core (C#) |
-| Frontend | React (TypeScript) |
-| Database | Microsoft SQL Server |
-| Tools | Visual Studio, VS Code, SQL Server Management Studio (SSMS), GitHub, Postman, Jira |
+* **Backend**: C#, .NET 8, ASP.NET Core REST API, MediatR, FluentValidation
+* **Data Access**: Entity Framework Core (code-first migrations)
+* **Database**: SQL Server
+* **Authentication**: JWT access tokens with refresh tokens
+* **External Services**: Google Sheets API
+* **Client (Web)**: React, TypeScript, Vite
+* **Testing**: xUnit, Moq
+
+---
+
+## Project Structure
+
+```
+crm-al-mohtaref/
+├── docs/
+│   └── screenshots/                      # Application screenshots
+├── src/
+│   ├── Client/                           # React web client
+│   │   ├── public/
+│   │   └── src/
+│   │       ├── api/                      # HTTP client and interceptors
+│   │       ├── app/                      # Providers, router, guards
+│   │       ├── components/               # Shared UI components
+│   │       ├── features/                 # Feature modules (auth, users, clients, campaigns, tasks, ...)
+│   │       ├── i18n/                     # Localization (Arabic, English)
+│   │       ├── layouts/
+│   │       ├── permissions/              # Permission checks
+│   │       └── stores/                   # Client state
+│   └── Server/
+│       ├── CRM.AlMohtaref.Api/           # ASP.NET Core API (startup project)
+│       │   ├── Contracts/
+│       │   ├── Controllers/
+│       │   ├── Middlewares/
+│       │   ├── secrets/                  # Google credentials (excluded from version control)
+│       │   ├── Program.cs
+│       │   ├── appsettings.json
+│       │   └── appsettings.Development.json
+│       ├── CRM.AlMohtaref.Application/   # Use cases (commands, queries, validators, interfaces)
+│       ├── CRM.AlMohtaref.Domain/        # Entities and domain rules
+│       └── CRM.AlMohtaref.Infrastructure/
+│           ├── Data/                     # DbContext, configurations, seeders
+│           ├── Migrations/
+│           ├── Repositories/
+│           ├── ExternalServices/         # Google Sheets and import services
+│           └── BackgroundService/        # Scheduled import job
+├── tests/
+│   ├── CRM.AlMohtaref.Application.UnitTests/
+│   └── CRM.AlMohtaref.Domain.Tests/
+└── CRM-Al-Mohtaref.sln
+```
+
+The server follows Clean Architecture: **Api → Application → Domain**, with **Infrastructure** implementing the interfaces defined in Application.
+
+---
+
+## Prerequisites
+
+* [.NET SDK 8.0](https://dotnet.microsoft.com/download)
+* [SQL Server](https://www.microsoft.com/sql-server) (Express, Developer, or any edition) and [SQL Server Management Studio (SSMS)](https://learn.microsoft.com/sql/ssms/download-sql-server-management-studio-ssms) or Azure Data Studio
+* [Node.js](https://nodejs.org/) (LTS) for the web client
+* [EF Core command-line tools](https://learn.microsoft.com/ef/core/cli/dotnet): `dotnet tool install --global dotnet-ef`
+* A Google Cloud service account with the Google Sheets API enabled (see [Configure Google Sheets credentials](#4-configure-google-sheets-credentials))
 
 ---
 
 ## Getting Started
 
-> ⚠️ The steps below are a generic template — adjust them to match the actual repository structure.
-
-### Prerequisites
-
-- [.NET SDK](https://dotnet.microsoft.com/download) (version used by the project)
-- [Node.js](https://nodejs.org/) and npm
-- Microsoft SQL Server (or SQL Server Express)
-
-### Setup
+### 1. Clone the repository
 
 ```bash
-# 1) Clone the repository
-git clone <repository-url>
-cd <repository-folder>
+git clone https://github.com/QF-MJ/crm-al-mohtaref.git
+cd crm-al-mohtaref
+```
 
-# 2) Run the backend
-cd backend
-dotnet restore
-# Update the connection string in appsettings.json
-dotnet ef database update
-dotnet run
+### 2. Configure the connection string
 
-# 3) Run the frontend (in a separate terminal)
-cd frontend
+Open `src/Server/CRM.AlMohtaref.Api/appsettings.json` (or `appsettings.Development.json` for local development) and update the database connection string so it points to your SQL Server instance.
+
+Example:
+
+```json
+"ConnectionStrings": {
+  "DefaultConnection": "Server=YOUR_SERVER_NAME;Database=YOUR_DATABASE_NAME;Trusted_Connection=True;TrustServerCertificate=True;"
+}
+```
+
+### 3. Create the database
+
+The database schema is managed through EF Core migrations. Run the following from the repository root; the database is created if it does not exist:
+
+```bash
+dotnet ef database update \
+  --project src/Server/CRM.AlMohtaref.Infrastructure \
+  --startup-project src/Server/CRM.AlMohtaref.Api
+```
+
+Reference data is seeded automatically when the server starts.
+
+### 4. Configure Google Sheets credentials
+
+Google Sheets integration (customer import and campaign linking) requires a service account key file.
+
+1. In Google Cloud Console, create a service account and enable the **Google Sheets API** for the project.
+2. Create a JSON key for the service account and download it.
+3. Save it as:
+   ```
+   src/Server/CRM.AlMohtaref.Api/secrets/google-credentials.json
+   ```
+4. Share every Google Sheet the system should read with the service account's email address. Viewer access is sufficient for import.
+
+The key file contains a private key and is excluded from version control. It must never be committed.
+
+### 5. Run the server
+
+**Using the command line:**
+
+```bash
+dotnet run --project src/Server/CRM.AlMohtaref.Api
+```
+
+**Using Visual Studio:**
+
+1. Open `CRM-Al-Mohtaref.sln`.
+2. Set **CRM.AlMohtaref.Api** as the startup project.
+3. Build and run (**F5**).
+
+In the Development environment, the API documentation is available through Swagger.
+
+### 6. Run the web client
+
+```bash
+cd src/Client
 npm install
 npm run dev
 ```
 
----
-
-## Project Management
-
-- **Methodology:** Agile (Scrum).
-- **Meetings:** Daily, one hour, via Google Meet or on-site with the client at the company's office.
-- **Communication:** WhatsApp for official day-to-day communication.
-- **Task tracking:** Jira.
-- **Source code and documentation:** GitHub.
-- **Project manager:** Mohammad Al-Sheikh.
-- **Supervisor:** Eng. Khaled Ismail.
+The API must be running, and the client's API base URL must point to it (see `src/Client/src/lib/env.ts`).
 
 ---
 
-## Team
+## Running Tests
 
-| # | Name | Role |
-|:---:|---|---|
-| 1 | Ahmad Fares Oyoun | Backend Developer |
-| 2 | Mohammad Al-Sheikh | Backend Developer (Project Manager) |
-| 3 | Qusai Al-Madi | Frontend Developer + Product Owner |
-| 4 | Mohammad Jawad Al-Sous | Frontend Developer |
+```bash
+dotnet test
+```
 
 ---
 
-## References
+## Contributing
 
-- Ronald S. Swift, *Accelerating Customer Relationships*.
-- Microsoft Dynamics 365 and Zoho reports on CRM systems.
-- Salesforce case studies via Cuspera and Ascendix.
+Contributions are welcome. To contribute:
+
+1. Fork the repository and create a feature branch.
+2. Follow the existing project structure and code style.
+3. Add or update unit tests for any changed behavior.
+4. Open a Pull Request describing the change.
+
+Use the **Issues** tab to report bugs or request features.
+
+---
+
+## License
+
+This project is licensed under the **MIT License**. See the [MIT License](https://choosealicense.com/licenses/mit/) for details.

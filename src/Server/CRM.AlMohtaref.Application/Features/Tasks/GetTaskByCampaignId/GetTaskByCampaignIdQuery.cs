@@ -5,7 +5,7 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Tasks.GetTaskByCampaignId;
 
-[AuthorizePermisions(Role = Role.Manager, Department = "الإدارة")]
-[AuthorizePermisions(Role = Role.Manager, Department = "المبيعات")]
+[AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
+[AuthorizePermissions(Role = Role.Manager, Department = "المبيعات")]
 
 public record GetTaskByCampaignIdQuery(Guid CampaignId) : IRequest<TaskSummaryDto?>;

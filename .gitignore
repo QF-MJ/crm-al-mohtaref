@@ -59,6 +59,17 @@ nunit-*.xml
 
 # Visual Studio cache/options directory
 **/node_modules/
+*/*secrets*
+src/Server/CRM.AlMohtaref.Api/secrets/
 secrets/
 *credentials*.json
 *credentials*
+
+# Playwright CLI artifacts
+.playwright-cli/
+
+# Backup and script files
+*.bkp
+*.ps1
+*.sh
+*.bat

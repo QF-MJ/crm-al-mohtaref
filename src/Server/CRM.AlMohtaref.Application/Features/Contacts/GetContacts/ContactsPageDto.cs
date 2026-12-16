@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Common.Dtos;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos;
 
 namespace CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
 

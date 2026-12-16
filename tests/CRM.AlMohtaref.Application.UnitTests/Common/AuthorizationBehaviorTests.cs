@@ -12,7 +12,7 @@ namespace CRM.AlMohtaref.Application.UnitTests.Common;
 
 public class AuthorizationBehaviorTests
 {
-    [AuthorizePermisions(Role = Role.Manager, Department = "Sales")]
+    [AuthorizePermissions(Role = Role.Manager, Department = "Sales")]
     public sealed record SecuredRequest() : IRequest<string>;
 
     public sealed record OpenRequest() : IRequest<string>;

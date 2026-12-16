@@ -1,4 +1,4 @@
-namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
+﻿namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
 // The ONLY file you edit by hand for fake data. Everything else is read from the EF model.
 // Keys are the entity CLR class names (Department, Role, Track, Tag ...).
@@ -27,15 +27,16 @@ internal static class SeedRules
     // Task / StudentTask / Issue are not listed: they have their own seeders (Tasks, StudentTasks, Issues folders).
     public static readonly Dictionary<string, int> RowCounts = new()
     {
-        ["User"] = 25,      // admin + 24 users
+        ["User"] = 25,
         ["Contact"] = 30,
         ["Student"] = 45,
-        ["Campaign"] = 10,  // each one gets its own Campaign task (Campaign.TaskId)
-        ["CampaignLead"] = 45, // every student is a lead; LeadStatus is spread so every campaign has a mix of statuses
-        // rows 0..24 = the first permission of every user (round-robin over the departments).
-        // rows 25..34 = a second permission (in the NEXT department, always Employee) for the first 10 users;
-        // a user who is a manager skips the second permission (see AutoSeeder, "UserPermission").
-        ["UserPermission"] = 35
+        ["Campaign"] = 10,
+        ["CampaignLead"] = 45,
+        ["UserPermission"] = 35,
+
+        ["Note"] = 0,
+        ["Enrollment"] = 0,
+        ["Payment"] = 0
     };
 
     // parent chosen by its Name for the FIRST row of an entity ("Entity.FkProperty" -> parent Name).

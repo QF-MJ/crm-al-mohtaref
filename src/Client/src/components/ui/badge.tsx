@@ -22,13 +22,16 @@ export function Badge({ variant = 'neutral', children, className, dot = false }:
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset',
+        'inline-flex min-h-6 max-w-full items-center gap-1.5 overflow-hidden rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-4 tracking-[0.01em] ring-1 ring-inset',
+        'whitespace-nowrap align-middle',
         VARIANTS[variant],
         className,
       )}
     >
-      {dot && <span aria-hidden="true" className="size-1.5 rounded-full bg-current opacity-70" />}
-      {children}
+      {dot && (
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current opacity-75" />
+      )}
+      <span className="min-w-0 truncate">{children}</span>
     </span>
   )
 }

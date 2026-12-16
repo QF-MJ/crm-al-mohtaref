@@ -97,22 +97,28 @@ export function LoginForm({ onSubmit, isPending, errorMessage }: LoginFormProps)
     <form
       onSubmit={submit}
       noValidate
-      className={`login-form${shake && errorMessage ? ' login-form--shake' : ''}`}
+      className={`w-full${shake ? ' login-form--shake' : ''}`}
       onAnimationEnd={() => setShake(false)}
     >
-      <header className="login-form__header login-reveal" style={{ '--reveal-i': 1 } as CSSProperties}>
-        <h1 id="login-title" className="login-form__title">
-          {t('title')}
-        </h1>
-        <p className="login-form__subtitle">{t('subtitle')}</p>
+      <header className="space-y-1.5">
+        <p className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+          {t('formEyebrow')}
+        </p>
+        <h1 className="text-[1.65rem] font-bold leading-tight text-foreground">{t('title')}</h1>
+        <p className="text-sm leading-6 text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      {errorMessage ? (
-        <div className="login-alert" role="alert">
-          <AlertCircle className="login-alert__icon" size={18} aria-hidden="true" />
-          <p className="login-alert__text">{errorMessage}</p>
+      {errorMessage && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="mt-5 flex items-start gap-2.5 rounded-lg border border-destructive/20 bg-destructive/5 px-3.5 py-3 text-sm text-destructive"
+        >
+          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <p className="leading-6">{errorMessage}</p>
         </div>
-      ) : null}
+      )}
 
       <div className="login-fields login-reveal" style={{ '--reveal-i': 2 } as CSSProperties}>
         <div className="login-field">
@@ -136,7 +142,7 @@ export function LoginForm({ onSubmit, isPending, errorMessage }: LoginFormProps)
             />
           </div>
           <p id="login-account-error" className="login-field__error" role="status" aria-live="polite">
-            {accountError ?? '�'}
+            {accountError ?? ''}
           </p>
         </div>
 
@@ -166,7 +172,6 @@ export function LoginForm({ onSubmit, isPending, errorMessage }: LoginFormProps)
               aria-label={showPassword ? t('hidePassword') : t('showPassword')}
               aria-pressed={showPassword}
               aria-controls="login-password"
-              title={showPassword ? t('hidePassword') : t('showPassword')}
             >
               {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
             </button>
@@ -177,7 +182,7 @@ export function LoginForm({ onSubmit, isPending, errorMessage }: LoginFormProps)
             role="status"
             aria-live="polite"
           >
-            {passwordError ?? (capsLockOn ? t('capsLockOn') : '�')}
+            {passwordError ?? (capsLockOn ? t('capsLockOn') : '')}
           </p>
         </div>
       </div>
@@ -230,8 +235,7 @@ export function LoginForm({ onSubmit, isPending, errorMessage }: LoginFormProps)
       <button
         type="submit"
         disabled={isPending}
-        className="login-submit login-reveal"
-        style={{ '--reveal-i': 4 } as CSSProperties}
+        className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isPending ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : null}
         <span>{isPending ? t('submitting') : t('submit')}</span>
