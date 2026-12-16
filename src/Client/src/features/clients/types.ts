@@ -65,15 +65,6 @@ export type UnifiedProfileSection =
   | 'StudentEnrollments'
   | 'StudentPayments'
 
-// لا نجلب المدفوعات ولا الاشتراكات (غير مطلوبة في الملف حالياً)
-export const PROFILE_SECTIONS: readonly UnifiedProfileSection[] = [
-  'ContactMainInfo',
-  'ContactNotes',
-  'ContactTags',
-  'ContactStudents',
-  'StudentTags',
-  'StudentCampaignLeads',
-] as const
 
 /** وسم عام (TagLookupDto) يُستخدم لجهة التواصل والطالب */
 export interface ProfileTag {
@@ -157,7 +148,7 @@ export interface UnifiedProfile {
 ------------------------------------------------------------------- */
 
 /** أقسام العرض المبنية من بيانات الباك الفعلية */
-export type ProfileSectionKey = 'campaigns' | 'notes' | 'tags'
+export type ProfileSectionKey = 'campaigns' | 'notes' | 'tags' | 'enrollments'
 
 /** محمّل = توجد بيانات، فارغ = قسم متاح بلا سجلات، غير متاح = تعذّر جلب القسم */
 export type ProfileSectionState = 'loaded' | 'empty' | 'unavailable'

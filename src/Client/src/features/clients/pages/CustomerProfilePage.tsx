@@ -29,12 +29,13 @@ import type {
 } from '../types'
 import { contactProfileKey, useContactProfile } from '../api/contacts.profile.queries'
 import { getContactProfile } from '../api/contacts.profile.api'
+import { profileSectionsFor } from '../lib/profileSections'
 import { useCreateNote } from '../api/contacts.queries'
 import { useAccess } from '@/permissions/useAccess'
 import { NoteForm } from '../components/NoteForm'
 import type { NoteFormValues } from '../schemas/note.schema'
 
-const SECTION_ORDER = ['campaigns', 'notes', 'tags'] as const
+const SECTION_ORDER = ['campaigns', 'notes', 'tags', 'enrollments'] as const
 const PROFILE_STALE_TIME = 5 * 60_000
 
 const STATE_VARIANT: Record<ProfileSectionState, BadgeVariant> = {
@@ -81,6 +82,7 @@ function buildSections(profile: UnifiedProfile, t: TFunction): ContactProfileSec
   const notes = contact?.notes
   const contactTags = contact?.tags
   const studentTags = student?.tags
+  const enrollments = student?.enrollments
 
   const leadRows = (leads ?? []).map((lead) => ({
     title: lead.campaignTitle,
@@ -104,6 +106,20 @@ function buildSections(profile: UnifiedProfile, t: TFunction): ContactProfileSec
       meta: t('contacts.profile.studentTag'),
     })),
   ]
+  const enrollmentRows = (enrollments ?? []).map((enrollment) => ({
+    title: enrollment.courseName || t('contacts.profile.unknownCourse'),
+    description: [
+      enrollment.totalPayment !== undefined
+        ? t('contacts.profile.totalPayment', { amount: enrollment.totalPayment })
+        : undefined,
+      enrollment.payments?.length
+        ? t('contacts.profile.paymentCount', { count: enrollment.payments.length })
+        : undefined,
+      enrollment.createdByUserName
+        ? t('contacts.profile.addedBy', { name: enrollment.createdByUserName })
+        : undefined,
+    ].filter(Boolean).join(' · '),
+  }))
 
   return [
     toSection('campaigns', leads, leadRows),
@@ -113,6 +129,7 @@ function buildSections(profile: UnifiedProfile, t: TFunction): ContactProfileSec
       contactTags === undefined && studentTags === undefined ? undefined : tagRows,
       tagRows,
     ),
+    toSection('enrollments', enrollments, enrollmentRows),
   ]
 }
 
@@ -140,9 +157,10 @@ export function CustomerProfilePage() {
   const { studentId } = useParams<{ studentId: string }>()
   const access = useAccess()
   const canEdit = access.can('contacts.edit')
+  const profileSections = useMemo(() => profileSectionsFor(access), [access])
   const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
-  const profileQuery = useContactProfile(studentId)
+  const profileQuery = useContactProfile(studentId, profileSections)
 
   // بعد أول فتح لملف ولي الأمر، نحمّل ملفات جميع أبنائه بالخلفية.
   // كل طالب له queryKey مستقل، لذلك يصبح التبديل بين الطلاب قراءة فورية من الكاش.
@@ -155,13 +173,13 @@ export function CustomerProfilePage() {
         .filter((id) => id && id !== studentId)
         .map((id) =>
           queryClient.prefetchQuery({
-            queryKey: contactProfileKey(id),
-            queryFn: ({ signal }) => getContactProfile(id, signal),
+            queryKey: contactProfileKey(id, profileSections),
+            queryFn: ({ signal }) => getContactProfile(id, profileSections, signal),
             staleTime: PROFILE_STALE_TIME,
           }),
         ),
     )
-  }, [profileQuery.data?.contact?.students, queryClient, studentId])
+  }, [profileQuery.data?.contact?.students, queryClient, studentId, profileSections])
   const profile = useMemo(
     () => (profileQuery.data ? buildProfileView(profileQuery.data, t) : undefined),
     [profileQuery.data, t],

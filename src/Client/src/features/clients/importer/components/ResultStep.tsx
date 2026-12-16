@@ -32,17 +32,28 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
 
   const hasRowErrors = result.sheets.some((sheet) => sheet.rowErrors.length > 0)
   const sheetIssues = result.sheets.filter(
-    (sheet) => !sheet.isSuccess || sheet.failedCount > 0,
+    (sheet) =>
+      !sheet.isSuccess ||
+      sheet.failedCount > 0 ||
+      sheet.importedWithWarningsCount > 0 ||
+      sheet.warnings.length > 0,
   ).length
   const hasProblems =
     result.failedCount > 0 ||
+    result.importedWithWarningsCount > 0 ||
     result.campaignErrors.length > 0 ||
-    result.sheets.some((sheet) => !sheet.isSuccess)
+    result.sheets.some(
+      (sheet) =>
+        !sheet.isSuccess ||
+        sheet.failedCount > 0 ||
+        sheet.importedWithWarningsCount > 0 ||
+        sheet.warnings.length > 0,
+    )
   const hasImports = result.importedCount > 0
 
-  const totalRows = result.importedCount + result.failedCount
-  const importedPct =
-    totalRows > 0 ? (result.importedCount / totalRows) * 100 : hasImports ? 100 : 0
+  const totalRows = result.totalRows
+  const importedPct = totalRows > 0 ? (result.importedCount / totalRows) * 100 : 0
+  const duplicatePct = totalRows > 0 ? (result.duplicateCount / totalRows) * 100 : 0
   const failedPct = totalRows > 0 ? (result.failedCount / totalRows) * 100 : 0
 
   const title = hasImports
@@ -52,7 +63,7 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
       : t('contacts.import.result.titleEmpty')
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6" aria-live="polite">
       {/* Executive overview */}
       <section className="ui-panel-enter overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-center lg:p-7">
@@ -143,12 +154,24 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
         </div>
 
         {/* Management KPIs */}
-        <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 xl:grid-cols-7">
           <StatCard
             label={t('contacts.import.result.importedLabel')}
             value={result.importedCount}
             note={t('contacts.import.result.importedNote')}
             tone="teal"
+          />
+          <StatCard
+            label={t('contacts.import.result.warningsLabel')}
+            value={result.importedWithWarningsCount}
+            note={t('contacts.import.result.warningsNote')}
+            tone={result.importedWithWarningsCount > 0 ? 'amber' : 'slate'}
+          />
+          <StatCard
+            label={t('contacts.import.result.duplicatesLabel')}
+            value={result.duplicateCount}
+            note={t('contacts.import.result.duplicatesNote')}
+            tone="slate"
           />
           <StatCard
             label={t('contacts.import.result.failedLabel')}
@@ -207,6 +230,10 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
                 style={{ width: `${importedPct}%` }}
               />
               <div
+                className="h-full bg-amber-400 transition-[width] duration-700 ease-out"
+                style={{ width: `${duplicatePct}%` }}
+              />
+              <div
                 className="h-full bg-rose-500 transition-[width] duration-700 ease-out"
                 style={{ width: `${failedPct}%` }}
               />
@@ -217,6 +244,12 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
                 label={t('contacts.import.result.importedLabel')}
                 value={result.importedCount}
                 percent={importedPct}
+              />
+              <DistributionRow
+                color="bg-amber-400"
+                label={t('contacts.import.result.duplicatesLabel')}
+                value={result.duplicateCount}
+                percent={duplicatePct}
               />
               <DistributionRow
                 color="bg-rose-500"
@@ -354,7 +387,7 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
 
           <ul className="grid gap-4 xl:grid-cols-2">
             {result.sheets.map((sheet) => (
-              <SheetResult key={sheet.sheetId} sheet={sheet} />
+              <SheetResult key={sheet.sheetId} sheet={sheet} campaignId={campaignId} campaignName={campaignName} />
             ))}
           </ul>
         </section>
@@ -365,13 +398,26 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
 
 const VISIBLE_ROW_ERRORS = 5
 
-function SheetResult({ sheet }: { sheet: SheetImportSummary }) {
+function SheetResult({
+  sheet,
+  campaignId,
+  campaignName,
+}: {
+  sheet: SheetImportSummary
+  campaignId?: string
+  campaignName: string
+}) {
   const { t } = useTranslation()
   const hidden = sheet.rowErrors.length - VISIBLE_ROW_ERRORS
-  const total = sheet.importedCount + sheet.failedCount
-  const importedPct = total > 0 ? (sheet.importedCount / total) * 100 : sheet.isSuccess ? 100 : 0
+  const total = sheet.totalRows
+  const importedPct = total > 0 ? (sheet.importedCount / total) * 100 : 0
+  const duplicatePct = total > 0 ? (sheet.duplicateCount / total) * 100 : 0
   const failedPct = total > 0 ? (sheet.failedCount / total) * 100 : 0
-  const hasIssues = !sheet.isSuccess || sheet.failedCount > 0
+  const hasIssues =
+    !sheet.isSuccess ||
+    sheet.failedCount > 0 ||
+    sheet.importedWithWarningsCount > 0 ||
+    sheet.warnings.length > 0
 
   return (
     <li className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -419,19 +465,14 @@ function SheetResult({ sheet }: { sheet: SheetImportSummary }) {
             })}
           >
             <div className="h-full bg-teal-500" style={{ width: `${importedPct}%` }} />
+            <div className="h-full bg-amber-400" style={{ width: `${duplicatePct}%` }} />
             <div className="h-full bg-rose-400" style={{ width: `${failedPct}%` }} />
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <SheetMetric
-              label={t('contacts.import.result.importedLabel')}
-              value={sheet.importedCount}
-              tone="teal"
-            />
-            <SheetMetric
-              label={t('contacts.import.result.failedLabel')}
-              value={sheet.failedCount}
-              tone={sheet.failedCount > 0 ? 'rose' : 'slate'}
-            />
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <SheetMetric label={t('contacts.import.result.importedLabel')} value={sheet.importedCount} tone="teal" />
+            <SheetMetric label={t('contacts.import.result.warningsLabel')} value={sheet.importedWithWarningsCount} tone="slate" />
+            <SheetMetric label={t('contacts.import.result.duplicatesLabel')} value={sheet.duplicateCount} tone="slate" />
+            <SheetMetric label={t('contacts.import.result.failedLabel')} value={sheet.failedCount} tone={sheet.failedCount > 0 ? 'rose' : 'slate'} />
           </div>
         </div>
       </div>
@@ -441,6 +482,36 @@ function SheetResult({ sheet }: { sheet: SheetImportSummary }) {
           <Notice tone="error">
             {sheet.errorMessage || t('contacts.import.result.sheetFailed')}
           </Notice>
+        )}
+
+        {sheet.warnings.length > 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900/60 dark:bg-amber-950/20">
+            <p className="mb-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
+              {t('contacts.import.result.warningsLabel')} ({sheet.warnings.length})
+            </p>
+            <ul className="max-h-64 space-y-1.5 overflow-y-auto text-xs leading-5 text-amber-900/80 dark:text-amber-200/80">
+              {sheet.warnings.map((warning, index) => (
+                <li key={`${warning.studentId}-${index}`} dir="auto">
+                  {warning.studentId ? (
+                    <Link
+                      to={paths.studentProfile(warning.studentId)}
+                      state={{
+                        from: campaignId ? paths.campaign(campaignId) : paths.clientsImport,
+                        fromLabel: campaignName,
+                      }}
+                      title={t('contacts.import.result.openStudentProfile')}
+                      className="inline-flex max-w-full items-start gap-1 rounded-sm underline-offset-4 transition-colors hover:text-amber-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/60 dark:hover:text-amber-100"
+                    >
+                      <span>{warning.message}</span>
+                      <span className="shrink-0 text-[10px] opacity-70" aria-hidden="true">↗</span>
+                    </Link>
+                  ) : (
+                    <span>{warning.message}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {sheet.rowErrors.length > 0 ? (

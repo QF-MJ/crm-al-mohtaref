@@ -54,7 +54,28 @@ export function ImportCustomersPage() {
       onSuccess: (data) => {
         setResult(data)
         setStep(2)
-        toast.success(t('contacts.import.result.successToast', { count: data.importedCount }))
+        const needsReview =
+          data.failedCount > 0 ||
+          data.importedWithWarningsCount > 0 ||
+          data.campaignErrors.length > 0 ||
+          data.sheets.some((sheet) => !sheet.isSuccess || sheet.warnings.length > 0)
+
+        if (needsReview) {
+          toast.warning(
+            t('contacts.import.result.reviewToast', {
+              imported: data.importedCount,
+              failed: data.failedCount,
+            }),
+          )
+        } else if (data.importedCount > 0) {
+          toast.success(t('contacts.import.result.successToast', { count: data.importedCount }))
+        } else {
+          toast.info(
+            t('contacts.import.result.noNewContactsToast', {
+              duplicates: data.duplicateCount,
+            }),
+          )
+        }
       },
       onError: (error) =>
         setImportError(describeApiError(error, t, 'contacts.import.errors.import')),
@@ -76,7 +97,7 @@ export function ImportCustomersPage() {
         description={t('contacts.import.subtitle')}
       />
 
-      <ImportStepper current={step} />
+      <ImportStepper current={step} completed={Boolean(result)} />
 
       <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
         <h2 className="mb-4 font-semibold text-card-foreground">

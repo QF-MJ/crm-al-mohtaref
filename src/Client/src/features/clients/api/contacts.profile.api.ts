@@ -12,14 +12,18 @@ import type {
   StudentSection,
   UnifiedProfile,
 } from '../types'
-import { PROFILE_SECTIONS } from '../types'
+import type { UnifiedProfileSection } from '../types'
 
 /** GET /api/contacts/by-student/{studentId} — الملف الموحد لجهة التواصل والطالب */
-export function getContactProfile(studentId: string, signal?: AbortSignal) {
+export function getContactProfile(
+  studentId: string,
+  sections: readonly UnifiedProfileSection[],
+  signal?: AbortSignal,
+) {
   return api
     .get<UnifiedProfile>(`/contacts/by-student/${encodeURIComponent(studentId)}`, {
       // مفاتيح متكررة: sections=ContactNotes&sections=StudentTags
-      params: { sections: PROFILE_SECTIONS },
+      params: { sections },
       paramsSerializer: { indexes: null },
       signal,
     })

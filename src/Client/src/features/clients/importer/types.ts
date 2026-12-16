@@ -105,23 +105,36 @@ export interface CampaignErrorDto {
 export interface ImportRowErrorDto {
   rowNumber: number
   identifier: string | null
-  errorMessage: string | null
+  errorMessage: string
 }
 
+export interface ImportWarningDto {
+  studentId: string
+  message: string
+}
+
+/** عقد POST /api/contacts/import كما يرجعه Backend حالياً. */
 export interface SheetImportSummaryDto {
   sheetId: string
   sheetName: string | null
   isSuccess: boolean
   sheetErrorMessage: string | null
+  totalRows: number
   importedCount: number
+  importedWithWarningsCount: number
+  duplicateCount: number
   failedCount: number
+  warnings: ImportWarningDto[] | null
   rowErrors: ImportRowErrorDto[] | null
 }
 
 export interface ImportContactsResultDto {
   totalSheetsProcessed: number
-  totalImportedContacts: number
-  totalFailedContacts: number
+  totalRows: number
+  importedCount: number
+  importedWithWarningsCount: number
+  duplicateCount: number
+  failedCount: number
   campaignErrors: CampaignErrorDto[] | null
   sheetResults: SheetImportSummaryDto[] | null
 }
@@ -132,19 +145,31 @@ export interface ImportRowError {
   message: string
 }
 
+export interface ImportRowWarning {
+  studentId: string
+  message: string
+}
+
 export interface SheetImportSummary {
   sheetId: string
   sheetName: string
   isSuccess: boolean
   errorMessage: string
+  totalRows: number
   importedCount: number
+  importedWithWarningsCount: number
+  duplicateCount: number
   failedCount: number
+  warnings: ImportRowWarning[]
   rowErrors: ImportRowError[]
 }
 
 export interface ImportResult {
   sheetsProcessed: number
+  totalRows: number
   importedCount: number
+  importedWithWarningsCount: number
+  duplicateCount: number
   failedCount: number
   campaignErrors: Array<{ campaignId: string; campaignTitle: string; message: string }>
   sheets: SheetImportSummary[]

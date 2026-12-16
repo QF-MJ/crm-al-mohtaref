@@ -296,7 +296,8 @@
       "sections": {
         "campaigns": "Campaigns",
         "notes": "Notes",
-        "tags": "Tags"
+        "tags": "Tags",
+        "enrollments": "Enrollments & subscriptions"
       },
       "states": {
         "loaded": "Available",
@@ -306,6 +307,9 @@
       "unavailableSection": "This section can't be shown — you may lack permission or its data failed to load.",
       "emptySection": "No records in this section yet.",
       "addedBy": "Added by {{name}}",
+      "unknownCourse": "Unknown course",
+      "totalPayment": "Total paid: {{amount}}",
+      "paymentCount": "Payments: {{count}}",
       "contactTag": "Contact tag",
       "studentTag": "Student tag",
       "backToList": "Back to clients"
@@ -344,6 +348,8 @@
       "notFoundHint": "The contact details couldn't be found. Go back to the unified profile and try again.",
       "accessDenied": "You can't edit this customer",
       "accessDeniedHint": "Your permissions don't cover editing this customer's details.",
+      "tagsPermissionRequired": "Customer details cannot be safely edited",
+      "tagsPermissionRequiredHint": "Updating a contact replaces its entire tag list. Your account cannot read the current tags, so editing is blocked to prevent existing tags from being removed accidentally.",
       "backToList": "Back to the client list",
       "phoneTaken": "This phone number is already used by another contact.",
       "tooManyTags": "You can select up to 50 tags."
@@ -502,7 +508,11 @@
         "sheetsDetailsHint": "Per-tab results, including rows that could not be imported.",
         "sheetsNote": "Tabs processed from the file",
         "importedLabel": "Clients imported",
-        "importedNote": "Records added or linked successfully",
+        "importedNote": "All successfully imported records, including those with warnings",
+        "warningsLabel": "Imported with warnings",
+        "warningsNote": "Records imported but some data needs review",
+        "duplicatesLabel": "Duplicate rows",
+        "duplicatesNote": "Already registered in this campaign and not added again",
         "failedLabel": "Rows not imported",
         "failedNote": "Rows that need fixing or review",
         "failed": "Rows not imported",
@@ -513,7 +523,7 @@
         "statusProblems": "Needs review",
         "successRate": "Import success rate",
         "distributionTitle": "Import result distribution",
-        "distributionHint": "Imported rows compared with rows that were not imported.",
+        "distributionHint": "Rows grouped into imported clients, duplicates, and rows that could not be imported.",
         "distributionAria": "Import distribution: {{imported}} imported, {{failed}} not imported",
         "sheetDistributionAria": "{{sheet}} distribution: {{imported}} imported, {{failed}} not imported",
         "totalRows": "Total rows: {{count}}",
@@ -542,7 +552,10 @@
         "sheetSuccess": "Tab processed successfully.",
         "sheetHasIssues": "Processed with issues.",
         "noRowErrors": "No row-level errors.",
-        "moreErrors": "And {{count}} more rows in the downloaded file."
+        "moreErrors": "And {{count}} more rows in the downloaded file.",
+        "reviewToast": "Import finished with items to review. {{imported}} clients imported; {{failed}} rows could not be imported.",
+        "noNewContactsToast": "No new clients were added. Duplicate rows: {{duplicates}}.",
+        "openStudentProfile": "Open student profile"
       },
       "errors": {
         "campaign": "Could not load the campaign.",

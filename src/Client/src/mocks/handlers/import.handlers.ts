@@ -139,8 +139,12 @@ export const importHandlers = [
             sheetName: sheet.name,
             isSuccess: false,
             sheetErrorMessage: 'لا يوجد عمود مربوط برقم الهاتف في هذا الشيت',
+            totalRows: 0,
             importedCount: 0,
+            importedWithWarningsCount: 0,
+            duplicateCount: 0,
             failedCount: 0,
+            warnings: [],
             rowErrors: [],
           })
           return
@@ -159,8 +163,15 @@ export const importHandlers = [
           sheetName: sheet.name,
           isSuccess: true,
           sheetErrorMessage: null,
-          importedCount: 18 + index * 7,
+          totalRows: 20 + index * 7,
+          importedCount: 16 + index * 7,
+          importedWithWarningsCount: 2,
+          duplicateCount: 0,
           failedCount: rowErrors.length,
+          warnings: [
+            { studentId: `mock-student-${index}-1`, message: 'تعذر ربط المنصة المكتوبة في الصف.' },
+            { studentId: `mock-student-${index}-2`, message: 'بعض الإجابات الاختيارية غير مكتملة.' },
+          ],
           rowErrors,
         })
       })
@@ -168,8 +179,11 @@ export const importHandlers = [
 
     const body: ImportContactsResultDto = {
       totalSheetsProcessed: sheetResults.length,
-      totalImportedContacts: sheetResults.reduce((sum, sheet) => sum + sheet.importedCount, 0),
-      totalFailedContacts: sheetResults.reduce((sum, sheet) => sum + sheet.failedCount, 0),
+      totalRows: sheetResults.reduce((sum, sheet) => sum + sheet.totalRows, 0),
+      importedCount: sheetResults.reduce((sum, sheet) => sum + sheet.importedCount, 0),
+      importedWithWarningsCount: sheetResults.reduce((sum, sheet) => sum + sheet.importedWithWarningsCount, 0),
+      duplicateCount: sheetResults.reduce((sum, sheet) => sum + sheet.duplicateCount, 0),
+      failedCount: sheetResults.reduce((sum, sheet) => sum + sheet.failedCount, 0),
       campaignErrors,
       sheetResults,
     }

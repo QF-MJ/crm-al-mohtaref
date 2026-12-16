@@ -9,7 +9,13 @@ const STEPS: Array<{ step: ImportStep; labelKey: string }> = [
   { step: 2, labelKey: 'contacts.import.steps.done' },
 ]
 
-export function ImportStepper({ current }: { current: ImportStep }) {
+export function ImportStepper({
+  current,
+  completed = false,
+}: {
+  current: ImportStep
+  completed?: boolean
+}) {
   const { t } = useTranslation()
 
   return (
@@ -20,8 +26,8 @@ export function ImportStepper({ current }: { current: ImportStep }) {
           className="absolute inset-x-10 top-8 h-px bg-slate-200 sm:inset-x-16"
         />
         {STEPS.map((item) => {
-          const active = item.step === current
-          const done = item.step < current
+          const done = item.step < current || (item.step === 2 && completed)
+          const active = item.step === current && !done
           return (
             <li
               key={item.step}

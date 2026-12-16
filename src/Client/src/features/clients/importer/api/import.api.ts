@@ -97,9 +97,12 @@ function toSheetDetails(dto: SheetDetailsDto): SheetDetails {
 function toImportResult(dto: ImportContactsResultDto): ImportResult {
   const sheets = Array.isArray(dto?.sheetResults) ? dto.sheetResults : []
   return {
-    sheetsProcessed: dto?.totalSheetsProcessed ?? sheets.length,
-    importedCount: dto?.totalImportedContacts ?? 0,
-    failedCount: dto?.totalFailedContacts ?? 0,
+    sheetsProcessed: Number(dto?.totalSheetsProcessed) || sheets.length,
+    totalRows: Number(dto?.totalRows) || 0,
+    importedCount: (Number(dto?.importedCount) || 0) + (Number(dto?.importedWithWarningsCount) || 0),
+    importedWithWarningsCount: Number(dto?.importedWithWarningsCount) || 0,
+    duplicateCount: Number(dto?.duplicateCount) || 0,
+    failedCount: Number(dto?.failedCount) || 0,
     campaignErrors: Array.isArray(dto?.campaignErrors)
       ? dto.campaignErrors.map((error) => ({
           campaignId: String(error?.campaignId ?? ''),
@@ -112,11 +115,20 @@ function toImportResult(dto: ImportContactsResultDto): ImportResult {
       sheetName: sheet?.sheetName?.trim() ?? '',
       isSuccess: Boolean(sheet?.isSuccess),
       errorMessage: sheet?.sheetErrorMessage?.trim() ?? '',
-      importedCount: sheet?.importedCount ?? 0,
-      failedCount: sheet?.failedCount ?? 0,
+      totalRows: Number(sheet?.totalRows) || 0,
+      importedCount: (Number(sheet?.importedCount) || 0) + (Number(sheet?.importedWithWarningsCount) || 0),
+      importedWithWarningsCount: Number(sheet?.importedWithWarningsCount) || 0,
+      duplicateCount: Number(sheet?.duplicateCount) || 0,
+      failedCount: Number(sheet?.failedCount) || 0,
+      warnings: Array.isArray(sheet?.warnings)
+        ? sheet.warnings.map((warning) => ({
+            studentId: String(warning?.studentId ?? ''),
+            message: warning?.message?.trim() ?? '',
+          }))
+        : [],
       rowErrors: Array.isArray(sheet?.rowErrors)
         ? sheet.rowErrors.map((error) => ({
-            rowNumber: error?.rowNumber ?? 0,
+            rowNumber: Number(error?.rowNumber) || 0,
             identifier: error?.identifier?.trim() ?? '',
             message: error?.errorMessage?.trim() ?? '',
           }))

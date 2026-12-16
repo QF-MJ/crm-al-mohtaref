@@ -11,6 +11,7 @@ import { useAccess } from '@/permissions/useAccess'
 import { useContactLookups } from '@/features/lookups'
 import { toUpdateContactInput, type ContactEditFormValues } from '../schemas/contact.schema'
 import { useContactProfile } from '../api/contacts.profile.queries'
+import { canSafelyEditContactTags, profileSectionsFor } from '../lib/profileSections'
 import { useUpdateContact } from '../api/contacts.queries'
 import { ContactEditForm } from '../components/ContactEditForm'
 
@@ -26,12 +27,14 @@ export function CustomerEditPage() {
   const { studentId } = useParams<{ studentId: string }>()
   const access = useAccess()
   const canEdit = access.can('contacts.edit')
+  const canReadTags = canSafelyEditContactTags(access)
+  const profileSections = useMemo(() => profileSectionsFor(access), [access])
   const backTarget = (location.state as EditLocationState | null)?.from
   const backLabel =
     (location.state as EditLocationState | null)?.fromLabel ?? t('contacts.edit.backToList')
   const profileNavState = backTarget ? { from: backTarget, fromLabel: backLabel } : undefined
 
-  const profileQuery = useContactProfile(studentId)
+  const profileQuery = useContactProfile(studentId, profileSections)
   const lookupsQuery = useContactLookups()
   const updateMutation = useUpdateContact()
   const [errorMessage, setErrorMessage] = useState('')
@@ -142,7 +145,7 @@ export function CustomerEditPage() {
     )
   }
 
-  if (!canEdit || !contactId || !defaultValues) {
+  if (!canEdit || !contactId || !defaultValues || !canReadTags || !contact?.tags) {
     return (
       <section className="space-y-5">
         {header}
@@ -152,10 +155,18 @@ export function CustomerEditPage() {
               <AlertTriangle aria-hidden="true" className="size-6" />
             </span>
             <p className="text-sm font-semibold text-slate-800">
-              {canEdit ? t('contacts.edit.notFound') : t('contacts.edit.accessDenied')}
+              {canEdit
+                ? !canReadTags || !contact?.tags
+                  ? t('contacts.edit.tagsPermissionRequired')
+                  : t('contacts.edit.notFound')
+                : t('contacts.edit.accessDenied')}
             </p>
             <p className="max-w-md text-sm leading-6 text-slate-500">
-              {canEdit ? t('contacts.edit.notFoundHint') : t('contacts.edit.accessDeniedHint')}
+              {canEdit
+                ? !canReadTags || !contact?.tags
+                  ? t('contacts.edit.tagsPermissionRequiredHint')
+                  : t('contacts.edit.notFoundHint')
+                : t('contacts.edit.accessDeniedHint')}
             </p>
           </div>
         </div>
