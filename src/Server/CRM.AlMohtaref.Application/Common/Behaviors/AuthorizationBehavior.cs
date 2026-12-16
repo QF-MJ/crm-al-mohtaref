@@ -22,14 +22,14 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
-        if (_currentUser.IsSystem)
-            return await next();
-
         var attributes = request.GetType()
             .GetCustomAttributes<AuthorizePermisionsAttribute>(inherit: true)
             .ToList();
 
         if (attributes.Count == 0)
+            return await next();
+        
+        if (_currentUser.IsSystem)
             return await next();
 
         if (!_currentUser.IsAuthenticated)
