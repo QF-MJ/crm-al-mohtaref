@@ -41,7 +41,6 @@ export interface CampaignPlatform {
  */
 export interface CampaignDetailsDto extends Omit<CampaignListItemDto, 'trackName'> {
   description: string | null
-  spreadsheetId: string | null
   track?: CampaignPlatform | null
   /** Optional fields returned by older/current API variants. */
   trackId?: string | null

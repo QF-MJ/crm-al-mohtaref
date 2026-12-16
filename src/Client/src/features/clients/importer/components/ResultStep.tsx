@@ -835,7 +835,7 @@ function KpiCard({
         <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg', color.soft, color.text)}>
           {icon}
         </span>
-        <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="min-w-0 text-xs font-medium leading-4 text-muted-foreground">{label}</p>
       </div>
       <div className="mt-3 flex items-baseline gap-2">
         <p
