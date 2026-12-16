@@ -34,7 +34,9 @@ internal static class SeedRules
         ["CampaignLead"] = 45,
         ["UserPermission"] = 35,
 
-        ["Note"] = 0
+        ["Note"] = 0,
+        ["Enrollment"] = 0,
+        ["Payment"] = 0
     };
 
     // parent chosen by its Name for the FIRST row of an entity ("Entity.FkProperty" -> parent Name).
