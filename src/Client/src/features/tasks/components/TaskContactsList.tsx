@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { GraduationCap, Phone, UserRound } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -23,6 +23,8 @@ export function TaskContactsList({
   canChangeLeadStatus = false,
 }: TaskContactsListProps) {
   const { t } = useTranslation()
+  const location = useLocation()
+  const backTo = `${location.pathname}${location.search}`
 
   if (contacts.length === 0) {
     return <p className="text-sm text-slate-500">{t('tasks.noContacts')}</p>
@@ -36,6 +38,7 @@ export function TaskContactsList({
             {contact.students?.[0]?.studentId ? (
               <Link
                 to={paths.studentProfile(contact.students[0].studentId)}
+                state={{ from: backTo, fromLabel: t('tasks.backToTask') }}
                 className="flex items-center gap-2 text-sm font-medium text-slate-800 underline-offset-2 hover:text-teal-700 hover:underline"
               >
                 <UserRound aria-hidden="true" className="size-4 text-slate-400" />
@@ -71,6 +74,7 @@ export function TaskContactsList({
                     {student.studentId ? (
                       <Link
                         to={paths.studentProfile(student.studentId)}
+                        state={{ from: backTo, fromLabel: t('tasks.backToTask') }}
                         className="flex items-center gap-1.5 text-slate-600 underline-offset-2 hover:text-teal-700 hover:underline"
                       >
                         <GraduationCap aria-hidden="true" className="size-3.5 text-slate-400" />

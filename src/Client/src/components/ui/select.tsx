@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useId, useRef, useState, type ComponentPropsWithoutRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +14,17 @@ interface SelectProps extends Omit<ComponentPropsWithoutRef<'button'>, 'children
   value: string
   onValueChange: (value: string) => void
 }
+
+interface ListboxPosition {
+  top: number
+  left: number
+  width: number
+  maxHeight: number
+}
+
+const MAX_LISTBOX_HEIGHT = 256
+const VIEWPORT_GAP = 8
+const TRIGGER_GAP = 6
 
 function nextEnabledIndex(options: SelectOption[], start: number, direction: 1 | -1) {
   for (let offset = 0; offset < options.length; offset += 1) {
@@ -35,30 +47,77 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
       disabled,
       ...buttonProps
     },
-    ref,
+    forwardedRef,
   ) {
     const listboxId = useId()
     const rootRef = useRef<HTMLSpanElement>(null)
+    const triggerRef = useRef<HTMLButtonElement | null>(null)
+    const listboxRef = useRef<HTMLDivElement | null>(null)
     const optionRefs = useRef<Array<HTMLDivElement | null>>([])
     const [open, setOpen] = useState(false)
     const [activeIndex, setActiveIndex] = useState(-1)
+    const [position, setPosition] = useState<ListboxPosition | null>(null)
     const selectedOption = options.find((option) => option.value === value)
     const initialActiveIndex = () => {
       const selectedIndex = options.findIndex((option) => option.value === value && !option.disabled)
       return selectedIndex >= 0 ? selectedIndex : options.findIndex((option) => !option.disabled)
     }
 
+    const setTriggerRef = (element: HTMLButtonElement | null) => {
+      triggerRef.current = element
+      if (typeof forwardedRef === 'function') forwardedRef(element)
+      else if (forwardedRef) forwardedRef.current = element
+    }
+
+    // القائمة تُعرض في body لتفادي قصّها بواسطة overflow-hidden في بطاقات الفلاتر/الجداول.
+    const updatePosition = () => {
+      const trigger = triggerRef.current
+      if (!trigger) return
+      const rect = trigger.getBoundingClientRect()
+      const spaceBelow =
+        window.innerHeight - rect.bottom - TRIGGER_GAP - VIEWPORT_GAP
+      const spaceAbove = rect.top - TRIGGER_GAP - VIEWPORT_GAP
+      const maxBelow = Math.min(MAX_LISTBOX_HEIGHT, spaceBelow)
+      const maxAbove = Math.min(MAX_LISTBOX_HEIGHT, spaceAbove)
+      const placeAbove = maxBelow < 120 && maxAbove > maxBelow
+      const maxHeight = Math.max(
+        0,
+        placeAbove ? maxAbove : maxBelow,
+      )
+      const top = placeAbove
+        ? Math.max(VIEWPORT_GAP, rect.top - TRIGGER_GAP - maxHeight)
+        : rect.bottom + TRIGGER_GAP
+      const left = Math.max(
+        VIEWPORT_GAP,
+        Math.min(rect.left, window.innerWidth - rect.width - VIEWPORT_GAP),
+      )
+      setPosition({ top, left, width: rect.width, maxHeight })
+    }
+
     useEffect(() => {
       if (!open) return
 
       const closeOnOutsideClick = (event: PointerEvent) => {
-        if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
+        const target = event.target
+        if (
+          target instanceof Node &&
+          !rootRef.current?.contains(target) &&
+          !listboxRef.current?.contains(target)
+        ) {
           setOpen(false)
         }
       }
+      const reposition = () => updatePosition()
 
       document.addEventListener('pointerdown', closeOnOutsideClick)
-      return () => document.removeEventListener('pointerdown', closeOnOutsideClick)
+      window.addEventListener('resize', reposition)
+      // الالتقاط يضمن إعادة الحساب عند تمرير أي حاوية داخلية، لا فقط نافذة الصفحة.
+      window.addEventListener('scroll', reposition, true)
+      return () => {
+        document.removeEventListener('pointerdown', closeOnOutsideClick)
+        window.removeEventListener('resize', reposition)
+        window.removeEventListener('scroll', reposition, true)
+      }
     }, [open])
 
     useEffect(() => {
@@ -67,6 +126,12 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
         activeOption.scrollIntoView({ block: 'nearest' })
       }
     }, [activeIndex, open])
+
+    const openListbox = () => {
+      updatePosition()
+      setActiveIndex(initialActiveIndex())
+      setOpen(true)
+    }
 
     const close = () => setOpen(false)
     const choose = (option: SelectOption) => {
@@ -79,7 +144,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
       <span ref={rootRef} className="relative block">
         <button
           {...buttonProps}
-          ref={ref}
+          ref={setTriggerRef}
           type="button"
           role="combobox"
           aria-haspopup="listbox"
@@ -102,8 +167,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
               close()
               return
             }
-            setActiveIndex(initialActiveIndex())
-            setOpen(true)
+            openListbox()
           }}
           onKeyDown={(event) => {
             onKeyDown?.(event)
@@ -121,6 +185,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                     ? nextEnabledIndex(options, selectedIndex, direction)
                     : initialActiveIndex(),
                 )
+                updatePosition()
                 setOpen(true)
               } else {
                 let start = activeIndex
@@ -132,6 +197,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
 
             if (event.key === 'Home' || event.key === 'End') {
               event.preventDefault()
+              updatePosition()
               setOpen(true)
               const indices = options
                 .map((option, index) => option.disabled ? -1 : index)
@@ -149,8 +215,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault()
               if (!open) {
-                setActiveIndex(initialActiveIndex())
-                setOpen(true)
+                openListbox()
               } else if (activeIndex >= 0) {
                 const activeOption = options[activeIndex]
                 if (activeOption) choose(activeOption)
@@ -164,42 +229,51 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             className={cn('size-4 shrink-0 text-slate-400 transition-transform', open && 'rotate-180')}
           />
         </button>
-        {open && (
-          <div
-            id={listboxId}
-            role="listbox"
-            className="absolute inset-x-0 top-[calc(100%+0.375rem)] z-50 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-md shadow-slate-900/10"
-          >
-            {options.map((option, index) => {
-              const selected = option.value === value
-              const active = index === activeIndex
-              return (
-                <div
-                  id={`${listboxId}-${index}`}
-                  key={option.value}
-                  ref={(element) => {
-                    optionRefs.current[index] = element
-                  }}
-                  role="option"
-                  aria-selected={selected}
-                  aria-disabled={option.disabled || undefined}
-                  className={cn(
-                    'flex min-h-9 cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-sm transition-colors',
-                    selected ? 'bg-teal-50 font-medium text-teal-800' : 'text-slate-700',
-                    active && !selected && 'bg-slate-100',
-                    option.disabled && 'cursor-not-allowed opacity-45',
-                  )}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onMouseMove={() => !option.disabled && setActiveIndex(index)}
-                  onClick={() => choose(option)}
-                >
-                  <span>{option.label}</span>
-                  {selected && <Check aria-hidden="true" className="size-4 text-teal-700" />}
-                </div>
-              )
-            })}
-          </div>
-        )}
+        {open && position &&
+          createPortal(
+            <div
+              id={listboxId}
+              ref={listboxRef}
+              role="listbox"
+              style={{
+                top: position.top,
+                left: position.left,
+                width: position.width,
+                maxHeight: position.maxHeight,
+              }}
+              className="fixed z-50 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-md shadow-slate-900/10"
+            >
+              {options.map((option, index) => {
+                const selected = option.value === value
+                const active = index === activeIndex
+                return (
+                  <div
+                    id={`${listboxId}-${index}`}
+                    key={option.value}
+                    ref={(element) => {
+                      optionRefs.current[index] = element
+                    }}
+                    role="option"
+                    aria-selected={selected}
+                    aria-disabled={option.disabled || undefined}
+                    className={cn(
+                      'flex min-h-9 cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-sm transition-colors',
+                      selected ? 'bg-teal-50 font-medium text-teal-800' : 'text-slate-700',
+                      active && !selected && 'bg-slate-100',
+                      option.disabled && 'cursor-not-allowed opacity-45',
+                    )}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onMouseMove={() => !option.disabled && setActiveIndex(index)}
+                    onClick={() => choose(option)}
+                  >
+                    <span>{option.label}</span>
+                    {selected && <Check aria-hidden="true" className="size-4 text-teal-700" />}
+                  </div>
+                )
+              })}
+            </div>,
+            document.body,
+          )}
       </span>
     )
   },

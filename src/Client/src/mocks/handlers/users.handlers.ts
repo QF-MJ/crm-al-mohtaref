@@ -1,6 +1,6 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
-import type { Contact, ContactsPage } from '@/features/clients'
+import type { Contact, ContactNote, ContactsPage, UnifiedProfile } from '@/features/clients'
 import type { LookupsResponse } from '@/features/lookups'
 import { campaignLookupItems, campaignStatuses, platforms } from './campaigns.handlers'
 import { registerMockPasswordChange } from './auth.handlers'

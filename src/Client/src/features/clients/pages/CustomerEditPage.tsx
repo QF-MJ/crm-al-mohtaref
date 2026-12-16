@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
@@ -14,12 +14,22 @@ import { useContactProfile } from '../api/contacts.profile.queries'
 import { useUpdateContact } from '../api/contacts.queries'
 import { ContactEditForm } from '../components/ContactEditForm'
 
+type EditLocationState = {
+  from?: string
+  fromLabel?: string
+}
+
 export function CustomerEditPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
   const { studentId } = useParams<{ studentId: string }>()
   const access = useAccess()
   const canEdit = access.can('contacts.edit')
+  const backTarget = (location.state as EditLocationState | null)?.from
+  const backLabel =
+    (location.state as EditLocationState | null)?.fromLabel ?? t('contacts.edit.backToList')
+  const profileNavState = backTarget ? { from: backTarget, fromLabel: backLabel } : undefined
 
   const profileQuery = useContactProfile(studentId)
   const lookupsQuery = useContactLookups()
@@ -50,6 +60,7 @@ export function CustomerEditPage() {
           {studentId ? (
             <Link
               to={paths.studentProfile(studentId)}
+              state={profileNavState}
               className="hover:text-primary hover:underline"
             >
               {t('contacts.edit.breadcrumbProfile')}
@@ -71,7 +82,7 @@ export function CustomerEditPage() {
       <section className="space-y-5">
         {header}
         <ErrorState error={{ status: 404, message: t('contacts.edit.notFound') }} />
-        <BackLink />
+        <BackLink to={backTarget} label={backLabel} />
       </section>
     )
   }
@@ -110,7 +121,7 @@ export function CustomerEditPage() {
               </p>
             </div>
           </div>
-          <BackLink />
+          <BackLink to={backTarget} label={backLabel} />
         </section>
       )
     }
@@ -125,7 +136,7 @@ export function CustomerEditPage() {
             isRetrying={profileQuery.isFetching}
           />
         </div>
-        <BackLink />
+        <BackLink to={backTarget} label={backLabel} />
       </section>
     )
   }
@@ -147,7 +158,7 @@ export function CustomerEditPage() {
             </p>
           </div>
         </div>
-        <BackLink />
+        <BackLink to={backTarget} label={backLabel} />
       </section>
     )
   }
@@ -171,7 +182,7 @@ export function CustomerEditPage() {
       {
         onSuccess: () => {
           toast.success(t('contacts.edit.updateSuccess'))
-          navigate(paths.studentProfile(studentId))
+          navigate(paths.studentProfile(studentId), { state: profileNavState })
         },
         onError: (error) => {
           const { status, message } = toApiError(error)
@@ -205,22 +216,21 @@ export function CustomerEditPage() {
         errorMessage={errorMessage || undefined}
         phoneServerError={phoneServerError || undefined}
         onSubmit={submit}
-        onCancel={() => navigate(paths.studentProfile(studentId))}
+        onCancel={() => navigate(paths.studentProfile(studentId), { state: profileNavState })}
       />
-      <BackLink />
+      <BackLink to={backTarget} label={backLabel} />
     </section>
   )
 }
 
-function BackLink() {
-  const { t } = useTranslation()
+function BackLink({ to, label }: { to?: string; label: string }) {
   return (
     <Link
-      to={paths.clients}
+      to={to || paths.clients}
       className="inline-flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline"
     >
       <ArrowRight aria-hidden="true" className="size-4" />
-      {t('contacts.edit.backToList')}
+      {label}
     </Link>
   )
 }

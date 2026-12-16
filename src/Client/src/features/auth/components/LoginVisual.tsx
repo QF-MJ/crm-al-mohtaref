@@ -137,4 +137,26 @@ export function LoginVisual() {
               {/* رسم بياني أعمدة */}
               <g transform="translate(132 92)">
                 <rect x="0" y="0" width="196" height="86" rx="16" fill="#ffffff" fillOpacity="var(--lv-card-op)" />
-                <rect x="0" y="0" width="196" heigh
+                <rect x="16" y="14" width="58" height="6" rx="3" fill="var(--lv-ink)" opacity="0.12" />
+                <rect x="16" y="28" width="92" height="5" rx="2.5" fill="var(--lv-ink)" opacity="0.08" />
+                <rect x="18" y="54" width="18" height="20" rx="5" fill="url(#lv-primary)" opacity="0.9" />
+                <rect x="44" y="44" width="18" height="30" rx="5" fill="url(#lv-primary-soft)" opacity="0.9" />
+                <rect x="70" y="36" width="18" height="38" rx="5" fill="url(#lv-warm)" opacity="0.9" />
+                <rect x="96" y="48" width="18" height="26" rx="5" fill="var(--lv-p1)" opacity="0.35" />
+                <rect x="122" y="56" width="18" height="18" rx="5" fill="var(--lv-ink)" opacity="0.1" />
+                <rect x="148" y="40" width="18" height="34" rx="5" fill="url(#lv-primary)" opacity="0.55" />
+              </g>
+            </g>
+          </g>
+
+          {/* لمسات عائمة صغيرة حول المشهد */}
+          <g className="lv-float lv-float--slow">
+            <circle cx="120" cy="180" r="10" fill="url(#lv-warm)" opacity="0.75" />
+            <rect x="560" y="430" width="64" height="64" rx="18" fill="url(#lv-primary-soft)" opacity="0.8" />
+            <circle cx="250" cy="120" r="6" fill="var(--lv-p2)" opacity="0.7" />
+          </g>
+        </svg>
+      </div>
+    </aside>
+  )
+}

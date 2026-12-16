@@ -9,9 +9,7 @@ import {
   FileSpreadsheet,
   Layers,
   RefreshCw,
-  Rows3,
 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { paths } from '@/app/router/paths'
 import { cn } from '@/lib/utils'

@@ -1,5 +1,6 @@
 import { authHandlers, mockAuthGate } from './auth.handlers'
 import { campaignsHandlers } from './campaigns.handlers'
+import { importHandlers } from './import.handlers'
 import { contactsHandlers, usersHandlers } from './users.handlers'
 import { tasksHandlers } from './tasks.handlers'
 import { sheetsHandlers } from './sheets.handlers'
@@ -11,6 +12,7 @@ export const handlers = [
     ...usersHandlers,
     ...contactsHandlers,
     ...campaignsHandlers,
-    ...tasksHandlers,
     ...sheetsHandlers,
+    ...importHandlers,
+    ...tasksHandlers,
 ]

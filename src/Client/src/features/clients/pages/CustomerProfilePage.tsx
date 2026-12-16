@@ -1,5 +1,5 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { toast } from 'sonner'
@@ -125,9 +125,15 @@ function toSection(
   }
 }
 
+type ProfileLocationState = {
+  from?: string
+  fromLabel?: string
+}
+
 export function CustomerProfilePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
   const { studentId } = useParams<{ studentId: string }>()
   const access = useAccess()
   const canEdit = access.can('contacts.edit')
@@ -141,6 +147,9 @@ export function CustomerProfilePage() {
   // القادم من زر «إضافة ملاحظة» في الجدول يصل بـ ?note=1 فيفتح النموذج مباشرة
   const [noteOpen, setNoteOpen] = useState(() => searchParams.get('note') === '1')
   const [noteError, setNoteError] = useState('')
+  const backTarget = (location.state as ProfileLocationState | null)?.from
+  const backLabel =
+    (location.state as ProfileLocationState | null)?.fromLabel ?? t('contacts.profile.backToList')
 
   const closeNoteForm = () => {
     setNoteOpen(false)
@@ -188,7 +197,11 @@ export function CustomerProfilePage() {
           <Button
             type="button"
             size="sm"
-            onClick={() => navigate(paths.studentProfileEdit(studentId))}
+            onClick={() =>
+              navigate(paths.studentProfileEdit(studentId), {
+                state: backTarget ? { from: backTarget, fromLabel: backLabel } : undefined,
+              })
+            }
           >
             <Pencil aria-hidden="true" />
             {t('actions.edit')}
@@ -205,7 +218,7 @@ export function CustomerProfilePage() {
       <section className="space-y-5">
         {header}
         <ErrorState error={{ status: 404, message: t('contacts.profile.notFound') }} />
-        <BackLink />
+        <BackLink to={backTarget} label={backLabel} />
       </section>
     )
   }
@@ -255,7 +268,7 @@ export function CustomerProfilePage() {
             />
           </div>
         )}
-        <BackLink />
+        <BackLink to={backTarget} label={backLabel} />
       </section>
     )
   }
@@ -443,7 +456,7 @@ export function CustomerProfilePage() {
         <span>{canEdit ? t('contacts.profile.editHint') : t('contacts.profile.readOnlyHint')}</span>
       </div>
 
-      <BackLink />
+      <BackLink to={backTarget} label={backLabel} />
     </section>
   )
 }
@@ -584,15 +597,14 @@ function DetailItem({
   )
 }
 
-function BackLink() {
-  const { t } = useTranslation()
+function BackLink({ to, label }: { to?: string; label: string }) {
   return (
     <Link
-      to={paths.clients}
+      to={to || paths.clients}
       className="inline-flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline"
     >
       <ArrowRight aria-hidden="true" className="size-4" />
-      {t('contacts.profile.backToList')}
+      {label}
     </Link>
   )
 }

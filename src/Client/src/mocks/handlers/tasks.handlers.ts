@@ -80,6 +80,11 @@ interface MockTask {
 const guid = (prefix: number, n: number) =>
   `${String(prefix).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
 
+// الملف الموحد في users.handlers يستخدم معرّفات بالشكل القياسي؛ جهات التواصل في المهام
+// تشير إلى نفس الطلاب حتى لا يصل زر «عرض الملف» إلى 404 في وضع المحاكاة.
+const profileGuid = (suffix: number) =>
+  `00000000-0000-0000-0000-${String(suffix).padStart(12, '0')}`
+
 const pad = (value: number) => String(value).padStart(2, '0')
 
 /** تاريخ نسبي لليوم بصيغة الباك (بلا منطقة زمنية) */
@@ -108,23 +113,45 @@ function saveLeadStatusChange(leadId: string, status: LeadStatusValue) {
   )
 }
 
+const taskStudent = (suffix: number, name: string, leadNumber: number): MockStudent => ({
+  id: profileGuid(suffix),
+  name,
+  leadId: guid(7003, leadNumber),
+  leadStatus: LEAD_STATUSES[leadNumber % LEAD_STATUSES.length].value,
+})
+
 const contacts: MockContact[] = [
-  ['هاجر طارق', '0933206576', ['ليان طارق', 'عمر طارق']],
-  ['صلاح حسن', '0933068665', ['يوسف صلاح']],
-  ['نورة العتيبي', '0944123987', ['سارة العتيبي']],
-  ['خالد العلي', '0955321654', []],
-  ['منى الأحمد', '0966987123', ['ريم الأحمد', 'آدم الأحمد']],
-].map(([fullName, phoneNumber, students], index) => ({
-  id: guid(7001, index + 1),
-  fullName: fullName as string,
-  phoneNumber: phoneNumber as string,
-  students: (students as string[]).map((name, studentIndex) => ({
-    id: guid(7002, index * 10 + studentIndex + 1),
-    name,
-    leadId: guid(7003, index * 10 + studentIndex + 1),
-    leadStatus: LEAD_STATUSES[(index + studentIndex) % LEAD_STATUSES.length].value,
-  })),
-}))
+  {
+    id: profileGuid(2002),
+    fullName: 'هدى العلي 3',
+    phoneNumber: '0933206576',
+    students: [taskStudent(7006, 'يوسف 3-1', 1), taskStudent(7007, 'سارة 3-2', 2)],
+  },
+  {
+    id: profileGuid(2001),
+    fullName: 'أبو ليان 2',
+    phoneNumber: '0933068665',
+    students: [taskStudent(7003, 'ليان 2-1', 3)],
+  },
+  {
+    id: profileGuid(2004),
+    fullName: 'ناديا الحسن 5',
+    phoneNumber: '0944123987',
+    students: [taskStudent(7012, 'عمر 5-1', 4)],
+  },
+  {
+    id: profileGuid(2000),
+    fullName: 'أم أحمد 1',
+    phoneNumber: '0955321654',
+    students: [],
+  },
+  {
+    id: profileGuid(2008),
+    fullName: 'ريم السيد 9',
+    phoneNumber: '0966987123',
+    students: [taskStudent(7024, 'نور 9-1', 5), taskStudent(7025, 'جنى 9-2', 6)],
+  },
+]
 
 // طبّق الحالات المحفوظة في localStorage على البيانات الأولية
 const savedLeadStatuses = readLeadStatusChanges()

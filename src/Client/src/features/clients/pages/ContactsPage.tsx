@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, Info, Search, StickyNote, Upload, UsersRound, X } from 'lucide-react'
+import { Check, Info, ListPlus, Search, StickyNote, Upload, UsersRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -88,9 +88,6 @@ export function ContactsPage() {
   const navigate = useNavigate()
   const access = useAccess()
   const canFilter = access.can('contacts.filter')
-  const [searchParams] = useSearchParams()
-  // بعد الاستيراد نعود لصفحة العملاء مع تصفية الحملة تلقائياً
-  const initialCampaignId = searchParams.get('campaignId') ?? ''
 
   // مفتاح لكل مستخدم: من يسجّل الدخول بعد غيره في نفس التبويب لا يرث فلاتره
   const userId = useAuthStore((state) => state.user?.id) ?? ''
