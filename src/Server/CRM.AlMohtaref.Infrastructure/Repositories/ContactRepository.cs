@@ -10,7 +10,7 @@ using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Students;
 using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
-using CRM.AlMohtaref.Infrastructure.ExternalServices;
+using CRM.AlMohtaref.Infrastructure.Services.ExternalServices;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 

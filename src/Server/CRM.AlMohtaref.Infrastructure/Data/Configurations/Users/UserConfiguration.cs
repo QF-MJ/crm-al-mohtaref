@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Infrastructure.Data.Configurations.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

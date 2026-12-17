@@ -2,7 +2,7 @@
 using System.Runtime.CompilerServices;
 using Bogus;
 using CRM.AlMohtaref.Domain.Enums;
-using CRM.AlMohtaref.Infrastructure.ExternalServices;
+using CRM.AlMohtaref.Infrastructure.Services.ExternalServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;

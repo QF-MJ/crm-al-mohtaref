@@ -6,7 +6,7 @@ using CRM.AlMohtaref.Domain.Entities.Users;
 using CRM.AlMohtaref.Domain.Enums;
 using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
-using CRM.AlMohtaref.Infrastructure.ExternalServices;
+using CRM.AlMohtaref.Infrastructure.Services.ExternalServices;
 using Microsoft.EntityFrameworkCore;
 
 

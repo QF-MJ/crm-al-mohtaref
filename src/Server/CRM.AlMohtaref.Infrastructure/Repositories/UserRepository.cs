@@ -3,12 +3,12 @@ using CRM.AlMohtaref.Application.Features.Users;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using Microsoft.EntityFrameworkCore;
-using CRM.AlMohtaref.Infrastructure.ExternalServices;
 using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Domain.Enums;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Application.Features.Users.GetUsers;
 using CRM.AlMohtaref.Application.Features.Users.Dtos;
+using CRM.AlMohtaref.Infrastructure.Services.ExternalServices;
 
 namespace CRM.AlMohtaref.Infrastructure.Repositories;
 

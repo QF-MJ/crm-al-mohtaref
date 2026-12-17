@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using CRM.AlMohtaref.Infrastructure.Data.Seed.Tasks.Planning;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Tasks.Rules;
+using Microsoft.EntityFrameworkCore;
 using DomainTask = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
 using IssueEntity = CRM.AlMohtaref.Domain.Entities.Issues.Issue;
 using TaskState = CRM.AlMohtaref.Domain.Enums.TaskStatus;
