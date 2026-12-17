@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Api.Middleware;
+﻿using CRM.AlMohtaref.Api.Middlewares;
 using CRM.AlMohtaref.Application;
 using CRM.AlMohtaref.Infrastructure;
 using CRM.AlMohtaref.Infrastructure.Data;

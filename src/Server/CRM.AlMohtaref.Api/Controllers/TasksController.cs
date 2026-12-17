@@ -1,69 +1,62 @@
-﻿using CRM.AlMohtaref.Api.Contracts.Tasks;
+﻿using CRM.AlMohtaref.Api.Contracts.Features.Tasks;
 using CRM.AlMohtaref.Application.Features.Tasks.DeleteTask;
 using CRM.AlMohtaref.Application.Features.Tasks.Dtos;
 using CRM.AlMohtaref.Application.Features.Tasks.GetTask;
 using CRM.AlMohtaref.Application.Features.Tasks.GetTaskByCampaignId;
-using CRM.AlMohtaref.Application.Features.Tasks.GetTasks;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace CRM.AlMohtaref.Api.Controllers
+namespace CRM.AlMohtaref.Api.Controllers;
+
+[Route("api/tasks")]
+[ApiController]
+[Authorize]
+public sealed class TasksController(ISender sender) : ControllerBase
 {
-    [Route("api/tasks")]
-    [ApiController]
-    [Authorize]
-    public class TasksController(ISender sender)
-        : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<TasksPageDto>> GetTasks([FromQuery] GetTasksRequest request, CancellationToken ct)
     {
-        [HttpGet]
-        public async Task<ActionResult<TasksPageDto>> GetTasks([FromQuery] GetTasksRequest request, CancellationToken ct)
-        {
-            return Ok(await sender.Send(request.ToQuery(), ct));
-        }
+        return Ok(await sender.Send(request.ToQuery(), ct));
+    }
 
-        [HttpDelete("{taskId:guid}")]
-        public async Task<IActionResult> DeleteTask(Guid taskId, CancellationToken ct)
-        {
-            await sender.Send(new DeleteTaskCommand(taskId), ct);
-            return NoContent();
-        }
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<TaskDetailsDto>> GetTask([FromRoute] Guid id, CancellationToken ct)
+    {
+       return Ok(await sender.Send(new GetTaskQuery(id), ct));
+    }
 
-        [HttpGet("{taskId:guid}")]
-        public async Task<ActionResult<TaskDetailsDto>> GetTask(Guid taskId, CancellationToken ct)
-        {
-            return Ok(await sender.Send(new GetTaskQuery(taskId), ct));
-        }
+    [HttpGet("by-campaign/{campaignId:guid}")]
+    public async Task<ActionResult<TaskDetailsDto>> GetTaskByCampaignId([FromRoute] Guid campaignId, CancellationToken ct)
+    {
+       return Ok(await sender.Send(new GetTaskByCampaignIdQuery(campaignId), ct));
+    }
 
-        [HttpPut("{taskId:guid}")]
-        public async Task<IActionResult> UpdateTask(Guid taskId, [FromBody] UpdateTaskRequest request, CancellationToken cancellationToken)
-        {
-            await sender.Send(request.ToCommand(taskId), cancellationToken);
-            return NoContent();
-        }
+    [HttpPost]
+    public async Task<ActionResult<Guid>> CreateTask([FromBody] CreateTaskRequest request, CancellationToken ct)
+    {
+        Guid id = await sender.Send(request.ToCommand(), ct);
+        return CreatedAtAction(nameof(GetTask), new { id }, id);
+    }
 
-        [HttpPost]
-        public async Task<IActionResult> CreateTask([FromBody] CreateTaskRequest request, CancellationToken cancellationToken)
-        {
-            var taskId = await sender.Send(request.ToCommand(), cancellationToken);
-            return CreatedAtAction(nameof(GetTask), new { taskId = taskId }, taskId);
-        }
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> UpdateTask([FromRoute] Guid id, [FromBody] UpdateTaskRequest request, CancellationToken ct)
+    {
+        await sender.Send(request.ToCommand(id), ct);
+        return NoContent();
+    }
 
-        [HttpGet("by-campaign/{campaignId:guid}")]
-        public async Task<IActionResult> GetTaskByCampaignId(Guid campaignId, CancellationToken cancellationToken)
-        {
-            var result = await sender.Send(new GetTaskByCampaignIdQuery(campaignId), cancellationToken);
-            return Ok(result);
-        }
+    [HttpPatch("{id:guid}/status")]
+    public async Task<IActionResult> UpdateTaskStatus([FromRoute] Guid id, [FromBody] UpdateTaskStatusRequest request, CancellationToken ct)
+    {
+        await sender.Send(request.ToCommand(id), ct);
+        return NoContent();
+    }
 
-        [HttpPatch("{Id:guid}/status")]
-        public async Task<IActionResult> UpdateTaskStatus(Guid Id , UpdateTaskStatusRequest request)
-        {
-            await sender.Send(request.ToCommand(Id));
-
-            return NoContent();
-        }
-
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteTask([FromRoute] Guid id, CancellationToken ct)
+    {
+        await sender.Send(new DeleteTaskCommand(id), ct);
+        return NoContent();
     }
 }

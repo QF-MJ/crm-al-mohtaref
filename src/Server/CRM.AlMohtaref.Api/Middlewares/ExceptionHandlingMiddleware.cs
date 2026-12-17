@@ -1,24 +1,15 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using FluentValidation;
 
-namespace CRM.AlMohtaref.Api.Middleware;
+namespace CRM.AlMohtaref.Api.Middlewares;
 
-public class ExceptionHandlingMiddleware
+public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
 {
-    private readonly RequestDelegate _next;
-    private readonly ILogger<ExceptionHandlingMiddleware> _logger;
-
-    public ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
-    {
-        _next = next;
-        _logger = logger;
-    }
-
     public async Task InvokeAsync(HttpContext context)
     {
         try
         {
-            await _next(context);
+            await next(context);
         }
         catch (AppException ex)
         {
@@ -26,12 +17,12 @@ public class ExceptionHandlingMiddleware
         }
         catch (ValidationException ex)
         {
-            var message = string.Join(" ", ex.Errors.Select(e => e.ErrorMessage).Distinct());
+            string message = string.Join(" ", ex.Errors.Select(e => e.ErrorMessage).Distinct());
             await WriteErrorAsync(context, StatusCodes.Status400BadRequest, message);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unhandled exception");
+            logger.LogError(ex, "Unhandled exception");
             await WriteErrorAsync(context, StatusCodes.Status500InternalServerError, "حدث خطأ غير متوقع، يرجى المحاولة لاحقاً");
         }
     }
@@ -43,6 +34,6 @@ public class ExceptionHandlingMiddleware
 
         context.Response.Clear();
         context.Response.StatusCode = status;
-        await context.Response.WriteAsJsonAsync(new ErrorDto(status, message));
+        await context.Response.WriteAsJsonAsync(new ErrorDto(status, message), context.RequestAborted);
     }
 }
