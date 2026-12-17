@@ -50,6 +50,9 @@ export type Capability =
     | 'campaigns.create'
     | 'campaigns.manage'
     | 'campaigns.changeStatus'
+    | 'courses.view'
+    | 'students.view'
+    | 'reports.view'
     | 'modules.preview'
 
 export interface Access {
@@ -169,6 +172,25 @@ export function buildAccess(
 
             case 'campaigns.changeStatus':
                 return isAdmin
+
+            // الكورسات: إدارة الكتالوج الأكاديمي + المبيعات المشترِكة إليها + الإدارة.
+            case 'courses.view':
+                return (
+                    isAdmin ||
+                    departments.includes(DEPARTMENT.sales) ||
+                    departments.includes(DEPARTMENT.academic)
+                )
+
+            // الطلاب المشتركون: التوجيه الأكاديمي (موظف/مدير) كما في صلاحيات قسم الطلاب بالباك + الإدارة.
+            case 'students.view':
+                return (
+                    isAdmin ||
+                    departments.includes(DEPARTMENT.academic)
+                )
+
+            // التقارير: إدارة التقارير للمدراء + موظفو الإدارة (لوحة المؤشرات الموحّدة).
+            case 'reports.view':
+                return isManager || inAdministration
 
             default:
                 return false
