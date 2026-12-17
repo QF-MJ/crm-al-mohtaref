@@ -1,5 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Domain.Entities.Tags;
 using MediatR;
 

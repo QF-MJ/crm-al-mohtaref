@@ -1,6 +1,6 @@
 ﻿using FluentValidation;
 
-namespace CRM.AlMohtaref.Application.Features.Contacts;
+namespace CRM.AlMohtaref.Application.Features.Contacts.GetContact;
 
 public sealed class GetContactQueryValidator : AbstractValidator<GetContactQuery>
 {

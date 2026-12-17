@@ -1,6 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
-
-namespace CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
+﻿namespace CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
 
 public record ImportContactsResultDto(
     int TotalSheetsProcessed,

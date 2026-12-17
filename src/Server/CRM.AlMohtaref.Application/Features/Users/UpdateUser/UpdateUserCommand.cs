@@ -2,7 +2,7 @@
 using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Users;
+namespace CRM.AlMohtaref.Application.Features.Users.UpdateUser;
 
 [AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
 

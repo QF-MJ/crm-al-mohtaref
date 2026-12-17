@@ -1,6 +1,6 @@
 ﻿
 using CRM.AlMohtaref.Application.Features.Campaigns.Dtos;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Campaigns.GetCampaignsPage
@@ -9,7 +9,7 @@ namespace CRM.AlMohtaref.Application.Features.Campaigns.GetCampaignsPage
     {
         public Task<CampaignsPageDto> Handle(GetCampaignsPageQuery query , CancellationToken cancellationToken)
         {
-            return campaigns.GetAllAsync(query);
+            return campaigns.SearchAsync(query);
         }
 
     }

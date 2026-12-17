@@ -1,5 +1,4 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Forms;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Issues;
@@ -8,7 +7,6 @@ using CRM.AlMohtaref.Domain.Entities.Users;
 using Microsoft.EntityFrameworkCore;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using Task = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Entities.Students;
 using CRM.AlMohtaref.Domain.Entities.Tags;
 

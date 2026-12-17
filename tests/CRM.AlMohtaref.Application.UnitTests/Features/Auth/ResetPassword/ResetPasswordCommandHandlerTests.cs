@@ -1,7 +1,8 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Auth.ResetPassword;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Common;
 using CRM.AlMohtaref.Domain.Entities;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
@@ -35,7 +36,7 @@ public class ResetPasswordCommandHandlerTests
 
         _hasher.Setup(h => h.HashPassword(NewPassword)).Returns(NewHash);
 
-        _refreshTokens.Setup(r => r.RevokeUserTokens(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+        _refreshTokens.Setup(r => r.RevokeUserTokensAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
                       .Callback<Guid, CancellationToken>((_, _) => _calls.Add("revoke"))
                       .Returns(Task.CompletedTask);
 
@@ -59,7 +60,7 @@ public class ResetPasswordCommandHandlerTests
     {
         _hasher.Verify(h => h.HashPassword(It.IsAny<string>()), Times.Never);
         _refreshTokens.Verify(
-            r => r.RevokeUserTokens(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+            r => r.RevokeUserTokensAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -140,9 +141,9 @@ public class ResetPasswordCommandHandlerTests
         await Reset();
 
         _refreshTokens.Verify(
-            r => r.RevokeUserTokens(_user.Id, It.IsAny<CancellationToken>()), Times.Once);
+            r => r.RevokeUserTokensAsync(_user.Id, It.IsAny<CancellationToken>()), Times.Once);
         _refreshTokens.Verify(
-            r => r.RevokeUserTokens(It.Is<Guid>(id => id != _user.Id), It.IsAny<CancellationToken>()),
+            r => r.RevokeUserTokensAsync(It.Is<Guid>(id => id != _user.Id), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 

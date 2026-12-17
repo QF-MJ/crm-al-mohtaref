@@ -1,7 +1,8 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Auth.Logout;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using Moq;
 using Xunit;
@@ -29,7 +30,7 @@ public class LogOutCommandHandlerTests
         _stored = new UserRefreshToken(
             TokenId, Guid.NewGuid(), StoredHash, DateTime.UtcNow.AddDays(7), null);
 
-        _refreshTokens.Setup(r => r.GetById(TokenId, It.IsAny<CancellationToken>())).ReturnsAsync(_stored);
+        _refreshTokens.Setup(r => r.GetByIdAsync(TokenId, It.IsAny<CancellationToken>())).ReturnsAsync(_stored);
 
         _hasher.Setup(h => h.VerifyPassword(Secret, StoredHash)).Returns(true);
 
@@ -54,7 +55,7 @@ public class LogOutCommandHandlerTests
     {
         await Assert.ThrowsAsync<BadRequestException>(() => LogOut(token));
 
-        _refreshTokens.Verify(r => r.GetById(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        _refreshTokens.Verify(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         Assert.Null(_stored.RefreshTokenRevokedAt);
         VerifyNothingSaved();
     }
@@ -63,7 +64,7 @@ public class LogOutCommandHandlerTests
     public async Task UnknownToken_ThrowsNotFound_AndRevokesNothing()
     {
         var otherId = Guid.NewGuid();
-        _refreshTokens.Setup(r => r.GetById(otherId, It.IsAny<CancellationToken>()))
+        _refreshTokens.Setup(r => r.GetByIdAsync(otherId, It.IsAny<CancellationToken>()))
                       .ReturnsAsync((UserRefreshToken?)null);
 
         await Assert.ThrowsAsync<NotFoundException>(() => LogOut($"{otherId}.{Secret}"));

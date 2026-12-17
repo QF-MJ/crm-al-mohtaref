@@ -1,5 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

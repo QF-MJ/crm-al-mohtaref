@@ -1,10 +1,8 @@
-﻿
-
-using CRM.AlMohtaref.Application.Common.Attributes;
+﻿using CRM.AlMohtaref.Application.Common.Attributes;
 using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Users;
+namespace CRM.AlMohtaref.Application.Features.Users.CreateUser;
 
 [AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
 

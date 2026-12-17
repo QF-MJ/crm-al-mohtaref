@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Auth;
+﻿using CRM.AlMohtaref.Application.Features.Auth.Login;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Auth;
 

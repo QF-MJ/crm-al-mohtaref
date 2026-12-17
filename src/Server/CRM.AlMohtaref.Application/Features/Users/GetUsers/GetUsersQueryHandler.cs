@@ -1,9 +1,11 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Features.Users.Dtos;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Users;
+namespace CRM.AlMohtaref.Application.Features.Users.GetUsers;
 
 public sealed class GetUsersQueryHandler(IUserRepository user, ICurrentUserService currentUser, ILookupRepository lookup) 
     : IOwnershipChecker<GetUsersQuery>, IRequestHandler<GetUsersQuery, UsersPageDto>

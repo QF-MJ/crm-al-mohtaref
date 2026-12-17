@@ -5,10 +5,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using MediatR.NotificationPublishers;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Domain.Extensions;
 using System.Security.Cryptography;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 
 namespace CRM.AlMohtaref.Infrastructure.ExternalServices
 {

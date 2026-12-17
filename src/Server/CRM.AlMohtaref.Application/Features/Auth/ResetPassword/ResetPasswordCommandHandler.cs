@@ -3,8 +3,9 @@ using CRM.AlMohtaref.Application.Common.Dtos;
 using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Auth.Login;
 using CRM.AlMohtaref.Application.Features.Auth.RefreshToken;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using CRM.AlMohtaref.Domain.Extensions;
 using MediatR;
@@ -26,7 +27,7 @@ namespace CRM.AlMohtaref.Application.Features.Auth.ResetPassword
 
             user.ChangePassword(passwordHasherRepository.HashPassword(request.newPassword));
 
-            await refreshTokenRepository.RevokeUserTokens(user.Id);
+            await refreshTokenRepository.RevokeUserTokensAsync(user.Id);
 
             return await unitOfWork.SaveChangesAsync(ct) > 0;
 

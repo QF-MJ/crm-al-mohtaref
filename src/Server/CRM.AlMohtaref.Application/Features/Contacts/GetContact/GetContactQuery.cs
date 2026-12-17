@@ -3,7 +3,7 @@ using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
 using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Contacts;
+namespace CRM.AlMohtaref.Application.Features.Contacts.GetContact;
 
 [AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
 [AuthorizePermissions(Role = Role.Employee, Department = "المبيعات")]

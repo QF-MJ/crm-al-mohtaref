@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Features.Campaigns;
+using CRM.AlMohtaref.Application.Features.Campaigns.UpdateCampaignStatus;
 using CRM.AlMohtaref.Domain.Enums;
 using FluentValidation.TestHelper;
 using Xunit;

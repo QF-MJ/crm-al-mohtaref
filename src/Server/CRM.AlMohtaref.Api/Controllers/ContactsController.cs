@@ -1,6 +1,7 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Features.Contacts;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos;
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
-using CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
 using CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;

@@ -1,7 +1,8 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Features.Campaigns;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Features.Campaigns.CreateCampaign;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using Moq;
 using Xunit;

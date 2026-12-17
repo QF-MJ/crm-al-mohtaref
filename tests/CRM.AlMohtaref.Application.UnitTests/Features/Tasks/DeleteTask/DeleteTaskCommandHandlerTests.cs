@@ -1,6 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Tasks.DeleteTask;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using Moq;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Tasks.DeleteTask;

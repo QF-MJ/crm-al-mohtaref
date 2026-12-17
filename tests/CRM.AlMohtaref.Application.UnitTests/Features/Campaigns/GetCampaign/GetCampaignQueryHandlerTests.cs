@@ -2,7 +2,7 @@
 using CRM.AlMohtaref.Application.Features.Campaigns.Dtos;
 using CRM.AlMohtaref.Application.Features.Campaigns.GetCampaign;
 using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using Moq;
 using Xunit;
 
@@ -46,7 +46,7 @@ public class GetCampaignQueryHandlerTests
     {
         var id = Guid.NewGuid();
         var dto = MakeDto(id);
-        _repo.Setup(r => r.GetDtoByIdAsync(id, It.IsAny<CancellationToken>())).ReturnsAsync(dto);
+        _repo.Setup(r => r.GetDetailAsync (id, It.IsAny<CancellationToken>())).ReturnsAsync(dto);
 
         var result = await _handler.Handle(new GetCampaignQuery(id), CancellationToken.None);
 
@@ -58,7 +58,7 @@ public class GetCampaignQueryHandlerTests
     public async Task UnknownCampaign_ThrowsNotFound()
     {
         var id = Guid.NewGuid();
-        _repo.Setup(r => r.GetDtoByIdAsync(id, It.IsAny<CancellationToken>()))
+        _repo.Setup(r => r.GetDetailAsync (id, It.IsAny<CancellationToken>()))
              .ReturnsAsync((CampaignDto?)null);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(
@@ -71,7 +71,7 @@ public class GetCampaignQueryHandlerTests
     [Fact]
     public async Task EmptyGuid_ThrowsNotFound_WhenRepositoryReturnsNull()
     {
-        _repo.Setup(r => r.GetDtoByIdAsync(Guid.Empty, It.IsAny<CancellationToken>()))
+        _repo.Setup(r => r.GetDetailAsync (Guid.Empty, It.IsAny<CancellationToken>()))
              .ReturnsAsync((CampaignDto?)null);
 
         await Assert.ThrowsAsync<NotFoundException>(
@@ -82,11 +82,11 @@ public class GetCampaignQueryHandlerTests
     public async Task Handler_QueriesRepositoryOnce_WithTheRequestedId()
     {
         var id = Guid.NewGuid();
-        _repo.Setup(r => r.GetDtoByIdAsync(id, It.IsAny<CancellationToken>())).ReturnsAsync(MakeDto(id));
+        _repo.Setup(r => r.GetDetailAsync (id, It.IsAny<CancellationToken>())).ReturnsAsync(MakeDto(id));
 
         await _handler.Handle(new GetCampaignQuery(id), CancellationToken.None);
 
-        _repo.Verify(r => r.GetDtoByIdAsync(id, It.IsAny<CancellationToken>()), Times.Once);
+        _repo.Verify(r => r.GetDetailAsync (id, It.IsAny<CancellationToken>()), Times.Once);
         _repo.VerifyNoOtherCalls();
     }
 
@@ -95,10 +95,10 @@ public class GetCampaignQueryHandlerTests
     {
         using var cts = new CancellationTokenSource();
         var id = Guid.NewGuid();
-        _repo.Setup(r => r.GetDtoByIdAsync(id, cts.Token)).ReturnsAsync(MakeDto(id));
+        _repo.Setup(r => r.GetDetailAsync (id, cts.Token)).ReturnsAsync(MakeDto(id));
 
         await _handler.Handle(new GetCampaignQuery(id), cts.Token);
 
-        _repo.Verify(r => r.GetDtoByIdAsync(id, cts.Token), Times.Once);
+        _repo.Verify(r => r.GetDetailAsync (id, cts.Token), Times.Once);
     }
 }

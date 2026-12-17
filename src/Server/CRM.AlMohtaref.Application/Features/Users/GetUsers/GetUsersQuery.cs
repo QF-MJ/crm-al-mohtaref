@@ -1,9 +1,10 @@
 ﻿using CRM.AlMohtaref.Application.Common.Attributes;
 using CRM.AlMohtaref.Application.Common.Queries;
+using CRM.AlMohtaref.Application.Features.Users.Dtos;
 using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Users;
+namespace CRM.AlMohtaref.Application.Features.Users.GetUsers;
 
 [AuthorizePermissions(Role = Domain.Enums.Role.Manager, Department = "الإدارة")]
 [AuthorizePermissions(Role = Domain.Enums.Role.Manager, Department = "المبيعات")]

@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Campaigns;
+﻿using CRM.AlMohtaref.Application.Features.Campaigns.CreateCampaign;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Campaigns;
 

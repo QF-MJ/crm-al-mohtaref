@@ -1,5 +1,6 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Features.Users;
-using CRM.AlMohtaref.Application.Features.Users;
+using CRM.AlMohtaref.Application.Features.Users.Dtos;
+using CRM.AlMohtaref.Application.Features.Users.GetUser;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

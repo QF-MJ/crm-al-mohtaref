@@ -1,4 +1,5 @@
-using CRM.AlMohtaref.Application.Features.Contacts;
+﻿using CRM.AlMohtaref.Application.Features.Contacts;
+using CRM.AlMohtaref.Application.Features.Contacts.GetContact;
 using Xunit;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Contacts;

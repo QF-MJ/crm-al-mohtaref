@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Campaigns;
+﻿using CRM.AlMohtaref.Application.Features.Campaigns.UpdateCampaign;
 using CRM.AlMohtaref.Domain.Enums;
 using FluentValidation.Results;
 using Xunit;

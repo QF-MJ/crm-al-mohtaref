@@ -1,6 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
-using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using Google;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Services;

@@ -1,8 +1,9 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Contacts;
+namespace CRM.AlMohtaref.Application.Features.Contacts.UpdateContact;
 
 public sealed class UpdateContactCommandHandler(
     IContactRepository contactRepository,

@@ -1,8 +1,9 @@
 ﻿
 using BCrypt.Net;
 using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using MediatR;
 
@@ -18,7 +19,7 @@ namespace CRM.AlMohtaref.Application.Features.Auth.Logout
             if (parts.Length != 2 || !Guid.TryParse(parts[0], out var tokenId))
                 throw new BadRequestException("Refresh token is not valid");
 
-            var token = await refreshRepo.GetById(tokenId, cancellationToken);
+            var token = await refreshRepo.GetByIdAsync(tokenId, cancellationToken);
 
             if (token == null)
                 throw new NotFoundException("Refresh token not found");

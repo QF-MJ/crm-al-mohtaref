@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Features.Users;
+using CRM.AlMohtaref.Application.Features.Users.UpdateUser;
 using CRM.AlMohtaref.Domain.Enums;
 using FluentValidation.TestHelper;
 using Xunit;

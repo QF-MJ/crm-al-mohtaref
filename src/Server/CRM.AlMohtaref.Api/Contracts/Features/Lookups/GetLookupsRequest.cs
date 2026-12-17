@@ -1,5 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Lookups;
-using CRM.AlMohtaref.Application.Features.Lookups.GetLookups;
+﻿using CRM.AlMohtaref.Application.Features.Lookups.GetLookups;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Lookups;
 
