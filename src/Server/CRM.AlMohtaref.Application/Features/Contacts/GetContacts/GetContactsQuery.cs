@@ -1,7 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Attributes;
 using CRM.AlMohtaref.Application.Common.Queries;
-using CRM.AlMohtaref.Domain.Entities.Campaigns;
-using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Contacts.GetContacts;

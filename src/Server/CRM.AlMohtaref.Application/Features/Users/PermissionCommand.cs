@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Users;
+﻿using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Application.Features.Users;
 

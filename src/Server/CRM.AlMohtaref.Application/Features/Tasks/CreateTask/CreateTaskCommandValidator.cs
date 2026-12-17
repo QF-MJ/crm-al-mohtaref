@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Tasks;
+﻿using CRM.AlMohtaref.Domain.Enums;
 using FluentValidation;
 
 namespace CRM.AlMohtaref.Application.Features.Tasks.CreateTask;

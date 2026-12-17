@@ -26,7 +26,7 @@ public class Note
         Id = id;
         Text = text;
         ContactId = contactId;
-        CreatedByUserId = createdByUserId ?? throw new ArgumentNullException(nameof(createdByUserId), "معرف المستخدم مطلوب.");
+        CreatedByUserId = createdByUserId ?? throw new ArgumentException("معرف المستخدم مطلوب.");
     }
 
 }

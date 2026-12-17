@@ -2,7 +2,7 @@
 using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
 using MediatR;
 
-using Role = CRM.AlMohtaref.Domain.Entities.Users.Role;
+using Role = CRM.AlMohtaref.Domain.Enums.Role;
 
 namespace CRM.AlMohtaref.Application.Features.Lookups.GetUsers;
 

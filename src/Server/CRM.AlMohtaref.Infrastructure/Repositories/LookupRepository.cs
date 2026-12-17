@@ -1,12 +1,10 @@
 ﻿using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
 using CRM.AlMohtaref.Application.Interfaces;
-using CRM.AlMohtaref.Domain.Entities.Issues;
-using CRM.AlMohtaref.Domain.Entities.Tasks;
-using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 using CRM.AlMohtaref.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
-using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
+using TaskStatus = CRM.AlMohtaref.Domain.Enums.TaskStatus;
 
 namespace CRM.AlMohtaref.Infrastructure.Repositories
 {

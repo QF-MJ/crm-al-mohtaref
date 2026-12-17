@@ -1,6 +1,6 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Users;
 
-namespace CRM.AlMohtaref.Domain.Entities.Academy;
+namespace CRM.AlMohtaref.Domain.Entities.Students;
 
 public class Course
 {

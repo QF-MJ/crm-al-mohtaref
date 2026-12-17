@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
 using CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
 using CRM.AlMohtaref.Application.Interfaces;
-using CRM.AlMohtaref.Domain.Entities.Questions;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Infrastructure.ExternalServices.ContactImport;
 

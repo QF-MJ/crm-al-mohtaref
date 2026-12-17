@@ -1,6 +1,8 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Questions;
+﻿using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Entities.Forms;
+using CRM.AlMohtaref.Domain.Entities.Students;
 
-namespace CRM.AlMohtaref.Domain.Entities.Contacts;
+namespace CRM.AlMohtaref.Domain.Entities.Tags;
 
 public class Tag
 {

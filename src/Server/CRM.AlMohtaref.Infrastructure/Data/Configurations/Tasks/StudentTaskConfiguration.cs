@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Tasks;
+using CRM.AlMohtaref.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

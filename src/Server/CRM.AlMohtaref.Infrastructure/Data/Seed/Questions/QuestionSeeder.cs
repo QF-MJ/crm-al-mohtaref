@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Questions;
+﻿using CRM.AlMohtaref.Domain.Entities.Forms;
 using Microsoft.EntityFrameworkCore;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;

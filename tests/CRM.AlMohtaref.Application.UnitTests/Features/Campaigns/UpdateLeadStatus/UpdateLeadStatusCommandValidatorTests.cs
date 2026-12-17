@@ -1,5 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Features.Campaigns.UpdateLeadStatus;
-using CRM.AlMohtaref.Domain.Entities.Campaigns;
+using CRM.AlMohtaref.Domain.Enums;
 using FluentValidation.TestHelper;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns.UpdateLeadStatus;

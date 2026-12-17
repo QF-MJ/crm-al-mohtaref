@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Contacts;
+﻿using CRM.AlMohtaref.Domain.Entities.Tags;
 
 namespace CRM.AlMohtaref.Application.Interfaces;
 

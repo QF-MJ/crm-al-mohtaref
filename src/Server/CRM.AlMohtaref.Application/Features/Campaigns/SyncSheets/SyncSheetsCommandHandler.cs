@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
-using CRM.AlMohtaref.Domain.Entities.Questions;
+using CRM.AlMohtaref.Domain.Entities.Forms;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Campaigns.SyncSheets;

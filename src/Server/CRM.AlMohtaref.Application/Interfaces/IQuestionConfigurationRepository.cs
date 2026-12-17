@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Questions;
+﻿using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Application.Interfaces;
 

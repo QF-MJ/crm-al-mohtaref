@@ -1,5 +1,5 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Contacts;
-using CRM.AlMohtaref.Domain.Entities.Questions;
+﻿using CRM.AlMohtaref.Domain.Entities.Forms;
+using CRM.AlMohtaref.Domain.Entities.Tags;
 using Microsoft.EntityFrameworkCore;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;

@@ -3,8 +3,8 @@ using System.Linq.Expressions;
 using System.Reflection;
 using CRM.AlMohtaref.Application.Common.Fields;
 using CRM.AlMohtaref.Application.Interfaces;
-using CRM.AlMohtaref.Domain.Entities.Academy;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Entities.Students;
 
 namespace CRM.AlMohtaref.Infrastructure.Import;
 

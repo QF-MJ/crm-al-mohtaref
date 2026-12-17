@@ -6,7 +6,7 @@ using CRM.AlMohtaref.Domain.Entities.Users;
 using Moq;
 using Task = System.Threading.Tasks.Task;
 using TaskEntity = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
-using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
+using TaskStatus = CRM.AlMohtaref.Domain.Enums.TaskStatus;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Tasks.UpdateTaskStatus;
 

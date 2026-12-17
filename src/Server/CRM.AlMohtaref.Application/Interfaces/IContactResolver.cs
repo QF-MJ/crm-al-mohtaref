@@ -1,6 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
-using CRM.AlMohtaref.Domain.Entities.Academy;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Entities.Students;
 
 namespace CRM.AlMohtaref.Application.Interfaces;
 

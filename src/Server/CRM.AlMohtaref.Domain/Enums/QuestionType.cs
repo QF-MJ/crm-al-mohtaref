@@ -1,4 +1,4 @@
-﻿namespace CRM.AlMohtaref.Domain.Entities.Questions;
+﻿namespace CRM.AlMohtaref.Domain.Enums;
 
 public enum QuestionType
 {

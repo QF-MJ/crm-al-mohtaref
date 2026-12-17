@@ -1,6 +1,6 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Common;
 using CRM.AlMohtaref.Application.Features.Tasks.GetTasks;
-using CRM.AlMohtaref.Domain.Entities.Tasks;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Tasks;
 

@@ -1,6 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Features.Users;
 using CRM.AlMohtaref.Application.Features.Users.CreateUser;
-using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 using FluentValidation.TestHelper;
 using Xunit;
 

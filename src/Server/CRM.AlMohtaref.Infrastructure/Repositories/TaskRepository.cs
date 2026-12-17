@@ -2,8 +2,8 @@
 using CRM.AlMohtaref.Application.Features.Tasks.Dtos;
 using CRM.AlMohtaref.Application.Features.Tasks.GetTasks;
 using CRM.AlMohtaref.Application.Interfaces;
-using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.ExternalServices;
@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 
 using TaskEntity = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
-using TaskType = CRM.AlMohtaref.Domain.Entities.Tasks.TaskType;
+using TaskType = CRM.AlMohtaref.Domain.Enums.TaskType;
 namespace CRM.AlMohtaref.Infrastructure.Repositories;
 
 public class TaskRepository(AppDbContext db)
@@ -354,7 +354,7 @@ public class TaskRepository(AppDbContext db)
             .FirstOrDefaultAsync(ct);
     }
 
-    public async Task<bool> UpdateStatusAsync(Guid taskId, Domain.Entities.Tasks.TaskStatus newStatus, CancellationToken ct = default)
+    public async Task<bool> UpdateStatusAsync(Guid taskId, Domain.Enums.TaskStatus newStatus, CancellationToken ct = default)
     {
         var affected = await db.Tasks
             .Where(t => t.Id == taskId)

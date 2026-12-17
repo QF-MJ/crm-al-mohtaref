@@ -1,5 +1,6 @@
 ﻿using System;
 using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 using Xunit;
 
 namespace CRM.AlMohtaref.Domain.Tests.Entities.Users;

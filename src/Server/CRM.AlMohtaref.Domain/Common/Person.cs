@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Users;
 
-namespace CRM.AlMohtaref.Domain.Entities
+namespace CRM.AlMohtaref.Domain.Common
 {
     public class Person
     {

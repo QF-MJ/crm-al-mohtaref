@@ -1,4 +1,4 @@
-﻿namespace CRM.AlMohtaref.Domain.Entities.Campaigns;
+﻿namespace CRM.AlMohtaref.Domain.Enums;
 
 public enum LeadStatus
 {

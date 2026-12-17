@@ -1,6 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Interfaces;
-using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Entities.Tags;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Tags.AddTag;

@@ -1,6 +1,6 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Academy;
+﻿using CRM.AlMohtaref.Domain.Entities.Tags;
 
-namespace CRM.AlMohtaref.Domain.Entities.Contacts
+namespace CRM.AlMohtaref.Domain.Entities.Students
 {
     public class StudentTag
     {

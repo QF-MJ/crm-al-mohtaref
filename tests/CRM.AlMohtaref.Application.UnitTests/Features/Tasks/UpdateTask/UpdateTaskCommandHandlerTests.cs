@@ -8,8 +8,8 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using TaskEntity = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
-using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
-using TaskType = CRM.AlMohtaref.Domain.Entities.Tasks.TaskType;
+using TaskStatus = CRM.AlMohtaref.Domain.Enums.TaskStatus;
+using TaskType = CRM.AlMohtaref.Domain.Enums.TaskType;
 using UserEntity = CRM.AlMohtaref.Domain.Entities.Users.User;
 using UserPermissionEntity = CRM.AlMohtaref.Domain.Entities.Users.UserPermission;
 

@@ -1,4 +1,4 @@
-﻿namespace CRM.AlMohtaref.Domain.Entities.Questions;
+﻿namespace CRM.AlMohtaref.Domain.Entities.Forms;
 
 // A system field that an answer can be written into (e.g. a column of the lead data).
 public class Field

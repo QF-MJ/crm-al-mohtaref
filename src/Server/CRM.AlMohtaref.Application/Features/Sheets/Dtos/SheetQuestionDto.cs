@@ -1,5 +1,5 @@
 ﻿using System.Text.Json.Serialization;
-using CRM.AlMohtaref.Domain.Entities.Questions;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Application.Features.Sheets.Dtos;
 

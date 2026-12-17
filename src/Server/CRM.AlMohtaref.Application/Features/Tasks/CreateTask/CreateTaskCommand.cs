@@ -1,15 +1,15 @@
 ﻿using CRM.AlMohtaref.Application.Common.Attributes;
-using CRM.AlMohtaref.Domain.Entities.Tasks;
+using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
-using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
+using TaskStatus = CRM.AlMohtaref.Domain.Enums.TaskStatus;
 namespace CRM.AlMohtaref.Application.Features.Tasks.CreateTask;
 
-[AuthorizePermissions(Role = Domain.Entities.Users.Role.Manager, Department = "الإدارة")]
-[AuthorizePermissions(Role = Domain.Entities.Users.Role.Manager, Department = "المبيعات")]
-[AuthorizePermissions(Role = Domain.Entities.Users.Role.Manager, Department = "التسويق")]
-[AuthorizePermissions(Role = Domain.Entities.Users.Role.Manager, Department = "التوجيه الأكاديمي")]
-[AuthorizePermissions(Role = Domain.Entities.Users.Role.Manager, Department = "خدمة العملاء")]
+[AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
+[AuthorizePermissions(Role = Role.Manager, Department = "المبيعات")]
+[AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]
+[AuthorizePermissions(Role = Role.Manager, Department = "التوجيه الأكاديمي")]
+[AuthorizePermissions(Role = Role.Manager, Department = "خدمة العملاء")]
 public record CreateTaskCommand(
     string Title,
     string? Description,

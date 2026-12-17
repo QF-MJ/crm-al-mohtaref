@@ -1,6 +1,6 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Campaigns;
 
-namespace CRM.AlMohtaref.Domain.Entities.Academy;
+namespace CRM.AlMohtaref.Domain.Entities.Students;
 
 public class Track
 {

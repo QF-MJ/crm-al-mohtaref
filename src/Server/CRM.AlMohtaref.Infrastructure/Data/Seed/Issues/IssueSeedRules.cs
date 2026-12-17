@@ -1,5 +1,5 @@
-using IssueState = CRM.AlMohtaref.Domain.Entities.Issues.IssueStatus;
-using TaskState = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
+﻿using IssueState = CRM.AlMohtaref.Domain.Enums.IssueStatus;
+using TaskState = CRM.AlMohtaref.Domain.Enums.TaskStatus;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 

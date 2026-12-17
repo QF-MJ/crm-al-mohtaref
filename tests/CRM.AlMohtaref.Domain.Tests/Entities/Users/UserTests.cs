@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using CRM.AlMohtaref.Domain.Common;
 using CRM.AlMohtaref.Domain.Entities;
 using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 using Xunit;
 
 namespace CRM.AlMohtaref.Domain.Tests.Entities.Users;
@@ -274,7 +276,7 @@ public class UserTests
 
     [Fact]
     public void HasPermissionsChanged_Null_ThrowsArgumentNull() =>
-        Assert.Throws<ArgumentNullException>(() => NewUser().HasPermissionsChanged(null!));
+        Assert.Throws<ArgumentException>(() => NewUser().HasPermissionsChanged(null!));
 
     // ------------------------------------------------------------ SynchronizePermissions
 
@@ -375,14 +377,14 @@ public class UserTests
 
     [Fact]
     public void Synchronize_Null_ThrowsArgumentNull() =>
-        Assert.Throws<ArgumentNullException>(() => NewUser().SynchronizePermissions(null!));
+        Assert.Throws<ArgumentException>(() => NewUser().SynchronizePermissions(null!));
 
     // ------------------------------------------------------------ BUG PROBES (expected to FAIL today)
 
     [Fact]
     [Trait("Category", "BugProbe")]
     public void Constructor_NullPerson_ShouldThrowArgumentNull_NotNullReference() =>
-        Assert.Throws<ArgumentNullException>(
+        Assert.Throws<ArgumentException>(
             () => new User(Guid.NewGuid(), "acc", "hash", null!, "a@b.com"));
 
     [Theory]

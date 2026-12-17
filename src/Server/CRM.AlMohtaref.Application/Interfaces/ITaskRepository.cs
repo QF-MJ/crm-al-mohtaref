@@ -22,7 +22,7 @@ public interface ITaskRepository :
 
     void Add(TaskEntity task);
 
-    Task<bool> UpdateStatusAsync(Guid taskId, Domain.Entities.Tasks.TaskStatus newStatus, CancellationToken ct = default);
+    Task<bool> UpdateStatusAsync(Guid taskId, Domain.Enums.TaskStatus newStatus, CancellationToken ct = default);
 
     Task<TaskEntity?> GetByIdNoTrackingAsync(Guid id, CancellationToken ct = default);
 

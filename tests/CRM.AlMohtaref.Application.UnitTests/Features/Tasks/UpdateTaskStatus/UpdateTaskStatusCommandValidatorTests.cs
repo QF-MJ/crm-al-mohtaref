@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Features.Tasks;
 using CRM.AlMohtaref.Application.Features.Tasks.UpdateTaskStatus;
 using FluentValidation.TestHelper;
-using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
+using TaskStatus = CRM.AlMohtaref.Domain.Enums.TaskStatus;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Tasks.UpdateTaskStatus;
 

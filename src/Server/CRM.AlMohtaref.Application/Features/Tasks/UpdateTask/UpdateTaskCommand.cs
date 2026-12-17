@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Common.Attributes;
-using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
-using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
+using TaskStatus = CRM.AlMohtaref.Domain.Enums.TaskStatus;
 
 namespace CRM.AlMohtaref.Application.Features.Tasks.UpdateTask;
 

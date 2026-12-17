@@ -1,4 +1,4 @@
-﻿namespace CRM.AlMohtaref.Domain.Entities.Users;
+﻿namespace CRM.AlMohtaref.Domain.Enums;
 
 public enum Role
 {

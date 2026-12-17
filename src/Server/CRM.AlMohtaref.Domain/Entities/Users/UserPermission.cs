@@ -1,4 +1,6 @@
-﻿namespace CRM.AlMohtaref.Domain.Entities.Users;
+﻿using CRM.AlMohtaref.Domain.Enums;
+
+namespace CRM.AlMohtaref.Domain.Entities.Users;
 
 public class UserPermission
 {
@@ -24,10 +26,10 @@ public class UserPermission
     public UserPermission(string department, string role)
     {
         if (string.IsNullOrWhiteSpace(department))
-            throw new ArgumentException("اسم القسم لا يمكن أن يكون فارغاً", nameof(department));
+            throw new ArgumentException("اسم القسم لا يمكن أن يكون فارغاً");
 
         if (string.IsNullOrWhiteSpace(role))
-            throw new ArgumentException("الدور الوظيفي لا يمكن أن يكون فارغاً", nameof(role));
+            throw new ArgumentException("الدور الوظيفي لا يمكن أن يكون فارغاً");
 
         User = null!;
         Department = new Department(department);
@@ -35,20 +37,20 @@ public class UserPermission
         {
             "مدير" => Role.Manager,
             "موظف" => Role.Employee,
-            _ => throw new ArgumentException($"الدور الوظيفي غير صالح: '{role}'", nameof(role))
+            _ => throw new ArgumentException($"الدور الوظيفي غير صالح: '{role}'")
         };
     }
 
     public UserPermission(Guid userId, Guid departmentId, Role role)
     {
         if (userId == Guid.Empty)
-            throw new ArgumentException("معرّف المستخدم لا يمكن أن يكون فارغاً", nameof(userId));
+            throw new ArgumentException("معرّف المستخدم لا يمكن أن يكون فارغاً");
 
         if (departmentId == Guid.Empty)
-            throw new ArgumentException("معرّف القسم لا يمكن أن يكون فارغاً", nameof(departmentId));
+            throw new ArgumentException("معرّف القسم لا يمكن أن يكون فارغاً");
 
         if (!Enum.IsDefined(role))
-            throw new ArgumentOutOfRangeException(nameof(role), "قيمة الدور الوظيفي غير صالحة");
+            throw new ArgumentException("قيمة الدور الوظيفي غير صالحة");
 
         User = null!;
         Department = null!;

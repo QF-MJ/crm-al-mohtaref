@@ -1,6 +1,6 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Contacts;
+﻿using CRM.AlMohtaref.Domain.Entities.Tags;
 
-namespace CRM.AlMohtaref.Domain.Entities.Questions;
+namespace CRM.AlMohtaref.Domain.Entities.Forms;
 
 public class OptionTag
 {

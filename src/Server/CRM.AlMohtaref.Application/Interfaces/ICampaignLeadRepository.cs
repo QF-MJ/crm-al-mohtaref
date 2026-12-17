@@ -1,5 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Application.Interfaces;
 

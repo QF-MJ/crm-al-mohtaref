@@ -1,4 +1,4 @@
-using TaskType = CRM.AlMohtaref.Domain.Entities.Tasks.TaskType;
+﻿using TaskType = CRM.AlMohtaref.Domain.Enums.TaskType;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 

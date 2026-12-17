@@ -22,16 +22,16 @@ public class UserRefreshToken
     public UserRefreshToken(Guid id, Guid userId, string? refreshTokenHash, DateTime refreshTokenExpiryTime, DateTime? refreshTokenRevokedAt)
     {
         if (id == Guid.Empty)
-            throw new ArgumentException("معرّف التوكن لا يمكن أن يكون فارغاً", nameof(id));
+            throw new ArgumentException("معرّف التوكن لا يمكن أن يكون فارغاً");
 
         if (userId == Guid.Empty)
-            throw new ArgumentException("معرّف المستخدم لا يمكن أن يكون فارغاً", nameof(userId));
+            throw new ArgumentException("معرّف المستخدم لا يمكن أن يكون فارغاً");
 
         if (string.IsNullOrWhiteSpace(refreshTokenHash))
-            throw new ArgumentException("قيمة التوكن المشفرة لا يمكن أن تكون فارغة", nameof(refreshTokenHash));
+            throw new ArgumentException("قيمة التوكن المشفرة لا يمكن أن تكون فارغة");
 
         if (refreshTokenExpiryTime == default)
-            throw new ArgumentException("تاريخ انتهاء صلاحية التوكن غير صالح", nameof(refreshTokenExpiryTime));
+            throw new ArgumentException("تاريخ انتهاء صلاحية التوكن غير صالح");
 
         Id = id;
         UserId = userId;
@@ -44,7 +44,7 @@ public class UserRefreshToken
     public void RevokeToken(DateTime date)
     {
         if (date == default)
-            throw new ArgumentException("تاريخ إلغاء التوكن غير صالح", nameof(date));
+            throw new ArgumentException("تاريخ إلغاء التوكن غير صالح");
 
         if (RefreshTokenRevokedAt.HasValue)
             return;

@@ -1,5 +1,5 @@
-using TaskState = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
-using TaskType = CRM.AlMohtaref.Domain.Entities.Tasks.TaskType;
+﻿using TaskState = CRM.AlMohtaref.Domain.Enums.TaskStatus;
+using TaskType = CRM.AlMohtaref.Domain.Enums.TaskType;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 

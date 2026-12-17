@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Domain.Entities;
+﻿using CRM.AlMohtaref.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

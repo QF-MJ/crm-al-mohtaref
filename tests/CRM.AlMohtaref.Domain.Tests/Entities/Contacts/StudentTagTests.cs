@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Contacts;
+﻿using CRM.AlMohtaref.Domain.Entities.Students;
 using Xunit;
 
 namespace CRM.AlMohtaref.Domain.Tests.Entities.Contacts;

@@ -1,6 +1,6 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Common;
 using CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
-using CRM.AlMohtaref.Domain.Entities.Campaigns;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Contacts;
 

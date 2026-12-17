@@ -1,7 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Attributes;
 using CRM.AlMohtaref.Application.Features.Questions.UpdateQuestion;
-using CRM.AlMohtaref.Domain.Entities.Questions;
-using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Questions;

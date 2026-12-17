@@ -3,6 +3,7 @@ using CRM.AlMohtaref.Application.Features.Users;
 using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 using Moq;
 using Xunit;
 

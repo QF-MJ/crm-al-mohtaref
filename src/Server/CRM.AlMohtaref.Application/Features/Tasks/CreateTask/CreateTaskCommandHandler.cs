@@ -1,7 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Interfaces;
-using CRM.AlMohtaref.Domain.Entities.Campaigns;
-using CRM.AlMohtaref.Domain.Entities.Tasks;
+using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 using TaskEntity = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
 

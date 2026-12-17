@@ -7,6 +7,7 @@ using CRM.AlMohtaref.Domain.Entities.Users;
 using MediatR;
 using BCrypt.Net;
 using System.Security.Claims;
+using CRM.AlMohtaref.Domain.Enums;
 
 
 namespace CRM.AlMohtaref.Application.Features.Auth.Login

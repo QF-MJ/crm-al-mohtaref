@@ -1,4 +1,4 @@
-﻿namespace CRM.AlMohtaref.Domain.Entities.Issues;
+﻿namespace CRM.AlMohtaref.Domain.Enums;
 
 public enum IssueStatus
 {

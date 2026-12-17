@@ -1,8 +1,10 @@
 ﻿using System.Linq;
+using CRM.AlMohtaref.Domain.Common;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Enums;
 
-namespace CRM.AlMohtaref.Domain.Entities.Academy;
+namespace CRM.AlMohtaref.Domain.Entities.Students;
 
 public class Student : Person
 {

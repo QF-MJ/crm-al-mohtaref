@@ -7,8 +7,8 @@ using Moq;
 using Campaign = CRM.AlMohtaref.Domain.Entities.Campaigns.Campaign;
 using Issue = CRM.AlMohtaref.Domain.Entities.Issues.Issue;
 using TaskEntity = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
-using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
-using TaskType = CRM.AlMohtaref.Domain.Entities.Tasks.TaskType;
+using TaskStatus = CRM.AlMohtaref.Domain.Enums.TaskStatus;
+using TaskType = CRM.AlMohtaref.Domain.Enums.TaskType;
 using UserPermission = CRM.AlMohtaref.Domain.Entities.Users.UserPermission;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Tasks.CreateTask;

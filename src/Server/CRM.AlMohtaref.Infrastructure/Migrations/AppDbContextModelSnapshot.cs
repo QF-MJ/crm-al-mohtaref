@@ -325,7 +325,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.Field", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.Field", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -348,7 +348,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("Fields", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.Option", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.Option", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -367,7 +367,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("Options", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.OptionSet", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.OptionSet", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -388,7 +388,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("OptionSets", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.OptionSetItem", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.OptionSetItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -410,7 +410,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("OptionSetItems", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.OptionTag", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.OptionTag", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -432,7 +432,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("OptionTags", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.Question", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.Question", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -451,7 +451,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("Questions", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.QuestionConfiguration", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.QuestionConfiguration", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -475,7 +475,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("QuestionConfigurations", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.QuestionSheet", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.QuestionSheet", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -507,7 +507,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.ToTable("QuestionSheets", (string)null);
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.Sheet", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.Sheet", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -973,15 +973,15 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Navigation("Task");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.OptionSetItem", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.OptionSetItem", b =>
                 {
-                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Questions.Option", "Option")
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Forms.Option", "Option")
                         .WithMany("OptionSetItems")
                         .HasForeignKey("OptionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Questions.OptionSet", "OptionSet")
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Forms.OptionSet", "OptionSet")
                         .WithMany("Items")
                         .HasForeignKey("OptionSetId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -992,9 +992,9 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Navigation("OptionSet");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.OptionTag", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.OptionTag", b =>
                 {
-                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Questions.Option", "Option")
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Forms.Option", "Option")
                         .WithMany("OptionTags")
                         .HasForeignKey("OptionId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1011,35 +1011,35 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Navigation("Tag");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.QuestionConfiguration", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.QuestionConfiguration", b =>
                 {
-                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Questions.Field", "Field")
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Forms.Field", "Field")
                         .WithOne("Configuration")
-                        .HasForeignKey("CRM.AlMohtaref.Domain.Entities.Questions.QuestionConfiguration", "FieldId")
+                        .HasForeignKey("CRM.AlMohtaref.Domain.Entities.Forms.QuestionConfiguration", "FieldId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Field");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.QuestionSheet", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.QuestionSheet", b =>
                 {
-                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Questions.QuestionConfiguration", "Configuration")
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Forms.QuestionConfiguration", "Configuration")
                         .WithMany("QuestionSheets")
                         .HasForeignKey("ConfigurationId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Questions.OptionSet", "OptionSet")
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Forms.OptionSet", "OptionSet")
                         .WithMany("QuestionSheets")
                         .HasForeignKey("OptionSetId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Questions.Question", "Question")
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Forms.Question", "Question")
                         .WithMany("QuestionSheets")
                         .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Questions.Sheet", "Sheet")
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Forms.Sheet", "Sheet")
                         .WithMany("QuestionSheets")
                         .HasForeignKey("SheetId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1054,7 +1054,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Navigation("Sheet");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.Sheet", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.Sheet", b =>
                 {
                     b.HasOne("CRM.AlMohtaref.Domain.Entities.Campaigns.Campaign", "Campaign")
                         .WithMany("Sheets")
@@ -1213,32 +1213,32 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Navigation("StudentTags");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.Field", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.Field", b =>
                 {
                     b.Navigation("Configuration")
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.Option", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.Option", b =>
                 {
                     b.Navigation("OptionSetItems");
 
                     b.Navigation("OptionTags");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.OptionSet", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.OptionSet", b =>
                 {
                     b.Navigation("Items");
 
                     b.Navigation("QuestionSheets");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.Question", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.Question", b =>
                 {
                     b.Navigation("QuestionSheets");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.QuestionConfiguration", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.QuestionConfiguration", b =>
                 {
                     b.Navigation("QuestionSheets");
                 });
@@ -1254,7 +1254,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Navigation("SubTasks");
                 });
 
-            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Questions.Sheet", b =>
+            modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Forms.Sheet", b =>
                 {
                     b.Navigation("QuestionSheets");
                 });

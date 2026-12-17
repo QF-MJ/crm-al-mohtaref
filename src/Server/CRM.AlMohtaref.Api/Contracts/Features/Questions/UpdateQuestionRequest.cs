@@ -1,5 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Features.Questions;
-using CRM.AlMohtaref.Domain.Entities.Questions;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Questions;
 

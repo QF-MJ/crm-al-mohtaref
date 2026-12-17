@@ -1,4 +1,5 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Academy;
+﻿using CRM.AlMohtaref.Domain.Entities.Students;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Domain.Entities.Campaigns;
 

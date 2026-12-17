@@ -1,6 +1,8 @@
 ﻿using CRM.AlMohtaref.Application.Features.Users;
+using CRM.AlMohtaref.Domain.Common;
 using CRM.AlMohtaref.Domain.Entities;
 using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Users;
 

@@ -1,5 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Features.Campaigns.UpdateLeadStatus;
-using CRM.AlMohtaref.Domain.Entities.Campaigns;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Campaigns;
 

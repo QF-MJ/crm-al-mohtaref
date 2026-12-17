@@ -1,4 +1,6 @@
-﻿namespace CRM.AlMohtaref.Domain.Entities.Questions;
+﻿using CRM.AlMohtaref.Domain.Enums;
+
+namespace CRM.AlMohtaref.Domain.Entities.Forms;
 
 // How a question is handled: its answer type, who it applies to and the field it maps to.
 public class QuestionConfiguration

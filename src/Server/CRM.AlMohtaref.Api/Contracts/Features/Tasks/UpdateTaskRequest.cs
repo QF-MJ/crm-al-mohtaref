@@ -1,5 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Features.Tasks.UpdateTask;
-using TaskStatus = CRM.AlMohtaref.Domain.Entities.Tasks.TaskStatus;
+using TaskStatus = CRM.AlMohtaref.Domain.Enums.TaskStatus;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Tasks;
 
