@@ -1,5 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Tasks.DeleteTask;

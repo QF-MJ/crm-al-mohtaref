@@ -1,6 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;

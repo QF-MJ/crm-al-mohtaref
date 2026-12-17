@@ -1,10 +1,12 @@
 ﻿using CRM.AlMohtaref.Application.Common.Dtos;
 using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Auth;
+using CRM.AlMohtaref.Application.Features.Auth.Dtos;
 using CRM.AlMohtaref.Application.Features.Auth.Login;
 using CRM.AlMohtaref.Application.Features.Auth.RefreshToken;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Common;
 using CRM.AlMohtaref.Domain.Entities;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
@@ -75,7 +77,7 @@ public class RefreshTokenCommandHandlerTests
     private void SetStoredToken(UserRefreshToken? token)
     {
         _oldToken = token!;
-        _refreshTokens.Setup(r => r.GetById(OldTokenId, It.IsAny<CancellationToken>())).ReturnsAsync(token);
+        _refreshTokens.Setup(r => r.GetByIdAsync(OldTokenId, It.IsAny<CancellationToken>())).ReturnsAsync(token);
     }
 
     private Task<RefreshTokenDto> Refresh(string token, CancellationToken ct = default) =>
@@ -141,7 +143,7 @@ public class RefreshTokenCommandHandlerTests
         await Assert.ThrowsAsync<UnauthorizedException>(() => Refresh(OldTokenString));
 
         _refreshTokens.Verify(
-            r => r.RevokeUserTokens(_user.Id, It.IsAny<CancellationToken>()), Times.Once);
+            r => r.RevokeUserTokensAsync(_user.Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -150,7 +152,7 @@ public class RefreshTokenCommandHandlerTests
         await Refresh(OldTokenString);
 
         _refreshTokens.Verify(
-            r => r.RevokeUserTokens(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+            r => r.RevokeUserTokensAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

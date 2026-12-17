@@ -1,6 +1,8 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Lookups.GetUsers;

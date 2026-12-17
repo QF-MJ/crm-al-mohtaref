@@ -1,12 +1,12 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreatsheet;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreadsheet
+namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreatsheetId
 {
     public class UpdateSpreadsheetCommandHandler(ICampaignRepository campaignRepository
         , IGoogleSheetsService googleSheetsService, IUnitOfWork unitOfWork)

@@ -1,5 +1,5 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Common;
-using CRM.AlMohtaref.Application.Features.Users;
+using CRM.AlMohtaref.Application.Features.Users.GetUsers;
 using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Users;

@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Features.Tasks;
 using CRM.AlMohtaref.Application.Features.Tasks.UpdateTaskStatus;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using Moq;
 using Task = System.Threading.Tasks.Task;

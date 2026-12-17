@@ -1,6 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Common.Dtos;
 using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Users;
@@ -8,6 +7,9 @@ using MediatR;
 using BCrypt.Net;
 using System.Security.Claims;
 using CRM.AlMohtaref.Domain.Enums;
+using CRM.AlMohtaref.Application.Interfaces.Services;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Features.Auth.Dtos;
 
 
 namespace CRM.AlMohtaref.Application.Features.Auth.Login

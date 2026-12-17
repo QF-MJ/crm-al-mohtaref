@@ -1,6 +1,6 @@
-﻿using CRM.AlMohtaref.Application.Interfaces;
+﻿using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
-using CRM.AlMohtaref.Infrastructure.Data; 
+using CRM.AlMohtaref.Infrastructure.Data;
 
 namespace CRM.AlMohtaref.Infrastructure.Repositories;
 

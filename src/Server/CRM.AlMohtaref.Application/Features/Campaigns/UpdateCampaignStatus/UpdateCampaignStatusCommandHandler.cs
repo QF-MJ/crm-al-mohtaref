@@ -1,8 +1,8 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateCampaignStatus;
 
 public class UpdateCampaignStatusCommandHandler(ICampaignRepository campaignRepository)
     : IRequestHandler<UpdateCampaignStatusCommand>

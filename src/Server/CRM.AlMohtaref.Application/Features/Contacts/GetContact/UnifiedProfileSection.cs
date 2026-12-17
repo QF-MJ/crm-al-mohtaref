@@ -1,6 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace CRM.AlMohtaref.Application.Features.Contacts;
+namespace CRM.AlMohtaref.Application.Features.Contacts.GetContact;
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum UnifiedProfileSection

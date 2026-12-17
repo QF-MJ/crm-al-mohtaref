@@ -40,7 +40,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Folder Include="Features\GetContact\" />
+	  <Folder Include="Features\Contacts\GetContact\" />
 	</ItemGroup>
 
 </Project>

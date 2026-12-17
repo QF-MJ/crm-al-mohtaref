@@ -1,6 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Features.Campaigns;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Features.Campaigns.UpdateCampaignStatus;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Domain.Enums;
 using Moq;
 using Xunit;
@@ -84,8 +84,7 @@ public class UpdateCampaignStatusCommandHandlerTests
                   .Callback(() => calls.Add("exists"))
                   .ReturnsAsync(true);
         _campaigns.Setup(r => r.UpdateStatusAsync(_id, It.IsAny<CampaignStatus>(), It.IsAny<CancellationToken>()))
-                  .Callback(() => calls.Add("update"))
-                  .ReturnsAsync(1);
+                  .Callback(() => calls.Add("update"));
 
 
         await _handler.Handle(Command(), default);

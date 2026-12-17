@@ -1,7 +1,7 @@
-﻿using CRM.AlMohtaref.Application.Features.Auth.Login;
+﻿using CRM.AlMohtaref.Application.Features.Auth.Dtos;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Auth;
+namespace CRM.AlMohtaref.Application.Features.Auth.Login;
 
 public record LoginCommand(
     string AccountName,

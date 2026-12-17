@@ -1,5 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Questions;
-using CRM.AlMohtaref.Application.Features.Questions.UpdateQuestion;
+﻿using CRM.AlMohtaref.Application.Features.Questions.UpdateQuestion;
 using CRM.AlMohtaref.Domain.Enums;
 using FluentValidation.TestHelper;
 using Xunit;

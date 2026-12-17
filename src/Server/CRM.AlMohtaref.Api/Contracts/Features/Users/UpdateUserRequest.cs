@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Users;
+﻿using CRM.AlMohtaref.Application.Features.Users.UpdateUser;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Users;
 

@@ -1,10 +1,10 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Users;
+namespace CRM.AlMohtaref.Application.Features.Users.UpdateUser;
 
 public sealed class UpdateUserCommandHandler(IUserRepository userRepository, IUserRefreshTokenRepository userRefreshToken, IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateUserCommand>
@@ -35,7 +35,7 @@ public sealed class UpdateUserCommandHandler(IUserRepository userRepository, IUs
 
         if (user.IsActive == false || permissionsChanged)
         {
-            await userRefreshToken.RevokeUserTokens(user.Id, ct);
+            await userRefreshToken.RevokeUserTokensAsync(user.Id, ct);
         }
 
         await unitOfWork.SaveChangesAsync(ct);

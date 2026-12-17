@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Interfaces;
+﻿using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Domain.Entities.Tags;
 using CRM.AlMohtaref.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;

@@ -1,9 +1,11 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Contacts;
+namespace CRM.AlMohtaref.Application.Features.Contacts.GetContact;
 
 public sealed class GetContactQueryHandler(IContactRepository contactRepository, ICurrentUserService currentUser)
     : IOwnershipChecker<List<UnifiedProfileSection>>, IRequestHandler<GetContactQuery, ContactDetailDto>

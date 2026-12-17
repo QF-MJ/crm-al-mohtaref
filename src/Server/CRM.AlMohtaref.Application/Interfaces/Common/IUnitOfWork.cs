@@ -1,7 +1,6 @@
-﻿namespace CRM.AlMohtaref.Application.Interfaces
+﻿namespace CRM.AlMohtaref.Application.Interfaces.Common;
+
+public interface IUnitOfWork : IDisposable
 {
-    public interface IUnitOfWork : IDisposable
-    {
-        Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
-    }
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

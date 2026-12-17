@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Contacts;
+﻿using CRM.AlMohtaref.Application.Features.Contacts.GetContact;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Contacts;
 

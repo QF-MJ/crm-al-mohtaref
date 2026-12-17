@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Notes;
+﻿using CRM.AlMohtaref.Application.Features.Notes.CreateNote;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Contacts;
 

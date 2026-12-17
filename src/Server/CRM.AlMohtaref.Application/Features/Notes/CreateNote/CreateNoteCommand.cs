@@ -2,7 +2,7 @@
 using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Notes;
+namespace CRM.AlMohtaref.Application.Features.Notes.CreateNote;
 
 [AuthorizePermissions(Role = Role.Employee, Department = "المبيعات")]
 [AuthorizePermissions(Role = Role.Manager, Department = "المبيعات")]

@@ -1,8 +1,9 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
-using CRM.AlMohtaref.Application.Features.Users;
-using CRM.AlMohtaref.Application.Interfaces;
-using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Features.Users.Dtos;
+using CRM.AlMohtaref.Application.Features.Users.GetUsers;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using Moq;
 using Xunit;

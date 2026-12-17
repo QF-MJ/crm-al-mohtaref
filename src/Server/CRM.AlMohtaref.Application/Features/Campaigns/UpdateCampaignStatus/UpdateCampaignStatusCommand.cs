@@ -2,7 +2,7 @@
 using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateCampaignStatus;
 
 [AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
 public record UpdateCampaignStatusCommand(

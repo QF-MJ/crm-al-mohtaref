@@ -1,6 +1,6 @@
 ﻿using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Tasks
+namespace CRM.AlMohtaref.Application.Features.Tasks.UpdateTaskStatus
 {
     public sealed record UpdateTaskStatusCommand(
         Guid TaskId,

@@ -1,5 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Attributes;
 using CRM.AlMohtaref.Application.Common.Queries;
+using CRM.AlMohtaref.Application.Features.Contacts.Dtos;
 using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 

@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Users;
+﻿using CRM.AlMohtaref.Application.Features.Users.GetUser;
 using FluentValidation.TestHelper;
 using Xunit;
 

@@ -1,4 +1,4 @@
-﻿using CRM.AlMohtaref.Application.Features.Users;
+﻿using CRM.AlMohtaref.Application.Features.Users.CreateUser;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Users;
 

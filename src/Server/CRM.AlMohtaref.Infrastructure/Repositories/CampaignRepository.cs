@@ -3,13 +3,13 @@ using CRM.AlMohtaref.Application.Features.Campaigns.Dtos;
 using CRM.AlMohtaref.Application.Features.Campaigns.GetCampaign;
 using CRM.AlMohtaref.Application.Features.Campaigns.GetCampaignsPage;
 using CRM.AlMohtaref.Application.Features.Lookups.Dtos;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using CRM.AlMohtaref.Domain.Enums;
 using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
-using CRM.AlMohtaref.Infrastructure.ExternalServices;
+using CRM.AlMohtaref.Infrastructure.Services.ExternalServices;
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
 
@@ -18,9 +18,6 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories;
 public class CampaignRepository(AppDbContext db)
     : ICampaignRepository
 {
-   
-
-
     public async Task<bool> ExistsAsync(Guid id, string title, CancellationToken ct = default)
     {
         return await db.Campaigns
@@ -35,7 +32,7 @@ public class CampaignRepository(AppDbContext db)
             .FirstOrDefaultAsync(u => u.Id == id, ct);
     }
 
-    public async Task<CampaignDto?> GetDtoByIdAsync(Guid id, CancellationToken ct = default)
+    public async Task<CampaignDto?> GetDetailAsync (Guid id, CancellationToken ct = default)
     {
         return await db.Campaigns
             .AsNoTracking()
@@ -63,7 +60,7 @@ public class CampaignRepository(AppDbContext db)
 
 
 
-    public async Task<CampaignsPageDto> GetAllAsync(GetCampaignsPageQuery query, CancellationToken ct = default)
+    public async Task<CampaignsPageDto> SearchAsync(GetCampaignsPageQuery query, CancellationToken ct = default)
     {
         var rows = await db.Campaigns
             .AsNoTracking()
@@ -120,9 +117,9 @@ public class CampaignRepository(AppDbContext db)
             .AnyAsync(c => c.Id == id, ct);
     }
 
-    public async Task<int> UpdateStatusAsync(Guid id, CampaignStatus status, CancellationToken ct = default)
+    public async Task UpdateStatusAsync(Guid id, CampaignStatus status, CancellationToken ct = default)
     {
-        return await db.Campaigns
+        await db.Campaigns
             .Where(c => c.Id == id)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(c => c.CampaignStatus, status), ct);

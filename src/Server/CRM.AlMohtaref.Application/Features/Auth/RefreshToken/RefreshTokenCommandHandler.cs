@@ -1,9 +1,10 @@
 ﻿using CRM.AlMohtaref.Application.Common.Dtos;
 using CRM.AlMohtaref.Application.Common.Exceptions;
+using CRM.AlMohtaref.Application.Features.Auth.Dtos;
 using CRM.AlMohtaref.Application.Features.Auth.Login;
-using CRM.AlMohtaref.Application.Features.Auth.RefreshToken;
-using CRM.AlMohtaref.Application.Interfaces;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using CRM.AlMohtaref.Domain.Extensions;
 using MediatR;
@@ -20,7 +21,7 @@ namespace CRM.AlMohtaref.Application.Features.Auth.RefreshToken
             var id = Guid.Parse(refreshTokenRequest[0]);
             string requestRefreshToken = refreshTokenRequest[1];
 
-            UserRefreshToken? refreshToken = await refreshTokenRepository.GetById(id, ct);
+            UserRefreshToken? refreshToken = await refreshTokenRepository.GetByIdAsync(id, ct);
 
             if (refreshToken == null)
             {
@@ -36,7 +37,7 @@ namespace CRM.AlMohtaref.Application.Features.Auth.RefreshToken
 
             if (refreshToken.RefreshTokenRevokedAt != null)
             {
-                await refreshTokenRepository.RevokeUserTokens(refreshToken.UserId, ct);
+                await refreshTokenRepository.RevokeUserTokensAsync(refreshToken.UserId, ct);
                 throw new UnauthorizedException("Refresh token revoked");
             }
 

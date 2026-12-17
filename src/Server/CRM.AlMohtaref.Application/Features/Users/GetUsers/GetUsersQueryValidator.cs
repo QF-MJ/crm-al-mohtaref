@@ -1,7 +1,7 @@
 ﻿using FluentValidation;
 using CRM.AlMohtaref.Application.Common.Queries;
 
-namespace CRM.AlMohtaref.Application.Features.Users;
+namespace CRM.AlMohtaref.Application.Features.Users.GetUsers;
 
 public sealed class GetUsersQueryValidator : AbstractValidator<GetUsersQuery>
 {

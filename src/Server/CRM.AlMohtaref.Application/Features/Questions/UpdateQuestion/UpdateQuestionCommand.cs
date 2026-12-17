@@ -1,9 +1,8 @@
 ﻿using CRM.AlMohtaref.Application.Common.Attributes;
-using CRM.AlMohtaref.Application.Features.Questions.UpdateQuestion;
 using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Questions;
+namespace CRM.AlMohtaref.Application.Features.Questions.UpdateQuestion;
 
 
 [AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]

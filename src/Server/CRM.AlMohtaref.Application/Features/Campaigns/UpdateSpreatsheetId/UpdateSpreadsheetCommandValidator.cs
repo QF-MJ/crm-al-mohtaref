@@ -1,8 +1,7 @@
-﻿using CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreatsheet;
-using FluentValidation;
+﻿using FluentValidation;
 using System.Text.RegularExpressions;
 
-namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreadsheet;
+namespace CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreatsheetId;
 
 public sealed class UpdateSpreadsheetCommandValidator : AbstractValidator<UpdateSpreadsheetCommand>
 {

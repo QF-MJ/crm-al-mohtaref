@@ -1,4 +1,7 @@
-using CRM.AlMohtaref.Application.Interfaces;
+﻿using CRM.AlMohtaref.Application.Interfaces.Services;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Campaigns.Seeders;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Forms.Seeders;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Tasks.Seeders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 

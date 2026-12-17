@@ -1,8 +1,7 @@
-﻿using CRM.AlMohtaref.Application.Features.Questions.UpdateQuestion;
-using CRM.AlMohtaref.Domain.Enums;
+﻿using CRM.AlMohtaref.Domain.Enums;
 using FluentValidation;
 
-namespace CRM.AlMohtaref.Application.Features.Questions;
+namespace CRM.AlMohtaref.Application.Features.Questions.UpdateQuestion;
 
 public class UpdateQuestionCommandValidator : AbstractValidator<UpdateQuestionCommand>
 {

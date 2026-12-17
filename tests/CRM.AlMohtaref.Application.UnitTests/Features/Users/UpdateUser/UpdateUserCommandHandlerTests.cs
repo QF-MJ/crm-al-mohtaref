@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
-using CRM.AlMohtaref.Application.Features.Users;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Features.Users.UpdateUser;
 using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using CRM.AlMohtaref.Domain.Enums;
 using Moq;
@@ -29,7 +29,7 @@ public class UpdateUserCommandHandlerTests
         => new(user.Id, "new.account", "New Name", "new@example.com", isActive, UsersTestData.Perms(permissions));
 
     private void VerifyTokensRevoked(Guid userId, Times times)
-        => _tokens.Verify(x => x.RevokeUserTokens(userId, It.IsAny<CancellationToken>()), times);
+        => _tokens.Verify(x => x.RevokeUserTokensAsync(userId, It.IsAny<CancellationToken>()), times);
 
     // ------------------------------ guard clauses ------------------------------
 
@@ -233,7 +233,7 @@ public class UpdateUserCommandHandlerTests
 
         _users.Verify(x => x.GetByIdAsync(user.Id, It.Is<CancellationToken>(t => t == token)), Times.Once());
         _users.Verify(x => x.ExistsAsync(user.Id, It.IsAny<string>(), It.IsAny<string>(), It.Is<CancellationToken>(t => t == token)), Times.Once());
-        _tokens.Verify(x => x.RevokeUserTokens(user.Id, It.Is<CancellationToken>(t => t == token)), Times.Once());
+        _tokens.Verify(x => x.RevokeUserTokensAsync(user.Id, It.Is<CancellationToken>(t => t == token)), Times.Once());
         _unitOfWork.Verify(x => x.SaveChangesAsync(It.Is<CancellationToken>(t => t == token)), Times.Once());
     }
 

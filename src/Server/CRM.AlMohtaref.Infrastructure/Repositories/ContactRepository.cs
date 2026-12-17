@@ -1,16 +1,16 @@
 ﻿using CRM.AlMohtaref.Application.Common.Dtos;
-using CRM.AlMohtaref.Application.Features.Contacts;
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos;
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail.ContactSection;
 using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail.StudentSection;
+using CRM.AlMohtaref.Application.Features.Contacts.GetContact;
 using CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Students;
 using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
-using CRM.AlMohtaref.Infrastructure.ExternalServices;
+using CRM.AlMohtaref.Infrastructure.Services.ExternalServices;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 

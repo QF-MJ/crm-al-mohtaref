@@ -1,6 +1,6 @@
 ﻿using FluentValidation;
 
-namespace CRM.AlMohtaref.Application.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.Features.Campaigns.CreateCampaign;
 
 public class CreateCampaignCommandValidator : AbstractValidator<CreateCampaignCommand>
 {

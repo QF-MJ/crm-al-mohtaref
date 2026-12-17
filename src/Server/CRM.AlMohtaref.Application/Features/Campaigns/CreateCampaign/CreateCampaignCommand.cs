@@ -2,7 +2,7 @@
 using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
-namespace CRM.AlMohtaref.Application.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.Features.Campaigns.CreateCampaign;
 
 [AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]
 [AuthorizePermissions(Role = Role.Manager , Department = "الإدارة")]

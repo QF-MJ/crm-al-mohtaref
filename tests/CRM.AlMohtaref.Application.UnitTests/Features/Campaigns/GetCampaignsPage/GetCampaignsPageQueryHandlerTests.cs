@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Common.Dtos;
 using CRM.AlMohtaref.Application.Features.Campaigns.Dtos;
 using CRM.AlMohtaref.Application.Features.Campaigns.GetCampaignsPage;
-using CRM.AlMohtaref.Application.Interfaces;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using Moq;
 using Xunit;
 
@@ -30,7 +30,7 @@ public class GetCampaignsPageQueryHandlerTests
             Page = new PageDto(1, false)
         };
 
-        _repo.Setup(r => r.GetAllAsync(query, CancellationToken.None)).ReturnsAsync(expectedPage);
+        _repo.Setup(r => r.SearchAsync(query, CancellationToken.None)).ReturnsAsync(expectedPage);
 
         var result = await _handler.Handle(query, CancellationToken.None);
 
@@ -44,12 +44,12 @@ public class GetCampaignsPageQueryHandlerTests
     {
         var query = new GetCampaignsPageQuery(
             PageNumber: 3, Title: "حملة", Budget: 500m, TrackName: "مسار", CampaignStatus: Domain.Enums.CampaignStatus.Cancelled);
-        _repo.Setup(r => r.GetAllAsync(It.IsAny<GetCampaignsPageQuery>(), CancellationToken.None))
+        _repo.Setup(r => r.SearchAsync(It.IsAny<GetCampaignsPageQuery>(), CancellationToken.None))
             .ReturnsAsync(new CampaignsPageDto());
 
         await _handler.Handle(query, CancellationToken.None);
 
-        _repo.Verify(r => r.GetAllAsync(query, CancellationToken.None), Times.Once);
+        _repo.Verify(r => r.SearchAsync(query, CancellationToken.None), Times.Once);
         _repo.VerifyNoOtherCalls();
     }
 
@@ -58,7 +58,7 @@ public class GetCampaignsPageQueryHandlerTests
     public async Task RepositoryException_IsPropagated()
     {
         var query = new GetCampaignsPageQuery();
-        _repo.Setup(r => r.GetAllAsync(query, CancellationToken.None)).ThrowsAsync(new InvalidOperationException("db"));
+        _repo.Setup(r => r.SearchAsync(query, CancellationToken.None)).ThrowsAsync(new InvalidOperationException("db"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => _handler.Handle(query, CancellationToken.None));
