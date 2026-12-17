@@ -10,6 +10,7 @@ import { communicationsRoutes } from '@/features/communications'
 import { campaignsRoutes } from '@/features/campaigns'
 import { sheetsRoutes } from '@/features/sheets'
 import { tasksRoutes } from '@/features/tasks'
+import { upcomingRoutes } from '@/features/upcoming'
 import { academicRoutes } from '@/features/academic'
 import { issuesRoutes } from '@/features/issues'
 import { RequireAuth } from './guards/RequireAuth'
@@ -35,6 +36,7 @@ const featureRoutes: AppRoute[] = [
   ...tasksRoutes,
   ...campaignsRoutes,
   ...sheetsRoutes,
+  ...upcomingRoutes,
   ...(import.meta.env.DEV ? previewRoutes : []),
 ]
 
