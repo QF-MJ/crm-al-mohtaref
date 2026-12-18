@@ -990,7 +990,8 @@
     "assigneeAny": "الجميع",
     "department": "القسم",
     "allDepartments": "كل الأقسام",
-    "createdByMeOnly": "المهام التي أنشأتُها فقط"
+    "createdByMeOnly": "المهام التي أنشأتُها فقط",
+    "period": "الفترة"
   },
   "sheets": {
     "title": "الشيت",

@@ -987,7 +987,8 @@
     "assigneeAny": "Everyone",
     "department": "Department",
     "allDepartments": "All departments",
-    "createdByMeOnly": "Only tasks I created"
+    "createdByMeOnly": "Only tasks I created",
+    "period": "Period"
   },
   "sheets": {
     "title": "Sheet",
