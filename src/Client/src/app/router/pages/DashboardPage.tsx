@@ -473,7 +473,7 @@ function StatCard({
       to={to}
       viewTransition
       className={cn(
-        'ws-card-hover ws-spotlight group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card p-4 shadow-sm',
+        'ws-card-hover group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card p-4 shadow-sm',
         tone === 'alert' && 'ws-stat-alert',
         className,
       )}

@@ -560,7 +560,7 @@ a[class*='inline-flex']:active {
 
 .ws-card-hover:hover {
   box-shadow: var(--shadow-md);
-  border-color: color-mix(in oklab, var(--brand-accent) 35%, var(--border));
+  border-color: var(--input);
   transform: translateY(-1px);
 }
 
