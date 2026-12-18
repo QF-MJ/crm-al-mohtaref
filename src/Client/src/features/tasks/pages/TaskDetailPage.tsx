@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ArrowRight, Info, ListTree, Pencil, RefreshCw, Users } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -39,9 +39,12 @@ export function TaskDetailPage() {
 
   if (taskQuery.isLoading) {
     return (
-      <section className="space-y-5">
-        <PageHeader backTo={paths.tasks}
-        breadcrumb={t('tasks.detailBreadcrumb')} title={t('tasks.detailTitle')} />
+      <section className="space-y-4">
+        <PageHeader
+          backTo={paths.tasks}
+          breadcrumb={t('tasks.detailBreadcrumb')}
+          title={t('tasks.detailTitle')}
+        />
         <div
           className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6"
           aria-busy="true"
@@ -62,8 +65,11 @@ export function TaskDetailPage() {
   if (!taskId || taskQuery.isError || !taskQuery.data) {
     return (
       <section className="space-y-5">
-        <PageHeader backTo={paths.tasks}
-        breadcrumb={t('tasks.detailBreadcrumb')} title={t('tasks.detailTitle')} />
+        <PageHeader
+          backTo={paths.tasks}
+          breadcrumb={t('tasks.detailBreadcrumb')}
+          title={t('tasks.detailTitle')}
+        />
         <div className="rounded-2xl border border-slate-200 bg-white">
           <ErrorState
             error={taskQuery.error ?? { status: 404, message: t('tasks.notFound') }}
@@ -87,7 +93,6 @@ export function TaskDetailPage() {
       linkable={canOpenUser(user?.id, access, userId, managedUsersQuery.data)}
     />
   )
-  const hasSideCards = Boolean(task.contacts || task.subTasks)
   const statusCard = <StatusCard task={task} canChange={canChangeStatus} />
 
   return (
@@ -104,11 +109,8 @@ export function TaskDetailPage() {
           canEdit || canDelete ? (
             <div className="flex flex-wrap items-center gap-2">
               {canEdit && (
-                <Link
-                  to={paths.taskEdit(task.id)}
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                >
-                  <Pencil aria-hidden="true" className="size-4" />
+                <Link to={paths.taskEdit(task.id)} className={buttonVariants()}>
+                  <Pencil aria-hidden="true" />
                   {t('tasks.edit')}
                 </Link>
               )}
@@ -118,61 +120,51 @@ export function TaskDetailPage() {
         }
       />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SummaryItem label={t('tasks.assignee')}>{userLink(task.assignedToUser)}</SummaryItem>
-          <SummaryItem label={t('tasks.startTime')}>
-            {formatDateTime(task.startTime, locale)}
-          </SummaryItem>
-          <SummaryItem label={t('tasks.endTime')}>
-            {formatDateTime(task.endTime, locale)}
-          </SummaryItem>
-          <SummaryItem label={t('tasks.statusLabel')}>
-            <TaskStatusBadge statusName={task.statusName} />
-          </SummaryItem>
-        </dl>
-      </section>
-
-      {/* عمودان مستقلان بالارتفاع (items-start): طول قائمة المهام الفرعية لا يمدّ بطاقة التفاصيل */}
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <div className="space-y-5">
-          <Card icon={Info} title={t('tasks.detailsCard')} description={t('tasks.detailsCardHint')}>
-            <div className="space-y-4">
-              <div>
-                <p className="text-xs text-slate-500">{t('tasks.description')}</p>
-                <p
-                  className="mt-1 whitespace-pre-line rounded-xl bg-slate-50 p-3 text-sm leading-7 text-slate-700"
-                  dir="auto"
-                >
-                  {task.description?.trim() || t('tasks.noDescription')}
-                </p>
-              </div>
-              <dl className="grid gap-4 sm:grid-cols-2">
-                <SummaryItem label={t('tasks.typeLabel')}>{typeLabel(task.typeName)}</SummaryItem>
-                <SummaryItem label={t('tasks.createdBy')}>
-                  {userLink(task.createdByUser)}
+      <div className="grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
+        <aside className="space-y-4">
+          <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+            <h2 className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">
+              {t('shell.details')}
+            </h2>
+            <dl className="space-y-3 p-4">
+              <SummaryItem label={t('tasks.statusLabel')}>
+                <TaskStatusBadge statusName={task.statusName} />
+              </SummaryItem>
+              <SummaryItem label={t('tasks.assignee')}>{userLink(task.assignedToUser)}</SummaryItem>
+              <SummaryItem label={t('tasks.startTime')}>
+                {formatDateTime(task.startTime, locale)}
+              </SummaryItem>
+              <SummaryItem label={t('tasks.endTime')}>
+                {formatDateTime(task.endTime, locale)}
+              </SummaryItem>
+              <SummaryItem label={t('tasks.typeLabel')}>{typeLabel(task.typeName)}</SummaryItem>
+              <SummaryItem label={t('tasks.createdBy')}>{userLink(task.createdByUser)}</SummaryItem>
+              {task.parentTask && (
+                <SummaryItem label={t('tasks.parentTask')}>
+                  <Link
+                    to={paths.task(task.parentTask.id)}
+                    className="text-primary hover:underline"
+                    dir="auto"
+                  >
+                    {task.parentTask.title}
+                  </Link>
+                  <span className="ms-2 text-xs text-muted-foreground">
+                    ({typeLabel(task.parentTask.typeName)})
+                  </span>
                 </SummaryItem>
-                {task.parentTask && (
-                  <SummaryItem label={t('tasks.parentTask')}>
-                    <Link
-                      to={paths.task(task.parentTask.id)}
-                      className="text-primary hover:underline"
-                      dir="auto"
-                    >
-                      {task.parentTask.title}
-                    </Link>
-                    <span className="ms-2 text-xs text-slate-500">
-                      ({typeLabel(task.parentTask.typeName)})
-                    </span>
-                  </SummaryItem>
-                )}
-              </dl>
-            </div>
-          </Card>
-          {hasSideCards && statusCard}
-        </div>
+              )}
+            </dl>
+          </section>
+          {statusCard}
+        </aside>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-4">
+          <Card icon={Info} title={t('tasks.description')}>
+            <p className="whitespace-pre-line text-sm leading-7 text-foreground/85" dir="auto">
+              {task.description?.trim() || t('tasks.noDescription')}
+            </p>
+          </Card>
+
           {task.contacts && (
             <Card
               icon={Users}
@@ -190,15 +182,15 @@ export function TaskDetailPage() {
               description={t('tasks.subTaskCount', { count: task.subTasks.length })}
             >
               {task.subTasks.length === 0 ? (
-                <p className="text-sm text-slate-500">{t('tasks.noSubTasks')}</p>
+                <p className="text-sm text-muted-foreground">{t('tasks.noSubTasks')}</p>
               ) : (
-                <ul className="max-h-[36rem] space-y-3 overflow-y-auto pe-1">
+                <ul className="max-h-[36rem] space-y-2.5 overflow-y-auto pe-1">
                   {task.subTasks.map((subTask, index) => (
-                    <li key={subTask.id} className="rounded-xl border border-slate-200 p-3">
+                    <li key={subTask.id} className="rounded-md border border-border p-3">
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <Link
                           to={paths.task(subTask.id)}
-                          className="text-sm font-medium text-primary hover:underline"
+                          className="text-sm font-semibold text-foreground hover:text-primary hover:underline"
                         >
                           {t('tasks.subTaskNumber', { number: index + 1 })}
                         </Link>
@@ -214,8 +206,6 @@ export function TaskDetailPage() {
               )}
             </Card>
           )}
-
-          {!hasSideCards && statusCard}
         </div>
       </div>
 
@@ -296,13 +286,15 @@ function Card({
   children: ReactNode
 }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="flex items-center gap-2 font-semibold text-slate-900">
-        <Icon aria-hidden="true" className="size-4 text-slate-400" />
-        {title}
-      </h2>
-      {description && <p className="mt-1 text-xs leading-6 text-slate-500">{description}</p>}
-      <div className="mt-4">{children}</div>
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <header className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-border px-4 py-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+          {title}
+        </h2>
+        {description && <p className="text-xs text-muted-foreground">{description}</p>}
+      </header>
+      <div className="p-4">{children}</div>
     </section>
   )
 }
@@ -320,9 +312,9 @@ function UserName({ user, linkable }: { user: TaskUser | undefined; linkable: bo
 
 function SummaryItem({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="space-y-1">
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="text-sm font-medium text-slate-800">{children}</dd>
+    <div className="space-y-0.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-sm font-medium text-foreground">{children}</dd>
     </div>
   )
 }

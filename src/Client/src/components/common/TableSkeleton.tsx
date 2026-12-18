@@ -15,8 +15,11 @@ export function TableSkeleton({ rows = 5, columns = 4 }: TableSkeletonProps) {
           {Array.from({ length: columns }, (_, columnIndex) => (
             <div
               key={columnIndex}
-              className="h-3.5 animate-pulse rounded-md bg-slate-100"
-              style={{ animationDelay: `${(rowIndex + columnIndex) * 60}ms` }}
+              className="ws-skeleton h-3.5 rounded-md"
+              style={{
+                animationDelay: `${rowIndex * 80}ms`,
+                width: columnIndex === 0 ? '80%' : '60%',
+              }}
             />
           ))}
         </div>

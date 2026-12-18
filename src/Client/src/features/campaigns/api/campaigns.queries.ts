@@ -21,10 +21,11 @@ export const campaignKeys = {
   detail: (campaignId: string) => ['campaigns', 'detail', campaignId] as const,
 }
 
-export function useCampaigns(filters: CampaignFilters) {
+export function useCampaigns(filters: CampaignFilters, enabled = true) {
   return useQuery({
     queryKey: campaignKeys.list(filters),
     queryFn: ({ signal }) => getCampaigns(filters, signal),
+    enabled,
     // نبقي الصفحة الحالية ظاهرة أثناء تحميل الصفحة التالية
     placeholderData: keepPreviousData,
   })

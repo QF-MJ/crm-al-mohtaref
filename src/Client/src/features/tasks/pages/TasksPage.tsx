@@ -1,15 +1,26 @@
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ListChecks, Plus, Search } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import {
+  Building2,
+  CalendarRange,
+  Columns3,
+  ListChecks,
+  ListTree,
+  Plus,
+  Shapes,
+  UserRound,
+} from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, type SelectOption } from '@/components/ui/select'
+import type { SelectOption } from '@/components/ui/select'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
+import { FilterField, ListCard, ListToolbar, ToolbarSearch } from '@/components/common/ListToolbar'
+import { ClearFiltersButton, FilterPill, OptionList } from '@/components/common/FilterPill'
 import { paths } from '@/app/router/paths'
 import { usePersistedSearchParams, toSearchParams } from '@/hooks/usePersistedSearchParams'
 import { useAccess } from '@/permissions/useAccess'
@@ -185,12 +196,6 @@ export function TasksPage() {
       }),
     )
 
-  const applyFilters = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (rangeInvalid) return
-    save(draft, view)
-  }
-
   // التصفير الوحيد للفلاتر والتبويب
   const clearFilters = () => setParams(new URLSearchParams())
 
@@ -225,141 +230,189 @@ export function TasksPage() {
   const update = <K extends keyof DraftFilters>(key: K, value: DraftFilters[K]) =>
     setDraft((current) => ({ ...current, [key]: value }))
 
+  const patch = (next: Partial<DraftFilters>) => save({ ...applied, ...next }, view)
+  const applyPeriod = () => {
+    if (rangeInvalid) return
+    patch({ from: draft.from, to: draft.to, createdByMe: draft.createdByMe })
+  }
+
+  const pillOptions = (options: SelectOption[]) => options.filter((option) => option.value !== '')
+  const labelOf = (options: SelectOption[], value: string) =>
+    value ? options.find((option) => option.value === value)?.label : undefined
+  const periodLabel = [
+    [applied.from, applied.to].filter(Boolean).join(' ← '),
+    applied.createdByMe ? t('tasks.createdByMeOnly') : '',
+  ]
+    .filter(Boolean)
+    .join('، ')
+
   return (
-    <section className="space-y-5">
+    <section className="space-y-4">
       <PageHeader
+        icon={ListChecks}
         breadcrumb={t('tasks.breadcrumb')}
         title={t('tasks.title')}
         description={access.isManager ? t('tasks.subtitleManager') : t('tasks.subtitle')}
         actions={
           access.can('tasks.create') ? (
-            <Link
-              to={paths.taskNew}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              <Plus aria-hidden="true" className="size-4" />
+            <Link to={paths.taskNew} className={buttonVariants()}>
+              <Plus aria-hidden="true" />
               {t('tasks.create')}
             </Link>
           ) : null
         }
       />
 
-      <form
-        onSubmit={applyFilters}
-        aria-label={t('tasks.filters')}
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
-      >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <FilterField label={t('tasks.taskTitle')}>
-            <Input
-              value={draft.title}
-              maxLength={200}
-              placeholder={t('tasks.titlePlaceholder')}
-              onChange={(event) => update('title', event.target.value)}
+      <ListCard className="scroll-mt-4">
+        <section ref={resultsRef} aria-label={t('tasks.filters')}>
+          <ListToolbar
+            end={
+              <div
+                role="group"
+                aria-label={t('tasks.viewMode')}
+                className="inline-flex rounded-md border border-border bg-muted p-0.5"
+              >
+                <ViewToggle active={view === 'board'} onClick={() => changeView('board')}>
+                  <Columns3 aria-hidden="true" className="size-3.5" />
+                  {t('tasks.viewBoard')}
+                </ViewToggle>
+                <ViewToggle active={view === 'grouped'} onClick={() => changeView('grouped')}>
+                  <ListTree aria-hidden="true" className="size-3.5" />
+                  {t('tasks.viewGrouped')}
+                </ViewToggle>
+              </div>
+            }
+          >
+            <ToolbarSearch
+              value={applied.title}
+              onChange={(title) => patch({ title })}
+              placeholder={t('tasks.searchPlaceholder')}
             />
-          </FilterField>
-          <FilterField label={t('tasks.typeLabel')}>
-            <Select
-              value={draft.type}
-              onValueChange={(type) => update('type', type)}
-              options={typeOptions}
-            />
-          </FilterField>
-          {access.isManager && (
-            <FilterField label={t('tasks.department')}>
-              <Select
-                value={resolveDepartment(draft.departmentId)}
-                onValueChange={(departmentId) => update('departmentId', departmentId)}
-                options={departmentFilterOptions}
-                disabled={lookupsQuery.isLoading || departmentFilterOptions.length <= 1}
-              />
-            </FilterField>
-          )}
-          {access.isManager && (
-            <FilterField label={t('tasks.assignee')}>
-              <Select
-                value={resolveAssignee(draft.assignee)}
-                onValueChange={(assignee) => update('assignee', assignee)}
-                options={assigneeOptions}
-                disabled={managedUsersQuery.isLoading}
-              />
-            </FilterField>
-          )}
-          <FilterField label={t('tasks.from')}>
-            <Input
-              type="date"
-              value={draft.from}
-              max={draft.to || undefined}
-              onChange={(event) => update('from', event.target.value)}
-            />
-          </FilterField>
-          <FilterField label={t('tasks.to')}>
-            <Input
-              type="date"
-              value={draft.to}
-              min={draft.from || undefined}
-              onChange={(event) => update('to', event.target.value)}
-            />
-          </FilterField>
-        </div>
+            <FilterPill
+              icon={Shapes}
+              label={t('tasks.typeLabel')}
+              value={labelOf(typeOptions, applied.type)}
+              onClear={() => patch({ type: '' })}
+            >
+              {(close) => (
+                <OptionList
+                  options={pillOptions(typeOptions)}
+                  value={applied.type}
+                  onSelect={(type) => {
+                    patch({ type })
+                    close()
+                  }}
+                />
+              )}
+            </FilterPill>
+            {access.isManager && departmentFilterOptions.length > 1 && (
+              <FilterPill
+                icon={Building2}
+                label={t('tasks.department')}
+                value={labelOf(departmentFilterOptions, resolveDepartment(applied.departmentId))}
+                onClear={access.isAdmin ? () => patch({ departmentId: '' }) : undefined}
+              >
+                {(close) => (
+                  <OptionList
+                    options={pillOptions(departmentFilterOptions)}
+                    value={resolveDepartment(applied.departmentId)}
+                    onSelect={(departmentId) => {
+                      patch({ departmentId })
+                      close()
+                    }}
+                  />
+                )}
+              </FilterPill>
+            )}
+            {access.isManager && (
+              <FilterPill
+                icon={UserRound}
+                label={t('tasks.assignee')}
+                value={labelOf(assigneeOptions, resolveAssignee(applied.assignee))}
+                onClear={() => patch({ assignee: '' })}
+              >
+                {(close) => (
+                  <OptionList
+                    options={pillOptions(assigneeOptions)}
+                    value={resolveAssignee(applied.assignee)}
+                    onSelect={(assignee) => {
+                      patch({ assignee })
+                      close()
+                    }}
+                  />
+                )}
+              </FilterPill>
+            )}
+            <FilterPill
+              icon={CalendarRange}
+              label={t('tasks.period')}
+              value={periodLabel || undefined}
+              onClear={() => patch({ from: '', to: '', createdByMe: false })}
+              panelClassName="w-80"
+            >
+              {(close) => (
+                <form
+                  noValidate
+                  className="space-y-3 p-3"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    if (rangeInvalid) return
+                    applyPeriod()
+                    close()
+                  }}
+                >
+                  <div className="grid grid-cols-2 gap-2">
+                    <FilterField label={t('tasks.from')}>
+                      <Input
+                        type="date"
+                        value={draft.from}
+                        max={draft.to || undefined}
+                        onChange={(event) => update('from', event.target.value)}
+                        className="h-8 text-sm"
+                      />
+                    </FilterField>
+                    <FilterField label={t('tasks.to')}>
+                      <Input
+                        type="date"
+                        value={draft.to}
+                        min={draft.from || undefined}
+                        onChange={(event) => update('to', event.target.value)}
+                        className="h-8 text-sm"
+                      />
+                    </FilterField>
+                  </div>
+                  <p className="text-xs leading-5 text-muted-foreground">{t('tasks.rangeHint')}</p>
+                  {rangeInvalid && (
+                    <p role="alert" className="text-xs text-destructive">
+                      {t('tasks.rangeInvalid')}
+                    </p>
+                  )}
+                  {access.isManager && (
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground/80">
+                      <input
+                        type="checkbox"
+                        checked={draft.createdByMe}
+                        onChange={(event) => update('createdByMe', event.target.checked)}
+                        className="size-4 cursor-pointer rounded border-slate-300 accent-teal-700"
+                      />
+                      {t('tasks.createdByMeOnly')}
+                    </label>
+                  )}
+                  <Button type="submit" size="sm" className="w-full" disabled={rangeInvalid}>
+                    {t('shell.apply')}
+                  </Button>
+                </form>
+              )}
+            </FilterPill>
+            {hasFilters && <ClearFiltersButton onClick={clearFilters} />}
+          </ListToolbar>
+        </section>
 
-        {access.isManager && (
-          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={draft.createdByMe}
-              onChange={(event) => update('createdByMe', event.target.checked)}
-              className="size-4 cursor-pointer rounded border-slate-300 accent-teal-700"
-            />
-            {t('tasks.createdByMeOnly')}
-          </label>
-        )}
-
-        <p className="mt-3 text-xs leading-6 text-slate-500">{t('tasks.rangeHint')}</p>
-        {rangeInvalid && (
-          <p role="alert" className="mt-1 text-sm text-destructive">
-            {t('tasks.rangeInvalid')}
-          </p>
-        )}
         {(managedUsersQuery.isError || lookupsQuery.isError) && (
-          <p role="alert" className="mt-1 text-sm text-destructive">
+          <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
             {t('tasks.assigneesError')}
           </p>
         )}
-
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <Button type="submit" size="sm" disabled={rangeInvalid}>
-            <Search aria-hidden="true" />
-            {t('actions.search')}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
-            {t('tasks.clearFilters')}
-          </Button>
-        </div>
-      </form>
-
-      <section
-        ref={resultsRef}
-        className="scroll-mt-4 rounded-2xl border border-slate-200 bg-white shadow-sm"
-      >
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
-          <div>
-            <h2 className="font-semibold text-slate-900">{t(`tasks.${view}Title`)}</h2>
-            <p className="mt-1 text-xs leading-6 text-slate-500">{t(`tasks.${view}Description`)}</p>
-          </div>
-          <div
-            role="group"
-            aria-label={t('tasks.viewMode')}
-            className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
-          >
-            <ViewToggle active={view === 'board'} onClick={() => changeView('board')}>
-              {t('tasks.viewBoard')}
-            </ViewToggle>
-            <ViewToggle active={view === 'grouped'} onClick={() => changeView('grouped')}>
-              {t('tasks.viewGrouped')}
-            </ViewToggle>
-          </div>
-        </header>
 
         {tasksQuery.isLoading || waitingForLookups ? (
           <TableSkeleton rows={6} columns={5} />
@@ -406,7 +459,7 @@ export function TasksPage() {
             />
           </>
         )}
-      </section>
+      </ListCard>
     </section>
   )
 }
@@ -426,20 +479,13 @@ function ViewToggle({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'h-8 rounded-md px-3 text-xs font-medium transition-colors',
-        active ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500 hover:text-slate-700',
+        'inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors',
+        active
+          ? 'bg-card text-foreground ring-1 ring-border'
+          : 'text-muted-foreground hover:text-foreground',
       )}
     >
       {children}
     </button>
-  )
-}
-
-function FilterField({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="space-y-1.5 text-xs font-medium text-slate-500">
-      <span>{label}</span>
-      {children}
-    </label>
   )
 }

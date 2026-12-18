@@ -1,16 +1,23 @@
 /* هوية «المحترف»: غيّر الألوان والخط من هذا الملف فقط.
    القيم الحالية مؤقتة لحين اعتماد الهوية. */
-@import "@fontsource-variable/cairo";
+@import '@fontsource-variable/cairo';
 
 :root {
-  --font-sans: "Cairo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Cairo Variable', ui-sans-serif, system-ui, sans-serif;
   --primary: #0b6e6e;
   --primary-foreground: #ffffff;
   --ring: #0b6e6e;
+  /* Secondary brand teal, used for accents and soft tints */
+  --brand-accent: #4fd1c5;
+  --brand-soft: #e6f6f4;
+  --brand-softer: #f2faf9;
 }
 
 .dark {
   --primary: #4fd1c5;
   --primary-foreground: #0f171d;
   --ring: #4fd1c5;
+  --brand-accent: #4fd1c5;
+  --brand-soft: #263a39;
+  --brand-softer: #2a3233;
 }

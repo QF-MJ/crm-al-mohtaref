@@ -1,103 +1,158 @@
-import { useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { ArrowUp } from 'lucide-react'
+import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
+import { useIsFetching } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useLogout } from '@/features/auth'
-import { useAccess } from '@/permissions/useAccess'
-import { useAuthStore } from '@/stores/auth.store'
 import { AppHeader } from './AppHeader'
-import { navItems } from './nav'
+import { AppSidebar } from './AppSidebar'
+import { CommandMenu } from './CommandMenu'
+
+const COLLAPSED_KEY = 'crm:sidebar-collapsed'
 
 export function AppLayout() {
   const { t } = useTranslation()
   const location = useLocation()
-  const access = useAccess()
-  const user = useAuthStore((state) => state.user)
   const { mutate: logout, isPending } = useLogout()
   const [navigationExpanded, setNavigationExpanded] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1')
+  const fetching = useIsFetching() > 0
 
-  const visibleItems = navItems.filter((item) => access.can(item.capability))
+  const toggleCollapsed = () =>
+    setCollapsed((current) => {
+      localStorage.setItem(COLLAPSED_KEY, current ? '0' : '1')
+      return !current
+    })
+
   // لا نعيد تشغيل انتقال الصفحة عند تبديل studentId داخل ملف ولي الأمر نفسه.
   const pageAnimationKey = location.pathname.replace(
     /\/clients\/students\/[^/]+$/,
     '/clients/students/:studentId',
   )
-  const roleSummary = access.pairs
-    .map((pair) => `${pair.roleName} · ${pair.departmentName}`)
-    .join(' | ')
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setSearchOpen((open) => !open)
+        return
+      }
+      // "/" jumps to the page's search box, like most web apps
+      const target = event.target as HTMLElement
+      const typing = target.closest('input, textarea, select, [contenteditable="true"]')
+      if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey) {
+        const search = document.querySelector<HTMLInputElement>(
+          '#main-content input[type="search"]',
+        )
+        if (search) {
+          event.preventDefault()
+          search.focus()
+          search.select()
+        }
+      }
+    }
+    // Feeds the pointer position to spotlight cards
+    const onPointerMove = (event: PointerEvent) => {
+      const card = (event.target as HTMLElement).closest<HTMLElement>('.ws-spotlight')
+      if (!card) return
+      const rect = card.getBoundingClientRect()
+      card.style.setProperty('--mx', `${event.clientX - rect.left}px`)
+      card.style.setProperty('--my', `${event.clientY - rect.top}px`)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('pointermove', onPointerMove)
+    }
+  }, [])
+
+  const openSearch = () => {
+    setNavigationExpanded(false)
+    setSearchOpen(true)
+  }
+  const askLogout = () => {
+    setNavigationExpanded(false)
+    setConfirmOpen(true)
+  }
+
+  // A click anywhere on a table row opens the row's first link
+  const openRow = (event: MouseEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement
+    if (target.closest('a, button, input, label, select, textarea, [role="button"]')) return
+    if (window.getSelection()?.toString()) return
+    const row = target.closest('.ws-table tbody tr')
+    row?.querySelector<HTMLAnchorElement>('a[href]')?.click()
+  }
 
   return (
-    <div className="min-h-screen bg-[#f5f7f8] text-slate-900">
-      <AppHeader
-        navigationExpanded={navigationExpanded}
-        onToggleNavigation={() => setNavigationExpanded((expanded) => !expanded)}
-      />
-      <div className="mx-auto flex min-h-[calc(100vh-4.5rem)] max-w-[1560px]">
-        <aside
-          id="app-navigation"
-          className={`${
-            navigationExpanded ? 'flex' : 'hidden'
-          } fixed inset-x-0 top-[4.5rem] z-20 max-h-[calc(100vh-4.5rem)] flex-col overflow-y-auto border-b border-slate-200 bg-white p-3 shadow-xl sm:p-4 lg:sticky lg:top-[4.5rem] lg:flex lg:h-[calc(100vh-4.5rem)] lg:w-[260px] lg:shrink-0 lg:border-b-0 lg:border-e lg:shadow-none`}
+    <div className="flex min-h-screen bg-background text-foreground">
+      {fetching && <div aria-hidden="true" className="ws-progress" />}
+      <ScrollRestoration />
+
+      <aside
+        id="app-navigation"
+        data-collapsed={collapsed}
+        className={`ws-sidebar sticky top-0 hidden h-screen shrink-0 overflow-hidden border-e border-sidebar-border bg-sidebar lg:block ${
+          collapsed ? 'w-[3.75rem]' : 'w-60'
+        }`}
+      >
+        <AppSidebar
+          collapsed={collapsed}
+          onToggleCollapsed={toggleCollapsed}
+          onOpenSearch={openSearch}
+          onLogout={askLogout}
+        />
+      </aside>
+
+      {navigationExpanded && (
+        <div className="fixed inset-0 z-40 lg:hidden" role="presentation">
+          <div
+            className="ui-overlay-enter absolute inset-0 bg-slate-900/25"
+            onClick={() => setNavigationExpanded(false)}
+          />
+          <aside
+            aria-label={t('navigation.main')}
+            className="ws-drawer absolute inset-y-0 start-0 w-72 max-w-[85vw] border-e border-sidebar-border bg-sidebar shadow-xl shadow-slate-900/10"
+          >
+            <AppSidebar
+              onNavigate={() => setNavigationExpanded(false)}
+              onClose={() => setNavigationExpanded(false)}
+              onOpenSearch={openSearch}
+              onLogout={askLogout}
+            />
+          </aside>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AppHeader
+          navigationExpanded={navigationExpanded}
+          onToggleNavigation={() => setNavigationExpanded((expanded) => !expanded)}
+        />
+        <main
+          id="main-content"
+          onClick={openRow}
+          className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6"
         >
-          <div className="mb-4 border-b border-slate-200 pb-4">
-            <p className="text-[11px] font-semibold text-slate-400">{t('navigation.workspace')}</p>
-            <p className="mt-1 truncate text-sm font-bold text-slate-900" dir="auto">
-              {user?.fullName || t('account.unknownUser')}
-            </p>
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500" dir="auto">
-              {roleSummary || t('permissions.none')}
-            </p>
-          </div>
-
-          <nav aria-label={t('navigation.main')} className="flex flex-1 flex-col gap-0.5">
-            {visibleItems.map((item) => {
-              const Icon = item.icon
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  onClick={() => setNavigationExpanded(false)}
-                  className={({ isActive }) =>
-                    `nav-shift group flex items-center gap-3 rounded-xl border-s-2 px-3.5 py-3 text-sm font-medium ${
-                      isActive
-                        ? 'border-s-teal-600 bg-teal-50 text-teal-800'
-                        : 'border-s-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <Icon aria-hidden="true" className="size-[18px] shrink-0 opacity-80" />
-                  <span className="flex-1">{t(item.labelKey)}</span>
-                </NavLink>
-              )
-            })}
-          </nav>
-
-          <div className="mt-4 border-t border-slate-200 pt-3">
-            <Button
-              variant="ghost"
-              size="default"
-              className="w-full justify-start gap-3 border-s-2 border-s-transparent px-3 text-slate-600 hover:bg-rose-50 hover:text-rose-700"
-              onClick={() => setConfirmOpen(true)}
-            >
-              <LogOut aria-hidden="true" />
-              {t('actions.logout')}
-            </Button>
-          </div>
-        </aside>
-
-        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6 xl:p-8">
-          <div key={pageAnimationKey} className="ui-page-enter min-w-0">
+          <div
+            key={pageAnimationKey}
+            className="ws-main ui-page-enter mx-auto min-w-0 max-w-[1400px]"
+          >
             <Outlet />
           </div>
         </main>
       </div>
 
+      <CommandMenu open={searchOpen} onOpenChange={setSearchOpen} />
+      <BackToTop />
+
       {confirmOpen ? (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          className="ui-overlay-enter fixed inset-0 z-50 grid place-items-center bg-slate-900/25 p-4"
           role="presentation"
           onClick={() => {
             if (!isPending) setConfirmOpen(false)
@@ -108,7 +163,7 @@ export function AppLayout() {
             aria-modal="true"
             aria-labelledby="logout-title"
             aria-describedby="logout-message"
-            className="w-full max-w-sm rounded-lg border bg-card p-5 shadow-lg"
+            className="ui-panel-enter w-full max-w-sm rounded-xl border border-border bg-card shadow-sm p-5 shadow-xl shadow-slate-900/10"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 id="logout-title" className="text-base font-semibold">
@@ -121,7 +176,6 @@ export function AppLayout() {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => setConfirmOpen(false)}
                 disabled={isPending}
               >
@@ -130,7 +184,6 @@ export function AppLayout() {
               <Button
                 type="button"
                 variant="destructive"
-                size="sm"
                 onClick={() => logout()}
                 disabled={isPending}
               >
@@ -141,5 +194,29 @@ export function AppLayout() {
         </div>
       ) : null}
     </div>
+  )
+}
+
+function BackToTop() {
+  const { t } = useTranslation()
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 600)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  if (!visible) return null
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label={t('shell.backToTop')}
+      title={t('shell.backToTop')}
+      className="ws-pop-in fixed bottom-5 end-5 z-30 grid size-10 place-items-center rounded-full border border-brand-accent/40 bg-card text-primary shadow-lg shadow-slate-900/10 transition-colors hover:bg-brand-soft"
+    >
+      <ArrowUp aria-hidden="true" className="size-4" />
+    </button>
   )
 }

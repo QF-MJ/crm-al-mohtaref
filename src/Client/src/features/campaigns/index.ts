@@ -1,6 +1,7 @@
 export { campaignsRoutes } from './routes'
 export { CAMPAIGN_STATUSES } from './types'
-export { campaignKeys, useCampaign } from './api/campaigns.queries'
+export { campaignKeys, useCampaign, useCampaigns } from './api/campaigns.queries'
+export { useBudgetFormatter } from './lib/useBudgetFormatter'
 export { CampaignStatusBadge } from './components/CampaignStatusBadge'
 export type {
   CampaignDetails,
