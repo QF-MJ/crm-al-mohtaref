@@ -351,7 +351,7 @@ function UserRow({ user, canEdit }: { user: UserListItem; canEdit: boolean }) {
     <tr>
       <td>
         <div className="flex items-center gap-2.5">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-bold text-foreground/70">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold text-foreground/70">
             {name.charAt(0)}
           </span>
           <Link

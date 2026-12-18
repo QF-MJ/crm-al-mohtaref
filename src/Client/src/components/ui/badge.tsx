@@ -3,7 +3,15 @@ import { cn } from '@/lib/utils'
 
 export type BadgeVariant = 'neutral' | 'success' | 'danger' | 'warning' | 'info'
 
-// Neutral chip; the variant only colors the status dot
+// Soft tinted pill: color carries meaning, the dot helps color-blind users
+const TONES: Record<BadgeVariant, string> = {
+  neutral: 'bg-slate-100 text-slate-700',
+  success: 'bg-teal-50 text-teal-800',
+  danger: 'bg-rose-50 text-rose-700',
+  warning: 'bg-amber-50 text-amber-800',
+  info: 'bg-sky-50 text-sky-800',
+}
+
 const DOTS: Record<BadgeVariant, string> = {
   neutral: 'bg-slate-400',
   success: 'bg-teal-600',
@@ -24,7 +32,8 @@ export function Badge({ variant = 'neutral', children, className, dot }: BadgePr
   return (
     <span
       className={cn(
-        'inline-flex h-6 max-w-full items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-md border border-border bg-card px-2 align-middle text-xs font-medium text-foreground/80',
+        'inline-flex h-6 max-w-full items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full px-2.5 align-middle text-xs font-semibold',
+        TONES[variant],
         className,
       )}
     >

@@ -368,7 +368,7 @@ export function TasksPage() {
                         value={draft.from}
                         max={draft.to || undefined}
                         onChange={(event) => update('from', event.target.value)}
-                        className="h-8 text-[13px]"
+                        className="h-8 text-sm"
                       />
                     </FilterField>
                     <FilterField label={t('tasks.to')}>
@@ -377,7 +377,7 @@ export function TasksPage() {
                         value={draft.to}
                         min={draft.from || undefined}
                         onChange={(event) => update('to', event.target.value)}
-                        className="h-8 text-[13px]"
+                        className="h-8 text-sm"
                       />
                     </FilterField>
                   </div>
@@ -388,7 +388,7 @@ export function TasksPage() {
                     </p>
                   )}
                   {access.isManager && (
-                    <label className="flex cursor-pointer items-center gap-2 text-[13px] text-foreground/80">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground/80">
                       <input
                         type="checkbox"
                         checked={draft.createdByMe}

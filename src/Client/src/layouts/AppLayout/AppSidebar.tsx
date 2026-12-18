@@ -120,7 +120,7 @@ export function AppSidebar({
           onClick={onOpenSearch}
           title={collapsed ? t('shell.search') : undefined}
           aria-label={t('shell.search')}
-          className="flex h-8 w-full items-center gap-2 overflow-hidden whitespace-nowrap rounded-md border border-sidebar-border bg-card px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-input hover:text-foreground"
+          className="flex h-9 w-full items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg border border-sidebar-border bg-card px-2.5 text-sm text-muted-foreground transition-colors hover:border-input hover:text-foreground"
         >
           <Search aria-hidden="true" className="size-4 shrink-0" />
           <span data-label className="flex-1 text-start">
@@ -143,7 +143,7 @@ export function AppSidebar({
             {SECTION_LABELS[section] && (
               <p
                 data-label
-                className="whitespace-nowrap px-2.5 pb-1 text-[11px] font-medium text-muted-foreground"
+                className="whitespace-nowrap px-2.5 pb-1 text-xs font-medium text-muted-foreground"
               >
                 {t(SECTION_LABELS[section])}
               </p>
@@ -160,7 +160,7 @@ export function AppSidebar({
                   title={collapsed ? t(item.labelKey) : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'ws-nav-item relative flex h-8 items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 text-[13px] transition-colors',
+                      'ws-nav-item relative flex h-9 items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 text-sm transition-colors',
                       isActive
                         ? 'font-semibold text-foreground [&_svg]:text-primary'
                         : 'text-foreground/70 hover:bg-sidebar-active/60 hover:text-foreground',
@@ -190,10 +190,10 @@ export function AppSidebar({
             {user?.fullName?.trim().charAt(0) || '؟'}
           </span>
           <span data-label className="min-w-0">
-            <span className="block truncate text-[13px] font-semibold text-foreground" dir="auto">
+            <span className="block truncate text-sm font-semibold text-foreground" dir="auto">
               {user?.fullName || t('account.unknownUser')}
             </span>
-            <span className="block truncate text-[11px] text-muted-foreground" dir="auto">
+            <span className="block truncate text-xs text-muted-foreground" dir="auto">
               {role || t('permissions.none')}
             </span>
           </span>

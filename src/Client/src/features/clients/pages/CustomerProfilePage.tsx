@@ -329,7 +329,7 @@ export function CustomerProfilePage() {
       {header}
 
       {students.length > 0 && (
-        <div className="rounded-lg border border-border bg-card p-4">
+        <div className="rounded-xl border border-border bg-card shadow-sm p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span
@@ -342,7 +342,7 @@ export function CustomerProfilePage() {
                 <p className="truncate text-sm font-semibold text-foreground" dir="auto">
                   {profile.name}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {t('contacts.profile.studentsCount', { count: students.length })}
                 </p>
               </div>
@@ -385,13 +385,13 @@ export function CustomerProfilePage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span
-                        className="block truncate text-[13px] font-semibold text-foreground"
+                        className="block truncate text-sm font-semibold text-foreground"
                         dir="auto"
                       >
                         {student.name}
                       </span>
                       <span
-                        className={`block text-[11px] ${selected ? 'text-primary' : 'text-muted-foreground'}`}
+                        className={`block text-xs ${selected ? 'text-primary' : 'text-muted-foreground'}`}
                       >
                         {selected ? t('contacts.profile.viewing') : student.grade || '\u00a0'}
                       </span>
@@ -405,7 +405,7 @@ export function CustomerProfilePage() {
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
-        <aside className="overflow-hidden rounded-lg border border-border bg-card">
+        <aside className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
           <IdentityCard profile={profile} />
 
           {students.length === 0 && (
@@ -429,7 +429,7 @@ export function CustomerProfilePage() {
 
         <div
           key={activeStudent?.id ?? 'none'}
-          className="ui-fade-up min-w-0 overflow-hidden rounded-lg border border-border bg-card"
+          className="ui-fade-up min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3">
             <div
@@ -448,7 +448,7 @@ export function CustomerProfilePage() {
                     aria-selected={selected}
                     aria-controls="contact-profile-panels"
                     onClick={() => setActiveSection(key)}
-                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-3 text-[13px] transition-colors ${
+                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-3 text-sm transition-colors ${
                       selected
                         ? 'border-primary font-semibold text-foreground'
                         : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -456,7 +456,7 @@ export function CustomerProfilePage() {
                   >
                     {t(`contacts.profile.sections.${key}`)}
                     {item?.state === 'loaded' && (
-                      <span className="rounded bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">
+                      <span className="rounded bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
                         {item.rows.length}
                       </span>
                     )}
@@ -572,7 +572,7 @@ function SectionRows({ section }: { section?: ContactProfileSection }) {
 
   if (state === 'unavailable') {
     return (
-      <p className="flex items-center justify-center gap-2 px-4 py-10 text-[13px] text-muted-foreground">
+      <p className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-muted-foreground">
         <AlertTriangle aria-hidden="true" className="size-4 shrink-0 text-rose-600" />
         {t('contacts.profile.unavailableSection')}
       </p>
@@ -580,7 +580,7 @@ function SectionRows({ section }: { section?: ContactProfileSection }) {
   }
   if (rows.length === 0) {
     return (
-      <p className="px-4 py-10 text-center text-[13px] text-muted-foreground">
+      <p className="px-4 py-10 text-center text-sm text-muted-foreground">
         {t('contacts.profile.emptySection')}
       </p>
     )
@@ -590,7 +590,7 @@ function SectionRows({ section }: { section?: ContactProfileSection }) {
       {rows.map((row, index) => (
         <li
           key={`${row.title}-${index}`}
-          className="grid gap-1 px-4 py-3 text-[13px] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4"
+          className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4"
         >
           <div className="min-w-0">
             <p className="font-semibold text-foreground" dir="auto">

@@ -156,7 +156,7 @@ export function TaskBoard({
           {COLUMNS.map((status, index) => (
             <div
               key={status}
-              className="flex items-center gap-2 border-b border-border px-1 pb-2 text-[13px] font-semibold text-foreground"
+              className="flex items-center gap-2 border-b border-border px-1 pb-2 text-sm font-semibold text-foreground"
             >
               <span
                 aria-hidden="true"
@@ -226,13 +226,13 @@ function LaneHeader({ lane, canChangeStatus }: { lane: Lane; canChangeStatus: bo
       {lane.parentId ? (
         <Link
           to={paths.task(lane.parentId)}
-          className="truncate text-[13px] font-semibold text-foreground hover:text-primary hover:underline"
+          className="truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
           dir="auto"
         >
           {lane.title?.trim() || t('tasks.untitled')}
         </Link>
       ) : (
-        <h3 className="text-[13px] font-semibold text-foreground">{lane.title}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{lane.title}</h3>
       )}
       <span className="text-xs tabular-nums text-muted-foreground">{lane.cards.length}</span>
       {lane.parentStatusName &&
@@ -290,7 +290,7 @@ function Card({
         )}
         <Link
           to={paths.task(card.id)}
-          className="min-w-0 flex-1 text-[13px] font-semibold leading-5 text-foreground hover:text-primary hover:underline"
+          className="min-w-0 flex-1 text-sm font-semibold leading-5 text-foreground hover:text-primary hover:underline"
           dir="auto"
           draggable={false}
         >
@@ -299,7 +299,7 @@ function Card({
         {pending && <Loader2 aria-hidden="true" className="size-3.5 animate-spin text-slate-400" />}
       </div>
 
-      <div className="mt-1.5 space-y-0.5 text-[11px] leading-5 text-muted-foreground">
+      <div className="mt-1.5 space-y-0.5 text-xs leading-5 text-muted-foreground">
         {typeLabel && <Meta>{typeLabel}</Meta>}
         {endTime && (
           <Meta icon={<CalendarClock aria-hidden="true" className="size-3" />}>{endTime}</Meta>

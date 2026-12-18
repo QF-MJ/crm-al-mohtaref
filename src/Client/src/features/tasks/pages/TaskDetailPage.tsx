@@ -122,8 +122,8 @@ export function TaskDetailPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <aside className="space-y-4">
-          <section className="overflow-hidden rounded-lg border border-border bg-card">
-            <h2 className="border-b border-border px-4 py-3 text-[13px] font-semibold text-foreground">
+          <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+            <h2 className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">
               {t('shell.details')}
             </h2>
             <dl className="space-y-3 p-4">
@@ -190,7 +190,7 @@ export function TaskDetailPage() {
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <Link
                           to={paths.task(subTask.id)}
-                          className="text-[13px] font-semibold text-foreground hover:text-primary hover:underline"
+                          className="text-sm font-semibold text-foreground hover:text-primary hover:underline"
                         >
                           {t('tasks.subTaskNumber', { number: index + 1 })}
                         </Link>
@@ -286,9 +286,9 @@ function Card({
   children: ReactNode
 }) {
   return (
-    <section className="overflow-hidden rounded-lg border border-border bg-card">
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       <header className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-border px-4 py-3">
-        <h2 className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
           {title}
         </h2>
@@ -313,8 +313,8 @@ function UserName({ user, linkable }: { user: TaskUser | undefined; linkable: bo
 function SummaryItem({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-0.5">
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
-      <dd className="text-[13px] font-medium text-foreground">{children}</dd>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-sm font-medium text-foreground">{children}</dd>
     </div>
   )
 }

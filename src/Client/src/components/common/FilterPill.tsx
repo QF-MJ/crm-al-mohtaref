@@ -53,10 +53,10 @@ export function FilterPill({
     <div ref={rootRef} className="relative">
       <div
         className={cn(
-          'flex h-8 items-center rounded-md border text-[13px] transition-colors',
+          'flex h-9 items-center rounded-full border text-sm transition-colors',
           active
             ? 'border-primary/35 bg-primary/5 text-foreground'
-            : 'border-dashed border-input text-muted-foreground hover:border-solid hover:bg-muted hover:text-foreground',
+            : 'border-border bg-card text-foreground/75 hover:border-input hover:bg-muted hover:text-foreground',
         )}
       >
         <button
@@ -64,7 +64,7 @@ export function FilterPill({
           aria-expanded={open}
           aria-haspopup="dialog"
           onClick={() => setOpen((current) => !current)}
-          className="flex h-full min-w-0 items-center gap-1.5 rounded-md px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="flex h-full min-w-0 items-center gap-1.5 rounded-full px-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           {Icon && <Icon aria-hidden="true" className="size-3.5 shrink-0" />}
           <span className="whitespace-nowrap">{label}</span>
@@ -83,7 +83,7 @@ export function FilterPill({
             type="button"
             onClick={onClear}
             aria-label={`${t('shell.removeFilter')}: ${label}`}
-            className="me-1 grid size-5 shrink-0 place-items-center rounded text-muted-foreground hover:bg-primary/10 hover:text-foreground"
+            className="me-1.5 grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-primary/10 hover:text-foreground"
           >
             <X aria-hidden="true" className="size-3.5" />
           </button>
@@ -94,7 +94,7 @@ export function FilterPill({
           role="dialog"
           aria-label={label}
           className={cn(
-            'ui-panel-enter absolute start-0 top-[calc(100%+0.375rem)] z-40 w-64 overflow-hidden rounded-lg border border-border bg-card shadow-xl shadow-slate-900/10',
+            'ui-panel-enter absolute start-0 top-[calc(100%+0.375rem)] z-40 w-64 overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-slate-900/8',
             panelClassName,
           )}
         >
@@ -119,7 +119,7 @@ function OptionSearch({ value, onChange }: { value: string; onChange: (value: st
         onChange={(event) => onChange(event.target.value)}
         placeholder={t('shell.searchOptions')}
         aria-label={t('shell.searchOptions')}
-        className="h-9 w-full bg-transparent pe-2.5 ps-8 text-[13px] outline-none placeholder:text-muted-foreground"
+        className="h-9 w-full bg-transparent pe-2.5 ps-8 text-sm outline-none placeholder:text-muted-foreground"
       />
     </div>
   )
@@ -167,7 +167,7 @@ export function OptionList({
                   aria-selected={selected}
                   onClick={() => onSelect(option.value)}
                   className={cn(
-                    'flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-start text-[13px] hover:bg-muted',
+                    'flex h-9 w-full items-center gap-2 rounded-lg px-3 text-start text-sm hover:bg-muted',
                     selected ? 'font-semibold text-foreground' : 'text-foreground/80',
                   )}
                 >
@@ -224,7 +224,7 @@ export function MultiOptionList({
                   role="option"
                   aria-selected={selected}
                   onClick={() => toggle(option.value)}
-                  className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-[13px] text-foreground/85 hover:bg-muted"
+                  className="flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-start text-sm text-foreground/85 hover:bg-muted"
                 >
                   <span
                     aria-hidden="true"
@@ -291,7 +291,7 @@ export function TextFilterForm({
         onChange={(event) => setDraft(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-[13px] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+        className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
       />
       <Button type="submit" size="sm" className="w-full">
         {t('shell.apply')}
@@ -307,7 +307,7 @@ export function ClearFiltersButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="h-8 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"
+      className="h-9 rounded-full px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
     >
       {t('shell.clearAll')}
     </button>

@@ -102,7 +102,7 @@ export function CampaignsPage() {
                     status: (option.value || undefined) as CampaignStatus | undefined,
                   })
                 }
-                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2 pt-1 text-[13px] transition-colors ${
+                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2 pt-1 text-sm transition-colors ${
                   active
                     ? 'border-primary font-semibold text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground'

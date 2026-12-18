@@ -122,7 +122,7 @@ export function AppLayout() {
             aria-modal="true"
             aria-labelledby="logout-title"
             aria-describedby="logout-message"
-            className="ui-panel-enter w-full max-w-sm rounded-lg border border-border bg-card p-5 shadow-xl shadow-slate-900/10"
+            className="ui-panel-enter w-full max-w-sm rounded-xl border border-border bg-card shadow-sm p-5 shadow-xl shadow-slate-900/10"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 id="logout-title" className="text-base font-semibold">

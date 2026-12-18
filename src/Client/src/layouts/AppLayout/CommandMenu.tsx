@@ -115,7 +115,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
         role="dialog"
         aria-modal="true"
         aria-label={t('shell.search')}
-        className="ui-panel-enter w-full max-w-lg overflow-hidden rounded-lg border border-border bg-card shadow-xl shadow-slate-900/10"
+        className="ui-panel-enter w-full max-w-lg overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-slate-900/8"
         onMouseDown={(event) => event.stopPropagation()}
         onKeyDown={onKeyDown}
       >
@@ -146,7 +146,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
           ) : (
             groups.map(({ group, entries }) => (
               <div key={group} role="group" aria-label={t(`shell.${group}`)} className="py-1">
-                <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-medium text-muted-foreground">
+                <p className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">
                   {t(`shell.${group}`)}
                 </p>
                 {entries.map((item) => {

@@ -49,7 +49,7 @@ export function PageHeader({
           {breadcrumb && <p className="text-xs text-muted-foreground">{breadcrumb}</p>}
           <h1 className="truncate text-xl font-bold leading-snug text-foreground">{title}</h1>
           {description && (
-            <p className="mt-0.5 max-w-2xl text-[13px] leading-6 text-muted-foreground">
+            <p className="mt-0.5 max-w-2xl text-sm leading-6 text-muted-foreground">
               {description}
             </p>
           )}

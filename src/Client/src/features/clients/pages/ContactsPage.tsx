@@ -342,7 +342,7 @@ export function ContactsPage() {
               {hasFilters && <ClearFiltersButton onClick={clearFilters} />}
             </>
           ) : (
-            <h2 className="px-1 text-[13px] font-semibold">{t('contacts.results')}</h2>
+            <h2 className="px-1 text-sm font-semibold">{t('contacts.results')}</h2>
           )}
         </ListToolbar>
 
@@ -513,7 +513,7 @@ function ContactRow({
       </td>
       <td>
         <div className="flex items-center gap-2.5">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-bold text-foreground/70">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold text-foreground/70">
             {displayName.charAt(0)}
           </span>
           <div className="min-w-0">
@@ -530,7 +530,7 @@ function ContactRow({
                 {displayName}
               </span>
             )}
-            <p className="text-[11px] text-muted-foreground">{t('contacts.parentAccount')}</p>
+            <p className="text-xs text-muted-foreground">{t('contacts.parentAccount')}</p>
           </div>
         </div>
       </td>
