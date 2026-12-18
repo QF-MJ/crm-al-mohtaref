@@ -1,50 +1,70 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Search, ShieldCheck, UserPlus, UsersRound } from 'lucide-react'
+import { Eye, PencilLine, ShieldCheck, SlidersHorizontal, UserPlus, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Select, type SelectOption } from '@/components/ui/select'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { DataTable } from '@/components/data-table/DataTable'
+import type { GridColumnDef } from '@/components/data-table/features'
+import { DebouncedSearch, FilterChips, type ActiveFilter } from '@/components/data-table/parts'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
 import { paths } from '@/app/router/paths'
+import { toSearchParams, usePersistedSearchParams } from '@/hooks/usePersistedSearchParams'
+import { initials } from '@/lib/utils'
 import { useAccess } from '@/permissions/useAccess'
+import { useAuthStore } from '@/stores/auth.store'
 import { useUserLookups, useUsers } from '../api/users.queries'
 import type { UserFilters, UserListItem } from '../types'
 
-interface DraftFilters {
-  name: string
-  accountName: string
-  email: string
-  status: string
-  role: string
-  departmentId: string
+// Filters and page live in the URL so the view can be shared and restored
+function filtersFromParams(params: URLSearchParams): UserFilters {
+  const page = Number(params.get('page'))
+  const status = params.get('status')
+  return {
+    pageNumber: Number.isInteger(page) && page > 1 ? page : 1,
+    name: params.get('name') || undefined,
+    accountName: params.get('account') || undefined,
+    email: params.get('email') || undefined,
+    isActive: status === 'active' ? true : status === 'inactive' ? false : undefined,
+    role: params.get('role') || undefined,
+    departmentId: params.get('department') || undefined,
+  }
 }
 
-const EMPTY_DRAFT: DraftFilters = {
-  name: '',
-  accountName: '',
-  email: '',
-  status: '',
-  role: '',
-  departmentId: '',
+function paramsFromFilters(filters: UserFilters) {
+  return toSearchParams({
+    name: filters.name,
+    account: filters.accountName,
+    email: filters.email,
+    status: filters.isActive === undefined ? undefined : filters.isActive ? 'active' : 'inactive',
+    role: filters.role,
+    department: filters.departmentId,
+    page: filters.pageNumber > 1 ? filters.pageNumber : undefined,
+  })
 }
 
 export function UsersPage() {
   const { t } = useTranslation()
   const access = useAccess()
-  const [draft, setDraft] = useState<DraftFilters>(EMPTY_DRAFT)
-  const [filters, setFilters] = useState<UserFilters>({ pageNumber: 1 })
+  const userId = useAuthStore((state) => state.user?.id) ?? ''
+  const [params, setParams] = usePersistedSearchParams(`users:${userId}`)
+  const filters = useMemo(() => filtersFromParams(params), [params])
+  const setFilters = (next: UserFilters) => setParams(paramsFromFilters(next))
+  const applyFilters = (patch: Partial<UserFilters>) =>
+    setFilters({ ...filters, ...patch, pageNumber: 1 })
 
   const lookupsQuery = useUserLookups()
   const departments = lookupsQuery.data?.departments
   const roles = lookupsQuery.data?.roles ?? []
 
-  // مدير الإدارة يرى كل الأقسام، وغيره يرى أقسامه فقط (الباك يفرض ذلك)
+  // Admins see every department; managers only their own (the API enforces it)
   const departmentOptions = useMemo(() => {
     const all = departments ?? []
     return access.isAdmin
@@ -55,8 +75,7 @@ export function UsersPage() {
   const defaultDepartmentId =
     !access.isAdmin && departmentOptions[0] ? String(departmentOptions[0].id) : undefined
 
-  // مدير القسم يجب أن يرسل departmentId، وإلا يرفض الباك الطلب:
-  // نبنيه أثناء العرض بدل تعديل الحالة داخل effect
+  // Department managers must send departmentId or the API rejects the request
   const effectiveDepartmentId = access.isAdmin
     ? filters.departmentId
     : filters.departmentId || defaultDepartmentId
@@ -68,12 +87,17 @@ export function UsersPage() {
 
   const canQuery = access.isAdmin || Boolean(effectiveDepartmentId)
   const usersQuery = useUsers(effectiveFilters, canQuery)
+  const items = useMemo(() => usersQuery.data?.items ?? [], [usersQuery.data])
 
+  const statusOptions: SelectOption[] = [
+    { value: '', label: t('users.allStatuses') },
+    { value: 'active', label: t('users.active') },
+    { value: 'inactive', label: t('users.inactive') },
+  ]
   const roleOptions: SelectOption[] = [
     { value: '', label: t('users.allRoles') },
     ...roles.map((role) => ({ value: String(role.id), label: role.name })),
   ]
-
   const departmentFilterOptions: SelectOption[] = [
     ...(access.isAdmin ? [{ value: '', label: t('users.allDepartments') }] : []),
     ...departmentOptions.map((department) => ({
@@ -82,40 +106,178 @@ export function UsersPage() {
     })),
   ]
 
-  const applyFilters = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const departmentId = access.isAdmin
-      ? draft.departmentId || undefined
-      : draft.departmentId || defaultDepartmentId
+  const clearFilters = () => setFilters({ pageNumber: 1 })
 
-    setFilters({
-      pageNumber: 1,
-      name: draft.name.trim() || undefined,
-      accountName: draft.accountName.trim() || undefined,
-      email: draft.email.trim() || undefined,
-      isActive: draft.status === '' ? undefined : draft.status === 'true',
-      role: draft.role || undefined,
-      departmentId,
-    })
+  const activeFilters: ActiveFilter[] = []
+  const pushFilter = (
+    id: string,
+    label: string,
+    value: string | undefined,
+    patch: Partial<UserFilters>,
+  ) => {
+    if (value) activeFilters.push({ id, label, value, onRemove: () => applyFilters(patch) })
   }
-
-  const clearFilters = () => {
-    setDraft(EMPTY_DRAFT)
-    setFilters({ pageNumber: 1 })
-  }
-
-  const hasFilters = Boolean(
-    filters.name ||
-    filters.accountName ||
-    filters.email ||
-    filters.role ||
-    filters.isActive !== undefined,
+  pushFilter('name', t('users.fullName'), filters.name, { name: undefined })
+  pushFilter('account', t('users.username'), filters.accountName, { accountName: undefined })
+  pushFilter('email', t('users.email'), filters.email, { email: undefined })
+  pushFilter(
+    'status',
+    t('users.status'),
+    filters.isActive === undefined
+      ? undefined
+      : filters.isActive
+        ? t('users.active')
+        : t('users.inactive'),
+    { isActive: undefined },
   )
+  pushFilter(
+    'role',
+    t('users.role'),
+    roleOptions.find((option) => option.value && option.value === filters.role)?.label,
+    { role: undefined },
+  )
+  if (access.isAdmin) {
+    pushFilter(
+      'department',
+      t('users.department'),
+      departmentFilterOptions.find(
+        (option) => option.value && option.value === filters.departmentId,
+      )?.label,
+      { departmentId: undefined },
+    )
+  }
+  const hasFilters = activeFilters.length > 0
   const pageNumber = filters.pageNumber
   const page = usersQuery.data?.page
+  const canEdit = access.can('users.update')
+
+  const columns = useMemo<GridColumnDef<UserListItem>[]>(
+    () => [
+      {
+        id: 'name',
+        meta: { label: t('users.fullName') },
+        header: () => t('users.fullName'),
+        cell: ({ row }) => {
+          const user = row.original
+          return (
+            <Link
+              to={paths.user(user.id)}
+              className="group/name flex items-center gap-3"
+              title={user.fullName}
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground ring-1 ring-inset ring-primary/10">
+                {initials(user.fullName)}
+              </span>
+              <span
+                dir="auto"
+                className="truncate font-semibold text-foreground group-hover/name:text-primary"
+              >
+                {user.fullName?.trim() || '—'}
+              </span>
+            </Link>
+          )
+        },
+      },
+      {
+        id: 'account',
+        meta: { label: t('users.username') },
+        header: () => t('users.username'),
+        cell: ({ row }) => (
+          <span dir="ltr" className="font-mono text-xs text-muted-foreground">
+            @{row.original.accountName}
+          </span>
+        ),
+      },
+      {
+        id: 'email',
+        meta: { label: t('users.email') },
+        header: () => t('users.email'),
+        cell: ({ row }) => (
+          <span dir="ltr" className="text-muted-foreground">
+            {row.original.email || '—'}
+          </span>
+        ),
+      },
+      {
+        id: 'status',
+        meta: { label: t('users.status'), headerClassName: 'w-32' },
+        header: () => t('users.status'),
+        cell: ({ row }) =>
+          row.original.isActive ? (
+            <Badge variant="success" dot>
+              {t('users.active')}
+            </Badge>
+          ) : (
+            <Badge variant="danger" dot>
+              {t('users.inactive')}
+            </Badge>
+          ),
+      },
+      {
+        id: 'actions',
+        enableHiding: false,
+        meta: { headerClassName: 'w-28', cellClassName: 'text-end' },
+        header: () => <span className="sr-only">{t('users.actions')}</span>,
+        cell: ({ row }) => (
+          <div className="flex justify-end gap-1 opacity-70 transition-opacity group-hover:opacity-100">
+            <Button asChild variant="ghost" size="icon" className="size-8">
+              <Link to={paths.user(row.original.id)} aria-label={t('actions.view')}>
+                <Eye aria-hidden="true" />
+              </Link>
+            </Button>
+            {canEdit && (
+              <Button asChild variant="ghost" size="icon" className="size-8">
+                <Link to={paths.userEdit(row.original.id)} aria-label={t('actions.edit')}>
+                  <PencilLine aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
+          </div>
+        ),
+      },
+    ],
+    [t, canEdit],
+  )
+
+  const tableState = !canQuery ? (
+    <EmptyState
+      icon={ShieldCheck}
+      title={t('users.scopeUnavailableTitle')}
+      description={t('users.scopeUnavailableDescription')}
+    />
+  ) : usersQuery.isLoading ? (
+    <TableSkeleton rows={8} columns={4} />
+  ) : usersQuery.isError ? (
+    <ErrorState
+      error={usersQuery.error}
+      onRetry={() => void usersQuery.refetch()}
+      isRetrying={usersQuery.isFetching}
+    />
+  ) : items.length === 0 ? (
+    <EmptyState
+      icon={UsersRound}
+      title={hasFilters ? t('users.emptyFiltered') : t('users.empty')}
+      description={hasFilters ? t('users.emptyFilteredHint') : t('users.emptyHint')}
+      action={
+        hasFilters ? (
+          <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+            {t('users.clearFilters')}
+          </Button>
+        ) : pageNumber > 1 ? (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setFilters({ ...filters, pageNumber: pageNumber - 1 })}
+          >
+            {t('pagination.previous')}
+          </Button>
+        ) : null
+      }
+    />
+  ) : undefined
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-6">
       <PageHeader
         breadcrumb={t('users.breadcrumb')}
         title={t('users.title')}
@@ -126,298 +288,161 @@ export function UsersPage() {
         }
         actions={
           access.can('users.create') ? (
-            <Link
-              to={paths.usersNew}
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <UserPlus aria-hidden="true" className="size-4" />
-              {t('users.add')}
-            </Link>
+            <Button asChild>
+              <Link to={paths.usersNew}>
+                <UserPlus aria-hidden="true" />
+                {t('users.add')}
+              </Link>
+            </Button>
           ) : null
         }
       />
 
-      {!access.isAdmin && (
-        <div className="flex items-start gap-3 rounded-lg border border-s-4 border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 size-[18px] shrink-0" />
-          <p className="leading-6">{t('users.scopeNote')}</p>
-        </div>
-      )}
-
-      <form
-        onSubmit={applyFilters}
-        aria-label={t('users.filters')}
-        className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
-          <h2 className="text-sm font-semibold text-slate-800">{t('users.filters')}</h2>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="rounded-md text-xs font-medium text-teal-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30"
-            >
-              {t('users.clearFilters')}
-            </button>
-          )}
-        </div>
-
-        <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3 sm:p-5">
-          <TextField
-            label={t('users.fullName')}
-            value={draft.name}
-            onChange={(name) => setDraft((current) => ({ ...current, name }))}
-          />
-          <TextField
-            label={t('users.username')}
-            value={draft.accountName}
-            onChange={(accountName) => setDraft((current) => ({ ...current, accountName }))}
-          />
-          <TextField
-            label={t('users.email')}
-            value={draft.email}
-            onChange={(email) => setDraft((current) => ({ ...current, email }))}
-          />
-          <SelectField
-            label={t('users.status')}
-            value={draft.status}
-            onChange={(status) => setDraft((current) => ({ ...current, status }))}
-            options={[
-              { value: '', label: t('users.allStatuses') },
-              { value: 'true', label: t('users.active') },
-              { value: 'false', label: t('users.inactive') },
-            ]}
-          />
-          <SelectField
-            label={t('users.role')}
-            value={draft.role}
-            onChange={(role) => setDraft((current) => ({ ...current, role }))}
-            options={roleOptions}
-          />
-          <SelectField
-            label={t('users.department')}
-            value={draft.departmentId || defaultDepartmentId || ''}
-            onChange={(departmentId) => setDraft((current) => ({ ...current, departmentId }))}
-            options={departmentFilterOptions}
-            disabled={departmentFilterOptions.length <= 1}
-          />
-        </div>
-
-        {lookupsQuery.isError && (
-          <p role="alert" className="px-4 pb-3 text-sm text-destructive sm:px-5">
-            {t('users.lookupsError')}
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
-          <Button type="submit" size="sm" disabled={!canQuery}>
-            <Search aria-hidden="true" />
-            {t('actions.search')}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
-            {t('users.clearFilters')}
-          </Button>
-        </div>
-      </form>
-
-      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">{t('users.listTitle')}</h2>
-            <p className="mt-1 text-xs leading-6 text-slate-500">{t('users.listDescription')}</p>
-          </div>
-          {usersQuery.data && (
-            <Badge variant="neutral">
-              {t('users.pageCount', { count: usersQuery.data.items.length })}
-            </Badge>
-          )}
-        </header>
-
-        {usersQuery.isLoading ? (
-          <TableSkeleton rows={6} columns={5} />
-        ) : usersQuery.isError ? (
-          <ErrorState
-            error={usersQuery.error}
-            onRetry={() => void usersQuery.refetch()}
-            isRetrying={usersQuery.isFetching}
-          />
-        ) : !canQuery ? (
-          <EmptyState
-            icon={ShieldCheck}
-            title={t('users.scopeUnavailableTitle')}
-            description={t('users.scopeUnavailableDescription')}
-          />
-        ) : !usersQuery.data?.items.length ? (
-          <EmptyState
-            icon={UsersRound}
-            title={hasFilters ? t('users.emptyFiltered') : t('users.empty')}
-            description={hasFilters ? t('users.emptyFilteredHint') : t('users.emptyHint')}
-            action={
-              pageNumber > 1 || hasFilters ? (
-                <div className="flex flex-wrap justify-center gap-2">
-                  {pageNumber > 1 && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() =>
-                        setFilters((current) => ({
-                          ...current,
-                          pageNumber: Math.max(1, current.pageNumber - 1),
-                        }))
-                      }
-                    >
-                      {t('pagination.previous')}
-                    </Button>
-                  )}
-                  {hasFilters && (
-                    <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
-                      {t('users.clearFilters')}
-                    </Button>
-                  )}
-                </div>
-              ) : null
-            }
-          />
-        ) : (
+      <DataTable
+        columns={columns}
+        data={items}
+        getRowId={(user) => String(user.id)}
+        storageKey={`users:${userId}`}
+        isFetching={usersQuery.isFetching && !usersQuery.isLoading}
+        isStale={usersQuery.isPlaceholderData}
+        state={tableState}
+        toolbar={
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-start text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
-                  <tr>
-                    <th scope="col" className="px-4 py-2.5 text-start">
-                      {t('users.fullName')}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-start">
-                      {t('users.username')}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-start">
-                      {t('users.email')}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-start">
-                      {t('users.status')}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-start">
-                      {t('users.actions')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {usersQuery.data.items.map((user) => (
-                    <UserRow key={user.id} user={user} canEdit={access.can('users.update')} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <Pagination
-              pageNumber={pageNumber}
-              hasNextPage={Boolean(page?.hasNextPage)}
-              isFetching={usersQuery.isFetching}
-              onPrevious={() =>
-                setFilters((current) => ({
-                  ...current,
-                  pageNumber: Math.max(1, current.pageNumber - 1),
-                }))
+            <DebouncedSearch
+              value={filters.name ?? ''}
+              onChange={(value) => applyFilters({ name: value.trim() || undefined })}
+              placeholder={t('users.searchPlaceholder')}
+            />
+            <Select
+              aria-label={t('users.status')}
+              value={filters.isActive === undefined ? '' : filters.isActive ? 'active' : 'inactive'}
+              options={statusOptions}
+              onValueChange={(value) =>
+                applyFilters({ isActive: value === '' ? undefined : value === 'active' })
               }
-              onNext={() =>
-                setFilters((current) => ({ ...current, pageNumber: current.pageNumber + 1 }))
+              className="h-9 w-full sm:w-36"
+            />
+            <Select
+              aria-label={t('users.role')}
+              value={filters.role ?? ''}
+              options={roleOptions}
+              onValueChange={(value) => applyFilters({ role: value || undefined })}
+              className="h-9 w-full sm:w-36"
+            />
+            <Select
+              aria-label={t('users.department')}
+              value={filters.departmentId || defaultDepartmentId || ''}
+              options={departmentFilterOptions}
+              disabled={departmentFilterOptions.length <= 1}
+              onValueChange={(value) => applyFilters({ departmentId: value || undefined })}
+              className="h-9 w-full sm:w-44"
+            />
+            <MoreFilters
+              accountName={filters.accountName ?? ''}
+              email={filters.email ?? ''}
+              onApply={(accountName, email) =>
+                applyFilters({
+                  accountName: accountName.trim() || undefined,
+                  email: email.trim() || undefined,
+                })
               }
             />
           </>
-        )}
-      </section>
+        }
+        filtersBar={<FilterChips filters={activeFilters} onClearAll={clearFilters} />}
+        footer={
+          <Pagination
+            pageNumber={pageNumber}
+            hasNextPage={Boolean(page?.hasNextPage)}
+            isFetching={usersQuery.isFetching}
+            summary={t('users.pageCount', { count: items.length })}
+            onPrevious={() => setFilters({ ...filters, pageNumber: Math.max(1, pageNumber - 1) })}
+            onNext={() => setFilters({ ...filters, pageNumber: pageNumber + 1 })}
+          />
+        }
+      />
+
+      {!access.isAdmin && (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
+          {t('users.scopeNote')}
+        </p>
+      )}
+      {lookupsQuery.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {t('users.lookupsError')}
+        </p>
+      )}
     </section>
   )
 }
 
-function UserRow({ user, canEdit }: { user: UserListItem; canEdit: boolean }) {
+function MoreFilters({
+  accountName,
+  email,
+  onApply,
+}: {
+  accountName: string
+  email: string
+  onApply: (accountName: string, email: string) => void
+}) {
   const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState({ accountName, email })
+  const active = Number(Boolean(accountName)) + Number(Boolean(email))
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onApply(draft.accountName, draft.email)
+    setOpen(false)
+  }
 
   return (
-    <tr className="transition-colors hover:bg-teal-50/50">
-      <td className="px-4 py-2.5 font-medium text-slate-800">
-        <Link
-          to={paths.user(user.id)}
-          className="hover:text-primary hover:underline"
-          dir="auto"
-          title={user.fullName}
-        >
-          {user.fullName?.trim() || '—'}
-        </Link>
-      </td>
-      <td className="px-4 py-2.5 text-slate-600" dir="ltr">
-        {user.accountName}
-      </td>
-      <td className="px-4 py-2.5 text-slate-500" dir="ltr">
-        {user.email || '—'}
-      </td>
-      <td className="px-4 py-2.5">
-        {user.isActive ? (
-          <Badge variant="success" dot>
-            {t('users.active')}
-          </Badge>
-        ) : (
-          <Badge variant="danger" dot>
-            {t('users.inactive')}
-          </Badge>
-        )}
-      </td>
-      <td className="px-4 py-2.5">
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to={paths.user(user.id)}
-            className="inline-flex h-8 items-center rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-          >
-            {t('actions.view')}
-          </Link>
-          {canEdit && (
-            <Link
-              to={paths.userEdit(user.id)}
-              className="inline-flex h-8 items-center rounded-md border border-teal-200 bg-teal-50 px-3 text-xs font-medium text-teal-800 transition-colors hover:bg-teal-100"
-            >
-              {t('actions.edit')}
-            </Link>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setDraft({ accountName, email })
+        setOpen(next)
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button type="button" variant="outline" size="sm" className="h-9">
+          <SlidersHorizontal aria-hidden="true" />
+          {t('table.filters')}
+          {active > 0 && (
+            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+              {active}
+            </span>
           )}
-        </div>
-      </td>
-    </tr>
-  )
-}
-
-function TextField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <label className="space-y-1.5 text-xs font-semibold text-slate-600">
-      <span>{label}</span>
-      <Input value={value} onChange={(event) => onChange(event.target.value)} />
-    </label>
-  )
-}
-
-function SelectField({
-  label,
-  value,
-  onChange,
-  options,
-  disabled = false,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  options: SelectOption[]
-  disabled?: boolean
-}) {
-  return (
-    <label className="space-y-1.5 text-xs font-semibold text-slate-600">
-      <span>{label}</span>
-      <Select value={value} onValueChange={onChange} options={options} disabled={disabled} />
-    </label>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72">
+        <form onSubmit={submit} className="space-y-3">
+          <label className="block space-y-1.5 text-xs font-semibold text-muted-foreground">
+            <span>{t('users.username')}</span>
+            <Input
+              dir="ltr"
+              value={draft.accountName}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, accountName: event.target.value }))
+              }
+            />
+          </label>
+          <label className="block space-y-1.5 text-xs font-semibold text-muted-foreground">
+            <span>{t('users.email')}</span>
+            <Input
+              dir="ltr"
+              value={draft.email}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, email: event.target.value }))
+              }
+            />
+          </label>
+          <Button type="submit" size="sm" className="w-full">
+            {t('table.apply')}
+          </Button>
+        </form>
+      </PopoverContent>
+    </Popover>
   )
 }

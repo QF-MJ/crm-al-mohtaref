@@ -217,7 +217,8 @@
       "securityPoint2": "The current password is never shown or written to the activity log.",
       "securityPoint3": "Active refresh sessions for the employee are revoked after saving.",
       "securityAction": "Reset password"
-    }
+    },
+    "searchPlaceholder": "Search by name…"
   },
   "contacts": {
     "createTaskForSelected": "Create task for selected",

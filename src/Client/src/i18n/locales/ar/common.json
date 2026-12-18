@@ -217,7 +217,8 @@
       "securityPoint2": "لا تُظهر كلمة المرور الحالية ولا تُخزّنها في سجل النشاط.",
       "securityPoint3": "تُلغي جلسات التجديد النشطة للموظف بعد الحفظ.",
       "securityAction": "إعادة تعيين كلمة المرور"
-    }
+    },
+    "searchPlaceholder": "ابحث بالاسم…"
   },
   "contacts": {
     "createTaskForSelected": "إنشاء مهمة للمحددين",
