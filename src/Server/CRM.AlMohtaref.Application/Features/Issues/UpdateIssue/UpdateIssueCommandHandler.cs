@@ -2,7 +2,6 @@
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Application.Interfaces.Services;
-using CRM.AlMohtaref.Domain.Entities.Issues;
 using MediatR;
 using static CRM.AlMohtaref.Application.Interfaces.Repositories.IIssueRepository;
 

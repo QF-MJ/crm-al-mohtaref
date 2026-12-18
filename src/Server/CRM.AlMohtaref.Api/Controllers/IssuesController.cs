@@ -47,4 +47,11 @@ public class IssuesController(ISender sender)
         await sender.Send(request.ToCommand(id), ct);
         return NoContent();
     }
+
+    [HttpPatch("{id:guid}/resolution-note")]
+    public async Task<IActionResult> UpdateResolutionNote([FromRoute] Guid id, [FromBody] UpdateIssueResolutionNoteRequest request, CancellationToken ct)
+    {
+        await sender.Send(request.ToCommand(id), ct);
+        return NoContent();
+    }
 }

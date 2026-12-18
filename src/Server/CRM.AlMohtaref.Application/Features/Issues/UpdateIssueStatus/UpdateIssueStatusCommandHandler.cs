@@ -2,6 +2,7 @@
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Application.Interfaces.Services;
+using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 using static CRM.AlMohtaref.Application.Interfaces.Repositories.IIssueRepository;
 
@@ -22,6 +23,11 @@ public sealed class UpdateIssueStatusCommandHandler(IIssueRepository issueReposi
         if (!await IsOwnerAsync(issueWithAssignee, ct))
         {
             throw new ForbiddenException("تعديل حالة هذه المشكلة متاح لمنشئها أو للمسندة إليه أو لمدير قسم خدمة العملاء فقط");
+        }
+
+        if (request.Status == IssueStatus.Closed && string.IsNullOrWhiteSpace(issueWithAssignee.Issue.ResolutionNote))
+        {
+            throw new BadRequestException("يجب إضافة ملاحظة الحل قبل إغلاق المشكلة");
         }
 
         issueWithAssignee.Issue.ChangeStatus(request.Status);

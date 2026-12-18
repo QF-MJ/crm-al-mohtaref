@@ -67,5 +67,11 @@ public class Issue
     {
         IssueStatus = status;
     }
+    public void UpdateResolutionNote(string? resolutionNote)
+    {
+        ResolutionNote = string.IsNullOrWhiteSpace(resolutionNote)
+            ? null
+            : resolutionNote.Trim();
+    }
 
 }
