@@ -615,7 +615,8 @@
         "import": "Could not complete the import. Try again."
       }
     },
-    "createTaskNeedsCampaign": "To create a task, choose a campaign in the \"Campaign\" filter and search."
+    "createTaskNeedsCampaign": "To create a task, pick a campaign in the \"Campaign\" filter first.",
+    "searchPlaceholder": "Search by contact name…"
   },
   "validation": {
     "required": "This field is required",
@@ -1064,5 +1065,20 @@
       "growth": "Growth",
       "org": "Organization"
     }
+  },
+  "table": {
+    "columns": "Columns",
+    "visibleColumns": "Visible columns",
+    "selectPage": "Select all rows on this page",
+    "selectRow": "Select {{name}}",
+    "removeFilter": "Remove {{name}} filter",
+    "clearAll": "Clear all",
+    "bulkActions": "Bulk actions",
+    "selected": "selected",
+    "clearSelection": "Clear selection",
+    "filters": "Filters",
+    "apply": "Apply",
+    "updating": "Updating…",
+    "filtersHint": "Set the conditions, then apply."
   }
 }

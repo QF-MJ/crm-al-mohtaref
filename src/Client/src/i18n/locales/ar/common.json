@@ -615,7 +615,8 @@
         "import": "تعذّر إكمال الاستيراد. حاول مرة أخرى."
       }
     },
-    "createTaskNeedsCampaign": "لإنشاء مهمة، اختر حملة من فلتر \"الحملة\" واضغط بحث."
+    "createTaskNeedsCampaign": "لإنشاء مهمة، اختر حملة من فلتر «الحملة» أولاً.",
+    "searchPlaceholder": "ابحث باسم جهة الاتصال…"
   },
   "validation": {
     "required": "هذا الحقل مطلوب",
@@ -1067,5 +1068,20 @@
       "growth": "النمو",
       "org": "الإدارة"
     }
+  },
+  "table": {
+    "columns": "الأعمدة",
+    "visibleColumns": "الأعمدة الظاهرة",
+    "selectPage": "تحديد كل الصفوف في هذه الصفحة",
+    "selectRow": "تحديد {{name}}",
+    "removeFilter": "إزالة فلتر {{name}}",
+    "clearAll": "مسح الكل",
+    "bulkActions": "إجراءات على المحدد",
+    "selected": "محدد",
+    "clearSelection": "إلغاء التحديد",
+    "filters": "الفلاتر",
+    "apply": "تطبيق",
+    "updating": "عم يتحدّث…",
+    "filtersHint": "حدد الشروط وبعدين اضغط تطبيق."
   }
 }

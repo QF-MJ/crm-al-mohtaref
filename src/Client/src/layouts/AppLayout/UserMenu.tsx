@@ -21,19 +21,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useLogout } from '@/features/auth'
-import { cn } from '@/lib/utils'
+import { cn, initials } from '@/lib/utils'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
-
-export function initials(name?: string | null) {
-  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '؟'
-  return parts
-    .slice(0, 2)
-    .map((part) => part.charAt(0))
-    .join('')
-}
 
 export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const { t, i18n } = useTranslation()
