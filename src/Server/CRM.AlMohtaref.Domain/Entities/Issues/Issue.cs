@@ -42,11 +42,10 @@ public class Issue
         };
     }
 
-    public void UpdateDetails(string title, string? description, IssueStatus issueStatus)
+    public void Update(string title, string? description)
     {
         Title = title;
         Description = description;
-        IssueStatus = issueStatus;
     }
 
     public void AssignTask(Guid taskId)

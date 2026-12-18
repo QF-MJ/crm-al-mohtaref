@@ -1,0 +1,47 @@
+﻿using CRM.AlMohtaref.Application.Common.Exceptions;
+using CRM.AlMohtaref.Application.Interfaces.Common;
+using CRM.AlMohtaref.Application.Interfaces.Repositories;
+using CRM.AlMohtaref.Application.Interfaces.Services;
+using CRM.AlMohtaref.Domain.Entities.Issues;
+using MediatR;
+
+namespace CRM.AlMohtaref.Application.Features.Issues.UpdateIssue;
+
+public sealed class UpdateIssueCommandHandler(IIssueRepository issueRepository, ICurrentUserService currentUser,
+    IUnitOfWork unitOfWork)
+    : IOwnershipChecker<Issue>, IRequestHandler<UpdateIssueCommand>
+{
+    public async Task Handle(UpdateIssueCommand request, CancellationToken ct)
+    {
+        var issue = await issueRepository.GetByIdAsync(request.Id, ct);
+
+        if (issue == null)
+        {
+            throw new NotFoundException($"المشكلة بالمعرف \"{request.Id}\" غير موجودة");
+        }
+
+        if (!await IsOwnerAsync(issue, ct))
+        {
+            throw new ForbiddenException("تعديل هذه المشكلة متاح لمنشئها أو لمدير قسم خدمة العملاء فقط");
+        }
+
+        issue.Update(
+            request.Title,
+            request.Description
+        );
+
+        await unitOfWork.SaveChangesAsync(ct);
+    }
+
+    public Task<bool> IsOwnerAsync(Issue issue, CancellationToken ct = default)
+    {
+        if (issue.CreatedByUserId == currentUser.UserId)
+            return Task.FromResult(true);
+
+        if (currentUser.Permissions == null)
+            return Task.FromResult(false);
+
+        return Task.FromResult(currentUser.IsAdministrationManager()
+            || currentUser.IsDepartmentManager("خدمة العملاء"));
+    }
+}

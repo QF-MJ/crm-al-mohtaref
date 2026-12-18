@@ -8,7 +8,7 @@ using MediatR;
 namespace CRM.AlMohtaref.Application.Features.Issues.GetIssues;
 
 public sealed class GetIssuesQueryHandler(IIssueRepository issueRepository, IUserRepository userRepository, ICurrentUserService currentUser) 
-    : IOwnershipChecker<Guid?>, IRequestHandler<GetIssuesQuery, IssuesPageDto>
+    : IOwnershipChecker<GetIssuesQuery>, IRequestHandler<GetIssuesQuery, IssuesPageDto>
 {
     public async Task<IssuesPageDto> Handle(GetIssuesQuery query, CancellationToken ct)
     {
@@ -17,7 +17,7 @@ public sealed class GetIssuesQueryHandler(IIssueRepository issueRepository, IUse
             throw new NotFoundException($"المستخدم بالمعرف \"{query.AssignedToUserId}\" غير موجود");
         }
 
-        if (!await IsOwnerAsync(query.AssignedToUserId, ct))
+        if (!await IsOwnerAsync(query, ct))
         {
             throw new ForbiddenException("لا تملك صلاحيات عرض هذه المشاكل");
         }
@@ -25,11 +25,12 @@ public sealed class GetIssuesQueryHandler(IIssueRepository issueRepository, IUse
         return await issueRepository.SearchAsync(query, ct);
     }
 
-    public Task<bool> IsOwnerAsync(Guid? id, CancellationToken ct = default)
+    public Task<bool> IsOwnerAsync(GetIssuesQuery query, CancellationToken ct = default)
     {
       return Task.FromResult(
         currentUser.IsAdministrationManager()
         || currentUser.IsDepartmentManager("خدمة العملاء")
-        || (id.HasValue && currentUser.UserId == id.Value));
+        || (query.AssignedToUserId.HasValue && currentUser.UserId == query.AssignedToUserId)
+        || (query.CreatedByUserId.HasValue && currentUser.UserId == query.CreatedByUserId));
     }
 }
