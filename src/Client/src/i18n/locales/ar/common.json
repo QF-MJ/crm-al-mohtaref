@@ -98,7 +98,17 @@
     "dueIn": "بعد {{count}} يوم",
     "noDue": "بدون موعد",
     "budget": "الميزانية",
-    "quickActions": "إجراءات سريعة"
+    "quickActions": "إجراءات سريعة",
+    "ofTotal": "من أصل {{count}} مهمة مسندة إليك",
+    "needsAttention": "تحتاج متابعة اليوم",
+    "allOnTrack": "كل مهامك ضمن الموعد",
+    "nextSevenDays": "موزعة على الأيام السبعة القادمة",
+    "totalBudget": "إجمالي الميزانية {{value}}",
+    "completionRate": "نسبة الإنجاز",
+    "tasksCount": "{{count}} مهمة",
+    "noUpcomingHint": "عندما تُسند إليك مهمة جديدة ستظهر هنا مرتبة حسب موعدها.",
+    "noCampaignsHint": "ستظهر هنا الحملات التي حالتها قيد التنفيذ.",
+    "noTasksMix": "لا توجد مهام بعد"
   },
   "account": {
     "breadcrumb": "الرئيسية / حسابي",

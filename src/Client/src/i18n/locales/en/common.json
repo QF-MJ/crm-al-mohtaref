@@ -98,7 +98,17 @@
     "dueIn": "In {{count}} days",
     "noDue": "No due date",
     "budget": "Budget",
-    "quickActions": "Quick actions"
+    "quickActions": "Quick actions",
+    "ofTotal": "Out of {{count}} tasks assigned to you",
+    "needsAttention": "Need follow-up today",
+    "allOnTrack": "All your tasks are on time",
+    "nextSevenDays": "Spread across the next 7 days",
+    "totalBudget": "Total budget {{value}}",
+    "completionRate": "Completion rate",
+    "tasksCount": "{{count}} tasks",
+    "noUpcomingHint": "New tasks assigned to you will show here, sorted by due date.",
+    "noCampaignsHint": "Campaigns in progress will show here.",
+    "noTasksMix": "No tasks yet"
   },
   "account": {
     "breadcrumb": "Home / My account",

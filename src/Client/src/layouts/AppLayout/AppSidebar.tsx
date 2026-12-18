@@ -135,15 +135,15 @@ export function AppSidebar({
       <nav
         ref={navRef}
         aria-label={t('navigation.main')}
-        className="relative flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-3 py-4"
+        className="relative flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3 py-4"
       >
         <span ref={indicatorRef} aria-hidden="true" className="ws-nav-indicator top-0" />
         {sections.map(({ section, items }) => (
-          <div key={section} className="space-y-0.5">
+          <div key={section} className="space-y-1">
             {SECTION_LABELS[section] && (
               <p
                 data-label
-                className="whitespace-nowrap px-2.5 pb-1 text-xs font-medium text-muted-foreground"
+                className="whitespace-nowrap px-2.5 pb-1 text-[0.7rem] font-semibold text-muted-foreground/80"
               >
                 {t(SECTION_LABELS[section])}
               </p>
@@ -178,7 +178,7 @@ export function AppSidebar({
         ))}
       </nav>
 
-      <div className="flex items-center gap-2 overflow-hidden border-t border-sidebar-border p-3">
+      <div className="m-3 mt-0 flex items-center gap-2 overflow-hidden rounded-lg border border-sidebar-border bg-card p-1.5 shadow-xs">
         <Link
           to={paths.account}
           onClick={onNavigate}
