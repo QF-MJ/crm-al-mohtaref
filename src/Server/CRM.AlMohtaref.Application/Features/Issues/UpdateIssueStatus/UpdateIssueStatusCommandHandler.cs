@@ -25,9 +25,13 @@ public sealed class UpdateIssueStatusCommandHandler(IIssueRepository issueReposi
             throw new ForbiddenException("تعديل حالة هذه المشكلة متاح لمنشئها أو للمسندة إليه أو لمدير قسم خدمة العملاء فقط");
         }
 
-        if (request.Status == IssueStatus.Closed && string.IsNullOrWhiteSpace(issueWithAssignee.Issue.ResolutionNote))
+        if (request.Status == IssueStatus.Closed)
         {
-            throw new BadRequestException("يجب إضافة ملاحظة الحل قبل إغلاق المشكلة");
+            if (issueWithAssignee.Issue.IssueStatus != IssueStatus.Resolved)
+                throw new BadRequestException("لا يمكن إغلاق المشكلة قبل حلها");
+
+            if (string.IsNullOrWhiteSpace(issueWithAssignee.Issue.ResolutionNote))
+                throw new BadRequestException("يجب إضافة ملاحظة الحل قبل إغلاق المشكلة");
         }
 
         issueWithAssignee.Issue.ChangeStatus(request.Status);

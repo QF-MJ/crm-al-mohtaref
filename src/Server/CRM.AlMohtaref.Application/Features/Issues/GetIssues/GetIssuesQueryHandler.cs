@@ -12,14 +12,14 @@ public sealed class GetIssuesQueryHandler(IIssueRepository issueRepository, IUse
 {
     public async Task<IssuesPageDto> Handle(GetIssuesQuery query, CancellationToken ct)
     {
-        if (query.AssignedToUserId.HasValue && !await userRepository.ExistsAsync(query.AssignedToUserId.Value, ct))
-        {
-            throw new NotFoundException($"المستخدم بالمعرف \"{query.AssignedToUserId}\" غير موجود");
-        }
-
         if (!await IsOwnerAsync(query, ct))
         {
             throw new ForbiddenException("لا تملك صلاحيات عرض هذه المشاكل");
+        }
+
+        if (query.AssignedToUserId.HasValue && !await userRepository.ExistsAsync(query.AssignedToUserId.Value, ct))
+        {
+            throw new NotFoundException($"المستخدم بالمعرف \"{query.AssignedToUserId}\" غير موجود");
         }
 
         return await issueRepository.SearchAsync(query, ct);

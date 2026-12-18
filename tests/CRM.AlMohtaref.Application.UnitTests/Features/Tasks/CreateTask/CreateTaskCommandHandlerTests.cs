@@ -409,7 +409,7 @@ public class CreateTaskCommandHandlerTests
     {
         GivenDepartmentManager("خدمة العملاء");
         _issues.Setup(r => r.GetByIdAsync(_issueId, It.IsAny<CancellationToken>()))
-               .ReturnsAsync((Issue?)null);
+               .ReturnsAsync((IssueWithAssignee?)null);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(() => _handler.Handle(Cmd(TaskType.Issue), default));
 
@@ -436,7 +436,7 @@ public class CreateTaskCommandHandlerTests
 
         var id = await _handler.Handle(Cmd(TaskType.Issue), default);
 
-        Assert.Equal(id, _issue.TaskId);
+        Assert.Equal(id, _issue.Issue.TaskId);
         _campaigns.Verify(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 

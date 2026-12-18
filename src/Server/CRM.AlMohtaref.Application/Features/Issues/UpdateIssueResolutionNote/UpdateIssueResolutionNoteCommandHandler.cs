@@ -21,14 +21,14 @@ public sealed class UpdateIssueResolutionNoteCommandHandler(IIssueRepository iss
             throw new NotFoundException($"المشكلة بالمعرف \"{request.Id}\" غير موجودة");
         }
 
-        if (issueWithAssignee.Issue.IssueStatus != IssueStatus.Resolved)
-        {
-            throw new BadRequestException("لا يمكن إضافة أو تعديل ملاحظة الحل إلا بعد حل المشكلة");
-        }
-
         if (!await IsOwnerAsync(issueWithAssignee, ct))
         {
             throw new ForbiddenException("تعديل هذه المشكلة متاح لمنشئها أو لمدير قسم خدمة العملاء فقط");
+        }
+
+        if (issueWithAssignee.Issue.IssueStatus != IssueStatus.Resolved)
+        {
+            throw new BadRequestException("لا يمكن إضافة أو تعديل ملاحظة الحل إلا بعد حل المشكلة");
         }
 
         issueWithAssignee.Issue.UpdateResolutionNote(request.ResolutionNote);
@@ -38,7 +38,10 @@ public sealed class UpdateIssueResolutionNoteCommandHandler(IIssueRepository iss
 
     public Task<bool> IsOwnerAsync(IssueWithAssignee issueWithAssignee, CancellationToken ct = default)
     {
-        if (issueWithAssignee.Issue.CreatedByUserId == currentUser.UserId)
+        var userId = currentUser.UserId;
+
+        if (userId.HasValue && (issueWithAssignee.Issue.CreatedByUserId == userId
+             || issueWithAssignee.AssignedUserId == userId))
             return Task.FromResult(true);
 
         if (currentUser.Permissions == null)
