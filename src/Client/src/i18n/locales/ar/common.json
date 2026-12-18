@@ -77,7 +77,28 @@
     "accountCard": {
       "title": "حسابي",
       "description": "راجع بيانات حسابك والأدوار والأقسام المرتبطة به."
-    }
+    },
+    "goodMorning": "صباح الخير، {{name}}",
+    "goodEvening": "مساء الخير، {{name}}",
+    "todayLine": "هذا ملخص يومك: مهامك القريبة وما يحتاج انتباهك.",
+    "openTasks": "مهام مفتوحة",
+    "overdueTasks": "متأخرة",
+    "dueThisWeek": "خلال هذا الأسبوع",
+    "activeCampaigns": "حملات جارية",
+    "upcomingTasks": "مهامي القادمة",
+    "viewAll": "عرض الكل",
+    "noUpcoming": "لا توجد مهام مفتوحة. يوم هادئ!",
+    "statusMix": "توزيع مهامي",
+    "runningCampaigns": "الحملات الجارية",
+    "noCampaigns": "لا توجد حملات جارية حالياً",
+    "yourAccess": "حسابك وصلاحياتك",
+    "overdueBy": "متأخرة {{count}} يوم",
+    "dueToday": "اليوم",
+    "dueTomorrow": "غداً",
+    "dueIn": "بعد {{count}} يوم",
+    "noDue": "بدون موعد",
+    "budget": "الميزانية",
+    "quickActions": "إجراءات سريعة"
   },
   "account": {
     "breadcrumb": "الرئيسية / حسابي",

@@ -54,8 +54,20 @@ export function AppLayout() {
         }
       }
     }
+    // Feeds the pointer position to spotlight cards
+    const onPointerMove = (event: PointerEvent) => {
+      const card = (event.target as HTMLElement).closest<HTMLElement>('.ws-spotlight')
+      if (!card) return
+      const rect = card.getBoundingClientRect()
+      card.style.setProperty('--mx', `${event.clientX - rect.left}px`)
+      card.style.setProperty('--my', `${event.clientY - rect.top}px`)
+    }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('pointermove', onPointerMove)
+    }
   }, [])
 
   const openSearch = () => {

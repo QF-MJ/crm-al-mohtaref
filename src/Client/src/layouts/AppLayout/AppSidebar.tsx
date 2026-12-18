@@ -160,7 +160,7 @@ export function AppSidebar({
                   title={collapsed ? t(item.labelKey) : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'ws-nav-item relative flex h-9 items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 text-sm transition-colors',
+                      'ws-nav-item relative flex h-9 items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 text-sm',
                       isActive
                         ? 'font-semibold text-foreground [&_svg]:text-primary'
                         : 'text-foreground/70 hover:bg-sidebar-active/60 hover:text-foreground',

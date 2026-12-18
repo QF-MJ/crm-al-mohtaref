@@ -77,7 +77,28 @@
     "accountCard": {
       "title": "My account",
       "description": "Review your account details and the roles and departments linked to it."
-    }
+    },
+    "goodMorning": "Good morning, {{name}}",
+    "goodEvening": "Good evening, {{name}}",
+    "todayLine": "Here is your day: upcoming tasks and what needs attention.",
+    "openTasks": "Open tasks",
+    "overdueTasks": "Overdue",
+    "dueThisWeek": "Due this week",
+    "activeCampaigns": "Running campaigns",
+    "upcomingTasks": "My upcoming tasks",
+    "viewAll": "View all",
+    "noUpcoming": "No open tasks. A calm day!",
+    "statusMix": "My task mix",
+    "runningCampaigns": "Running campaigns",
+    "noCampaigns": "No running campaigns right now",
+    "yourAccess": "Your account and access",
+    "overdueBy": "{{count}} days late",
+    "dueToday": "Today",
+    "dueTomorrow": "Tomorrow",
+    "dueIn": "In {{count}} days",
+    "noDue": "No due date",
+    "budget": "Budget",
+    "quickActions": "Quick actions"
   },
   "account": {
     "breadcrumb": "Home / My account",
