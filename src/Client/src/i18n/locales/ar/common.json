@@ -77,7 +77,38 @@
     "accountCard": {
       "title": "حسابي",
       "description": "راجع بيانات حسابك والأدوار والأقسام المرتبطة به."
-    }
+    },
+    "goodMorning": "صباح الخير، {{name}}",
+    "goodEvening": "مساء الخير، {{name}}",
+    "todayLine": "هذا ملخص يومك: مهامك القريبة وما يحتاج انتباهك.",
+    "openTasks": "مهام مفتوحة",
+    "overdueTasks": "متأخرة",
+    "dueThisWeek": "خلال هذا الأسبوع",
+    "activeCampaigns": "حملات جارية",
+    "upcomingTasks": "مهامي القادمة",
+    "viewAll": "عرض الكل",
+    "noUpcoming": "لا توجد مهام مفتوحة. يوم هادئ!",
+    "statusMix": "توزيع مهامي",
+    "runningCampaigns": "الحملات الجارية",
+    "noCampaigns": "لا توجد حملات جارية حالياً",
+    "yourAccess": "حسابك وصلاحياتك",
+    "overdueBy": "متأخرة {{count}} يوم",
+    "dueToday": "اليوم",
+    "dueTomorrow": "غداً",
+    "dueIn": "بعد {{count}} يوم",
+    "noDue": "بدون موعد",
+    "budget": "الميزانية",
+    "quickActions": "إجراءات سريعة",
+    "ofTotal": "من أصل {{count}} مهمة مسندة إليك",
+    "needsAttention": "تحتاج متابعة اليوم",
+    "allOnTrack": "كل مهامك ضمن الموعد",
+    "nextSevenDays": "موزعة على الأيام السبعة القادمة",
+    "totalBudget": "إجمالي الميزانية {{value}}",
+    "completionRate": "نسبة الإنجاز",
+    "tasksCount": "{{count}} مهمة",
+    "noUpcomingHint": "عندما تُسند إليك مهمة جديدة ستظهر هنا مرتبة حسب موعدها.",
+    "noCampaignsHint": "ستظهر هنا الحملات التي حالتها قيد التنفيذ.",
+    "noTasksMix": "لا توجد مهام بعد"
   },
   "account": {
     "breadcrumb": "الرئيسية / حسابي",
@@ -217,7 +248,8 @@
       "securityPoint2": "لا تُظهر كلمة المرور الحالية ولا تُخزّنها في سجل النشاط.",
       "securityPoint3": "تُلغي جلسات التجديد النشطة للموظف بعد الحفظ.",
       "securityAction": "إعادة تعيين كلمة المرور"
-    }
+    },
+    "searchPlaceholder": "ابحث بالاسم"
   },
   "contacts": {
     "createTaskForSelected": "إنشاء مهمة للمحددين",
@@ -315,7 +347,10 @@
       "paymentCount": "عدد الدفعات: {{count}}",
       "contactTag": "وسم جهة التواصل",
       "studentTag": "وسم الطالب",
-      "backToList": "رجوع للعملاء"
+      "backToList": "رجوع للعملاء",
+      "familyTitle": "العائلة",
+      "familyHint": "اختر طالباً لعرض بياناته",
+      "viewing": "معروض الآن"
     },
     "edit": {
       "breadcrumbClients": "العملاء",
@@ -615,7 +650,8 @@
         "import": "تعذّر إكمال الاستيراد. حاول مرة أخرى."
       }
     },
-    "createTaskNeedsCampaign": "لإنشاء مهمة، اختر حملة من فلتر \"الحملة\" واضغط بحث."
+    "createTaskNeedsCampaign": "لإنشاء مهمة للمحددين، اختر حملة من قائمة الحملات أولاً.",
+    "searchPlaceholder": "ابحث باسم جهة الاتصال"
   },
   "validation": {
     "required": "هذا الحقل مطلوب",
@@ -794,7 +830,8 @@
         "notGoogle": "يجب إدخال رابط Google Sheets صحيح.",
         "noId": "لم يتم العثور على معرّف الملف في الرابط."
       }
-    }
+    },
+    "searchPlaceholder": "ابحث بعنوان الحملة"
   },
   "tasks": {
     "create": "إضافة مهمة",
@@ -969,7 +1006,9 @@
     "assigneeAny": "الجميع",
     "department": "القسم",
     "allDepartments": "كل الأقسام",
-    "createdByMeOnly": "المهام التي أنشأتُها فقط"
+    "createdByMeOnly": "المهام التي أنشأتُها فقط",
+    "period": "الفترة",
+    "searchPlaceholder": "ابحث بعنوان المهمة"
   },
   "sheets": {
     "title": "الشيت",
@@ -1045,5 +1084,34 @@
     "noTagsMatchCreate": "لا يوجد وسم بهذا الاسم. أنشئه من زر الإنشاء أو بالضغط على Enter.",
     "fieldTargetHint": "الجهة تتحدد تلقائياً من الحقل المختار.",
     "targetFromField": "يتحدد من الحقل"
+  },
+  "shell": {
+    "search": "بحث",
+    "searchPlaceholder": "ابحث عن صفحة أو إجراء…",
+    "noResults": "لا توجد نتائج",
+    "pages": "الصفحات",
+    "quickActions": "إجراءات سريعة",
+    "newTask": "مهمة جديدة",
+    "newCampaign": "حملة جديدة",
+    "newUser": "مستخدم جديد",
+    "importClients": "استيراد العملاء",
+    "filter": "فلترة",
+    "clearAll": "مسح الكل",
+    "apply": "تطبيق",
+    "records": "السجلات",
+    "details": "التفاصيل",
+    "admin": "الإدارة",
+    "searchOptions": "ابحث…",
+    "clear": "مسح",
+    "noOptions": "لا توجد نتائج",
+    "selectedCount": "{{count}} محدد",
+    "removeFilter": "إزالة الفلتر",
+    "collapseSidebar": "طي القائمة",
+    "expandSidebar": "توسيع القائمة",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "copyFailed": "تعذّر النسخ",
+    "backToTop": "العودة للأعلى",
+    "searchShortcut": "اضغط / للبحث"
   }
 }
