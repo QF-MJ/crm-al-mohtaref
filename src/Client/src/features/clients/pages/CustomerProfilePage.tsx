@@ -4,15 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  AlertTriangle,
-  ArrowRight,
-  ArrowUpRight,
-  Info,
-  LockKeyhole,
-  Pencil,
-  StickyNote,
-} from 'lucide-react'
+import { AlertTriangle, ArrowRight, Info, LockKeyhole, Pencil, StickyNote } from 'lucide-react'
 import { describeApiError, toApiError } from '@/api/errors'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -336,73 +328,92 @@ export function CustomerProfilePage() {
     <section className="space-y-4">
       {header}
 
+      {students.length > 0 && (
+        <div className="rounded-lg border border-border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary"
+              >
+                {profile.name.trim().charAt(0) || '—'}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-foreground" dir="auto">
+                  {profile.name}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {t('contacts.profile.studentsCount', { count: students.length })}
+                </p>
+              </div>
+            </div>
+            {students.length > 1 && (
+              <p className="text-xs text-muted-foreground">{t('contacts.profile.familyHint')}</p>
+            )}
+          </div>
+          <ul role="tablist" aria-label={t('contacts.profile.students')} className="ws-tree">
+            {students.map((student, index) => {
+              const selected = activeStudent?.id === student.id
+              return (
+                <li key={student.id}>
+                  <button
+                    id={`contact-student-tab-${student.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    aria-controls="contact-profile-panels"
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => {
+                      if (!selected) navigate(paths.studentProfile(student.id), { replace: true })
+                    }}
+                    onKeyDown={(event) => handleTabKeyDown(event, index)}
+                    className={`flex min-w-44 items-center gap-2.5 rounded-lg border px-3 py-2 text-start transition-[background-color,border-color,box-shadow] duration-200 ${
+                      selected
+                        ? 'border-primary/50 bg-primary/5 shadow-[0_0_0_3px] shadow-primary/10'
+                        : 'border-border bg-card hover:border-input hover:bg-muted'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors ${
+                        selected
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted text-foreground/70'
+                      }`}
+                    >
+                      {student.name.trim().charAt(0) || '—'}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className="block truncate text-[13px] font-semibold text-foreground"
+                        dir="auto"
+                      >
+                        {student.name}
+                      </span>
+                      <span
+                        className={`block text-[11px] ${selected ? 'text-primary' : 'text-muted-foreground'}`}
+                      >
+                        {selected ? t('contacts.profile.viewing') : student.grade || '\u00a0'}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
+
       <div className="grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <aside className="overflow-hidden rounded-lg border border-border bg-card">
           <IdentityCard profile={profile} />
 
-          <div className="border-t border-border p-4">
-            <p className="mb-2 text-[11px] font-medium text-muted-foreground">
-              {t('contacts.profile.students')}
+          {students.length === 0 && (
+            <p className="border-t border-border p-4 text-xs leading-6 text-muted-foreground">
+              <b className="font-semibold text-foreground">{t('contacts.profile.noStudents')}</b>{' '}
+              {t('contacts.profile.noStudentsHint')}
             </p>
-            {students.length === 0 ? (
-              <p className="text-xs leading-6 text-muted-foreground">
-                <b className="font-semibold text-foreground">{t('contacts.profile.noStudents')}</b>{' '}
-                {t('contacts.profile.noStudentsHint')}
-              </p>
-            ) : (
-              <div className="space-y-1" role="tablist" aria-label={t('contacts.profile.students')}>
-                {students.map((student, index) => {
-                  const selected = activeStudent?.id === student.id
-                  return (
-                    <button
-                      key={student.id}
-                      id={`contact-student-tab-${student.id}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      aria-controls="contact-profile-panels"
-                      tabIndex={selected ? 0 : -1}
-                      onClick={() => navigate(paths.studentProfile(student.id))}
-                      onKeyDown={(event) => handleTabKeyDown(event, index)}
-                      className={`flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start transition-colors ${
-                        selected ? 'bg-primary/8 ring-1 ring-primary/30' : 'hover:bg-muted'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
-                          selected
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted text-foreground/70'
-                        }`}
-                      >
-                        {student.name.trim().charAt(0) || '—'}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className="block truncate text-[13px] font-semibold text-foreground"
-                          dir="auto"
-                        >
-                          {student.name}
-                        </span>
-                        {student.grade && (
-                          <span className="block text-[11px] text-muted-foreground" dir="auto">
-                            {student.grade}
-                          </span>
-                        )}
-                      </span>
-                      {!selected && (
-                        <ArrowUpRight
-                          aria-hidden="true"
-                          className="size-3.5 shrink-0 text-muted-foreground"
-                        />
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
+          )}
 
           <p className="flex items-start gap-2 border-t border-border p-4 text-xs leading-5 text-muted-foreground">
             {canEdit ? (
@@ -416,7 +427,10 @@ export function CustomerProfilePage() {
           </p>
         </aside>
 
-        <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+        <div
+          key={activeStudent?.id ?? 'none'}
+          className="ui-fade-up min-w-0 overflow-hidden rounded-lg border border-border bg-card"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3">
             <div
               role="tablist"

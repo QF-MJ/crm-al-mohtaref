@@ -1,6 +1,7 @@
-import { Link, NavLink } from 'react-router-dom'
+import { useLayoutEffect, useRef } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { LogOut, Search, X } from 'lucide-react'
+import { ChevronsRight, LogOut, Search, X } from 'lucide-react'
 import logo from '@/assets/brand/logo.png'
 import { paths } from '@/app/router/paths'
 import { cn } from '@/lib/utils'
@@ -14,14 +15,27 @@ const SECTION_LABELS: Partial<Record<NavSection, string>> = {
 }
 
 interface AppSidebarProps {
+  collapsed?: boolean
+  onToggleCollapsed?: () => void
   onNavigate?: () => void
   onClose?: () => void
   onOpenSearch: () => void
   onLogout: () => void
 }
 
-export function AppSidebar({ onNavigate, onClose, onOpenSearch, onLogout }: AppSidebarProps) {
+export function AppSidebar({
+  collapsed = false,
+  onToggleCollapsed,
+  onNavigate,
+  onClose,
+  onOpenSearch,
+  onLogout,
+}: AppSidebarProps) {
   const { t } = useTranslation()
+  const location = useLocation()
+  const navRef = useRef<HTMLElement>(null)
+  const indicatorRef = useRef<HTMLSpanElement>(null)
+  const placedRef = useRef(false)
   const access = useAccess()
   const user = useAuthStore((state) => state.user)
   const visible = navItems.filter((item) => access.can(item.capability))
@@ -32,17 +46,62 @@ export function AppSidebar({ onNavigate, onClose, onOpenSearch, onLogout }: AppS
     ? t('permissions.admin')
     : access.pairs.map((pair) => pair.roleName).join('، ')
 
+  // Slide the active pill to the current link (no state, no extra render)
+  useLayoutEffect(() => {
+    const indicator = indicatorRef.current
+    const active = navRef.current?.querySelector<HTMLElement>('a[aria-current="page"]')
+    if (!indicator) return
+    if (!active) {
+      indicator.style.opacity = '0'
+      return
+    }
+    if (!placedRef.current) indicator.style.transition = 'none'
+    indicator.style.transform = `translateY(${active.offsetTop}px)`
+    indicator.style.height = `${active.offsetHeight}px`
+    indicator.style.opacity = '1'
+    if (!placedRef.current) {
+      void indicator.offsetHeight
+      indicator.style.transition = ''
+      placedRef.current = true
+    }
+  }, [location.pathname, visible.length])
+
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
-        <Link
-          to={paths.home}
-          onClick={onNavigate}
-          aria-label={t('appName')}
-          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <img src={logo} alt="" className="app-logo h-7 w-auto" />
-        </Link>
+      <div
+        className={cn(
+          'flex h-14 shrink-0 items-center gap-2',
+          collapsed ? 'justify-center px-2' : 'justify-between px-4',
+        )}
+      >
+        {!collapsed && (
+          <Link
+            to={paths.home}
+            onClick={onNavigate}
+            aria-label={t('appName')}
+            className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <img src={logo} alt="" className="app-logo h-7 w-auto" />
+          </Link>
+        )}
+        {onToggleCollapsed && (
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
+            title={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
+            aria-expanded={!collapsed}
+            className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-active hover:text-foreground"
+          >
+            <ChevronsRight
+              aria-hidden="true"
+              className={cn(
+                'size-4 transition-transform duration-200',
+                collapsed ? 'ltr:rotate-0 rtl:rotate-180' : 'ltr:rotate-180 rtl:rotate-0',
+              )}
+            />
+          </button>
+        )}
         {onClose && (
           <button
             type="button"
@@ -59,19 +118,33 @@ export function AppSidebar({ onNavigate, onClose, onOpenSearch, onLogout }: AppS
         <button
           type="button"
           onClick={onOpenSearch}
-          className="flex h-8 w-full items-center gap-2 rounded-md border border-sidebar-border bg-card px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-input hover:text-foreground"
+          title={collapsed ? t('shell.search') : undefined}
+          aria-label={t('shell.search')}
+          className="flex h-8 w-full items-center gap-2 overflow-hidden whitespace-nowrap rounded-md border border-sidebar-border bg-card px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-input hover:text-foreground"
         >
-          <Search aria-hidden="true" className="size-4" />
-          <span className="flex-1 text-start">{t('shell.search')}</span>
-          <kbd className="ws-kbd">Ctrl K</kbd>
+          <Search aria-hidden="true" className="size-4 shrink-0" />
+          <span data-label className="flex-1 text-start">
+            {t('shell.search')}
+          </span>
+          <kbd data-label className="ws-kbd">
+            Ctrl K
+          </kbd>
         </button>
       </div>
 
-      <nav aria-label={t('navigation.main')} className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
+      <nav
+        ref={navRef}
+        aria-label={t('navigation.main')}
+        className="relative flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-3 py-4"
+      >
+        <span ref={indicatorRef} aria-hidden="true" className="ws-nav-indicator top-0" />
         {sections.map(({ section, items }) => (
           <div key={section} className="space-y-0.5">
             {SECTION_LABELS[section] && (
-              <p className="px-2.5 pb-1 text-[11px] font-medium text-muted-foreground">
+              <p
+                data-label
+                className="whitespace-nowrap px-2.5 pb-1 text-[11px] font-medium text-muted-foreground"
+              >
                 {t(SECTION_LABELS[section])}
               </p>
             )}
@@ -83,17 +156,21 @@ export function AppSidebar({ onNavigate, onClose, onOpenSearch, onLogout }: AppS
                   to={item.to}
                   end={item.to === '/'}
                   onClick={onNavigate}
+                  viewTransition
+                  title={collapsed ? t(item.labelKey) : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors',
+                      'ws-nav-item relative flex h-8 items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 text-[13px] transition-colors',
                       isActive
-                        ? 'bg-sidebar-active font-semibold text-foreground [&_svg]:text-primary'
-                        : 'text-foreground/70 hover:bg-sidebar-active/70 hover:text-foreground',
+                        ? 'font-semibold text-foreground [&_svg]:text-primary'
+                        : 'text-foreground/70 hover:bg-sidebar-active/60 hover:text-foreground',
                     )
                   }
                 >
                   <Icon aria-hidden="true" className="size-4 shrink-0" />
-                  <span className="truncate">{t(item.labelKey)}</span>
+                  <span data-label className="truncate">
+                    {t(item.labelKey)}
+                  </span>
                 </NavLink>
               )
             })}
@@ -101,16 +178,18 @@ export function AppSidebar({ onNavigate, onClose, onOpenSearch, onLogout }: AppS
         ))}
       </nav>
 
-      <div className="flex items-center gap-2 border-t border-sidebar-border p-3">
+      <div className="flex items-center gap-2 overflow-hidden border-t border-sidebar-border p-3">
         <Link
           to={paths.account}
           onClick={onNavigate}
+          viewTransition
+          title={collapsed ? user?.fullName : undefined}
           className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-1 outline-none hover:bg-sidebar-active focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
             {user?.fullName?.trim().charAt(0) || '؟'}
           </span>
-          <span className="min-w-0">
+          <span data-label className="min-w-0">
             <span className="block truncate text-[13px] font-semibold text-foreground" dir="auto">
               {user?.fullName || t('account.unknownUser')}
             </span>
@@ -124,6 +203,7 @@ export function AppSidebar({ onNavigate, onClose, onOpenSearch, onLogout }: AppS
           onClick={onLogout}
           aria-label={t('actions.logout')}
           title={t('actions.logout')}
+          data-label
           className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-rose-50 hover:text-rose-700"
         >
           <LogOut aria-hidden="true" className="size-4" />

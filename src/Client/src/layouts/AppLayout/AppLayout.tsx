@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
+import { useIsFetching } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useLogout } from '@/features/auth'
 import { AppHeader } from './AppHeader'
 import { AppSidebar } from './AppSidebar'
 import { CommandMenu } from './CommandMenu'
+
+const COLLAPSED_KEY = 'crm:sidebar-collapsed'
 
 export function AppLayout() {
   const { t } = useTranslation()
@@ -14,6 +17,14 @@ export function AppLayout() {
   const [navigationExpanded, setNavigationExpanded] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1')
+  const fetching = useIsFetching() > 0
+
+  const toggleCollapsed = () =>
+    setCollapsed((current) => {
+      localStorage.setItem(COLLAPSED_KEY, current ? '0' : '1')
+      return !current
+    })
 
   // لا نعيد تشغيل انتقال الصفحة عند تبديل studentId داخل ملف ولي الأمر نفسه.
   const pageAnimationKey = location.pathname.replace(
@@ -43,11 +54,22 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      {fetching && <div aria-hidden="true" className="ws-progress" />}
+      <ScrollRestoration />
+
       <aside
         id="app-navigation"
-        className="sticky top-0 hidden h-screen w-60 shrink-0 border-e border-sidebar-border bg-sidebar lg:block"
+        data-collapsed={collapsed}
+        className={`ws-sidebar sticky top-0 hidden h-screen shrink-0 overflow-hidden border-e border-sidebar-border bg-sidebar lg:block ${
+          collapsed ? 'w-[3.75rem]' : 'w-60'
+        }`}
       >
-        <AppSidebar onOpenSearch={openSearch} onLogout={askLogout} />
+        <AppSidebar
+          collapsed={collapsed}
+          onToggleCollapsed={toggleCollapsed}
+          onOpenSearch={openSearch}
+          onLogout={askLogout}
+        />
       </aside>
 
       {navigationExpanded && (
@@ -58,7 +80,7 @@ export function AppLayout() {
           />
           <aside
             aria-label={t('navigation.main')}
-            className="ui-panel-enter absolute inset-y-0 start-0 w-72 max-w-[85vw] border-e border-sidebar-border bg-sidebar"
+            className="ws-drawer absolute inset-y-0 start-0 w-72 max-w-[85vw] border-e border-sidebar-border bg-sidebar shadow-xl shadow-slate-900/10"
           >
             <AppSidebar
               onNavigate={() => setNavigationExpanded(false)}
@@ -76,7 +98,10 @@ export function AppLayout() {
           onToggleNavigation={() => setNavigationExpanded((expanded) => !expanded)}
         />
         <main id="main-content" className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
-          <div key={pageAnimationKey} className="ui-page-enter mx-auto min-w-0 max-w-[1400px]">
+          <div
+            key={pageAnimationKey}
+            className="ws-main ui-page-enter mx-auto min-w-0 max-w-[1400px]"
+          >
             <Outlet />
           </div>
         </main>

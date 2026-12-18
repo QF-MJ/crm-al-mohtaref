@@ -316,7 +316,10 @@
       "paymentCount": "عدد الدفعات: {{count}}",
       "contactTag": "وسم جهة التواصل",
       "studentTag": "وسم الطالب",
-      "backToList": "رجوع للعملاء"
+      "backToList": "رجوع للعملاء",
+      "familyTitle": "العائلة",
+      "familyHint": "اختر طالباً لعرض بياناته",
+      "viewing": "معروض الآن"
     },
     "edit": {
       "breadcrumbClients": "العملاء",
@@ -1066,6 +1069,13 @@
     "apply": "تطبيق",
     "records": "السجلات",
     "details": "التفاصيل",
-    "admin": "الإدارة"
+    "admin": "الإدارة",
+    "searchOptions": "ابحث…",
+    "clear": "مسح",
+    "noOptions": "لا توجد نتائج",
+    "selectedCount": "{{count}} محدد",
+    "removeFilter": "إزالة الفلتر",
+    "collapseSidebar": "طي القائمة",
+    "expandSidebar": "توسيع القائمة"
   }
 }

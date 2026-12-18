@@ -3,32 +3,33 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   BriefcaseBusiness,
-  Check,
+  CircleDot,
+  GraduationCap,
   Info,
   ListPlus,
-  Search,
+  Megaphone,
+  Phone,
+  Route,
   StickyNote,
+  Tag,
   Upload,
   UsersRound,
 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select, type SelectOption } from '@/components/ui/select'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
+import { ListCard, ListToolbar, SelectionBar, ToolbarSearch } from '@/components/common/ListToolbar'
 import {
-  FilterChips,
-  FilterField,
-  FilterPopover,
-  ListCard,
-  ListToolbar,
-  SelectionBar,
-  ToolbarSearch,
-  type ActiveFilter,
-} from '@/components/common/ListToolbar'
+  ClearFiltersButton,
+  FilterPill,
+  MultiOptionList,
+  OptionList,
+  TextFilterForm,
+  type FilterOption,
+} from '@/components/common/FilterPill'
 import { paths } from '@/app/router/paths'
 import { usePersistedSearchParams, toSearchParams } from '@/hooks/usePersistedSearchParams'
 import { useAccess } from '@/permissions/useAccess'
@@ -38,26 +39,6 @@ import type { TaskCreateState } from '@/features/tasks'
 import { useContacts } from '../api/contacts.queries'
 import { LEAD_STATUS_OPTIONS } from '../leadStatuses'
 import type { Contact, ContactFilters } from '../types'
-
-interface DraftFilters {
-  contactName: string
-  studentName: string
-  phoneNumber: string
-  campaignId: string
-  trackId: string
-  leadStatus: string
-  tagIds: string[]
-}
-
-const EMPTY_DRAFT: DraftFilters = {
-  contactName: '',
-  studentName: '',
-  phoneNumber: '',
-  campaignId: '',
-  trackId: '',
-  leadStatus: '',
-  tagIds: [],
-}
 
 // الفلاتر المطبقة ورقم الصفحة تعيش في الرابط، فتبقى عند الرجوع من صفحة أخرى
 function filtersFromParams(params: URLSearchParams): ContactFilters {
@@ -89,18 +70,6 @@ function paramsFromFilters(filters: ContactFilters) {
   })
 }
 
-function draftFromFilters(filters: ContactFilters): DraftFilters {
-  return {
-    contactName: filters.contactName ?? '',
-    studentName: filters.studentName ?? '',
-    phoneNumber: filters.phoneNumber ?? '',
-    campaignId: filters.campaignId ?? '',
-    trackId: filters.trackId ?? '',
-    leadStatus: filters.leadStatus === undefined ? '' : String(filters.leadStatus),
-    tagIds: filters.tagIds ?? [],
-  }
-}
-
 export function ContactsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -114,36 +83,13 @@ export function ContactsPage() {
   const setFilters = (next: ContactFilters | ((current: ContactFilters) => ContactFilters)) =>
     setParams(paramsFromFilters(typeof next === 'function' ? next(filters) : next))
 
-  // المسودة تتبع الرابط: عند الرجوع للصفحة تُعبّأ الحقول بالفلاتر المطبقة
-  const paramsKey = params.toString()
-  const [draft, setDraft] = useState<DraftFilters>(() => draftFromFilters(filters))
-  const [syncedKey, setSyncedKey] = useState(paramsKey)
-  if (syncedKey !== paramsKey) {
-    setSyncedKey(paramsKey)
-    setDraft(draftFromFilters(filters))
-  }
   // نحفظ العميل كاملاً (مع طلابه) لأن إنشاء المهمة يحتاج معرّفات الطلاب، والتحديد يبقى عبر الصفحات
   const [selected, setSelected] = useState<Map<string, Contact>>(new Map())
-  const [tagQuery, setTagQuery] = useState('')
 
   const lookupsQuery = useContactLookups()
   const contactsQuery = useContacts(filters)
 
   const tags = lookupsQuery.data?.tags ?? []
-
-  const toggleTag = (id: string) => {
-    setDraft((current) => ({
-      ...current,
-      tagIds: current.tagIds.includes(id)
-        ? current.tagIds.filter((tagId) => tagId !== id)
-        : [...current.tagIds, id],
-    }))
-  }
-
-  const normalizedTagQuery = tagQuery.trim().toLocaleLowerCase()
-  const visibleTags = normalizedTagQuery
-    ? tags.filter((tag) => tag.name.toLocaleLowerCase().includes(normalizedTagQuery))
-    : tags
 
   const pageItems = contactsQuery.data?.items ?? []
   const pageIds = pageItems.map((contact) => contact.id)
@@ -195,40 +141,22 @@ export function ContactsPage() {
     void navigate({ pathname: paths.studentProfile(studentId), search: '?note=1' })
   }
 
-  const trackOptions: SelectOption[] = [
-    { value: '', label: t('contacts.allTracks') },
-    ...(lookupsQuery.data?.tracks ?? []).map((track) => ({
-      value: String(track.id),
-      label: track.name,
-    })),
-  ]
+  const trackOptions: FilterOption[] = (lookupsQuery.data?.tracks ?? []).map((track) => ({
+    value: String(track.id),
+    label: track.name,
+  }))
 
-  const campaignOptions: SelectOption[] = [
-    { value: '', label: t('contacts.allCampaigns') },
-    ...(lookupsQuery.data?.campaigns ?? []).map((campaign) => ({
-      value: String(campaign.id),
-      label: campaign.name,
-    })),
-  ]
+  const campaignOptions: FilterOption[] = (lookupsQuery.data?.campaigns ?? []).map((campaign) => ({
+    value: String(campaign.id),
+    label: campaign.name,
+  }))
+  const tagOptions: FilterOption[] = tags.map((tag) => ({ value: String(tag.id), label: tag.name }))
 
   // حالات العميل enum ثابتة (لا تُجلب من الـ API)
-  const leadStatusOptions: SelectOption[] = [
-    { value: '', label: t('contacts.allLeadStatuses') },
-    ...LEAD_STATUS_OPTIONS,
-  ]
-
-  const applyFilters = () => {
-    setSelected(new Map())
-    setFilters((current) => ({
-      ...current,
-      pageNumber: 1,
-      studentName: draft.studentName.trim() || undefined,
-      phoneNumber: draft.phoneNumber.trim() || undefined,
-      trackId: draft.trackId || undefined,
-      leadStatus: draft.leadStatus ? Number(draft.leadStatus) : undefined,
-      tagIds: draft.tagIds.length > 0 ? draft.tagIds : undefined,
-    }))
-  }
+  const leadStatusOptions: FilterOption[] = LEAD_STATUS_OPTIONS.map((option) => ({
+    value: String(option.value),
+    label: option.label,
+  }))
 
   const patchFilters = (patch: Partial<ContactFilters>) => {
     setSelected(new Map())
@@ -236,10 +164,8 @@ export function ContactsPage() {
   }
 
   const clearFilters = () => {
-    setDraft(EMPTY_DRAFT)
     setSelected(new Map())
     setFilters({ pageNumber: 1 })
-    setTagQuery('')
   }
 
   const hasFilters = Boolean(
@@ -251,63 +177,11 @@ export function ContactsPage() {
     filters.leadStatus !== undefined ||
     filters.tagIds?.length,
   )
-  const panelCount = [
-    filters.studentName,
-    filters.phoneNumber,
-    filters.trackId,
-    filters.leadStatus !== undefined ? 'x' : undefined,
-    filters.tagIds?.length ? 'x' : undefined,
-  ].filter(Boolean).length
-
-  const labelOf = (options: SelectOption[], value: string | undefined) =>
+  const labelOf = (options: FilterOption[], value: string | undefined) =>
     options.find((option) => option.value === value)?.label ?? value ?? ''
-
-  const activeFilters: ActiveFilter[] = [
-    filters.contactName && {
-      id: 'contact',
-      label: t('contacts.contactName'),
-      value: filters.contactName,
-      onRemove: () => patchFilters({ contactName: undefined }),
-    },
-    filters.campaignId && {
-      id: 'campaign',
-      label: t('contacts.campaign'),
-      value: labelOf(campaignOptions, filters.campaignId),
-      onRemove: () => patchFilters({ campaignId: undefined }),
-    },
-    filters.studentName && {
-      id: 'student',
-      label: t('contacts.studentName'),
-      value: filters.studentName,
-      onRemove: () => patchFilters({ studentName: undefined }),
-    },
-    filters.phoneNumber && {
-      id: 'phone',
-      label: t('contacts.phoneNumber'),
-      value: filters.phoneNumber,
-      onRemove: () => patchFilters({ phoneNumber: undefined }),
-    },
-    filters.trackId && {
-      id: 'track',
-      label: t('contacts.track'),
-      value: labelOf(trackOptions, filters.trackId),
-      onRemove: () => patchFilters({ trackId: undefined }),
-    },
-    filters.leadStatus !== undefined && {
-      id: 'lead',
-      label: t('contacts.leadStatus'),
-      value: labelOf(leadStatusOptions, String(filters.leadStatus)),
-      onRemove: () => patchFilters({ leadStatus: undefined }),
-    },
-    filters.tagIds?.length && {
-      id: 'tags',
-      label: t('contacts.tags'),
-      value: filters.tagIds
-        .map((id) => tags.find((tag) => String(tag.id) === id)?.name ?? id)
-        .join('، '),
-      onRemove: () => patchFilters({ tagIds: undefined }),
-    },
-  ].filter((item): item is ActiveFilter => Boolean(item))
+  const tagsLabel = (filters.tagIds ?? [])
+    .map((id) => tagOptions.find((tag) => tag.value === id)?.label ?? id)
+    .join('، ')
 
   const pageNumber = filters.pageNumber
   const page = contactsQuery.data?.page
@@ -355,143 +229,128 @@ export function ContactsPage() {
                 onChange={(contactName) => patchFilters({ contactName: contactName || undefined })}
                 placeholder={t('contacts.searchPlaceholder')}
               />
-              <Select
-                value={filters.campaignId ?? ''}
-                onValueChange={(campaignId) =>
-                  patchFilters({ campaignId: campaignId || undefined })
+              <FilterPill
+                icon={Megaphone}
+                label={t('contacts.campaign')}
+                value={
+                  filters.campaignId ? labelOf(campaignOptions, filters.campaignId) : undefined
                 }
-                options={campaignOptions}
-                disabled={lookupsQuery.isLoading || lookupsQuery.isError}
-                aria-label={t('contacts.campaign')}
-                className="h-8 w-full text-[13px] sm:w-52"
-              />
-              <FilterPopover
-                count={panelCount}
-                onApply={applyFilters}
-                onClear={clearFilters}
-                onOpenChange={(open) => {
-                  if (open) setDraft(draftFromFilters(filters))
-                }}
+                onClear={() => patchFilters({ campaignId: undefined })}
               >
-                <FilterField label={t('contacts.studentName')}>
-                  <Input
-                    value={draft.studentName}
-                    onChange={(event) =>
-                      setDraft((current) => ({ ...current, studentName: event.target.value }))
-                    }
-                    className="h-8 text-[13px]"
+                {(close) => (
+                  <OptionList
+                    options={campaignOptions}
+                    value={filters.campaignId ?? ''}
+                    onSelect={(campaignId) => {
+                      patchFilters({ campaignId })
+                      close()
+                    }}
                   />
-                </FilterField>
-                <FilterField label={t('contacts.phoneNumber')}>
-                  <Input
-                    dir="ltr"
-                    value={draft.phoneNumber}
-                    onChange={(event) =>
-                      setDraft((current) => ({ ...current, phoneNumber: event.target.value }))
-                    }
-                    className="h-8 text-[13px]"
+                )}
+              </FilterPill>
+              <FilterPill
+                icon={CircleDot}
+                label={t('contacts.leadStatus')}
+                value={
+                  filters.leadStatus !== undefined
+                    ? labelOf(leadStatusOptions, String(filters.leadStatus))
+                    : undefined
+                }
+                onClear={() => patchFilters({ leadStatus: undefined })}
+              >
+                {(close) => (
+                  <OptionList
+                    options={leadStatusOptions}
+                    value={filters.leadStatus === undefined ? '' : String(filters.leadStatus)}
+                    onSelect={(leadStatus) => {
+                      patchFilters({ leadStatus: Number(leadStatus) })
+                      close()
+                    }}
                   />
-                </FilterField>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <FilterField label={t('contacts.track')}>
-                    <Select
-                      value={draft.trackId}
-                      onValueChange={(trackId) => setDraft((current) => ({ ...current, trackId }))}
-                      options={trackOptions}
-                      disabled={lookupsQuery.isLoading || lookupsQuery.isError}
-                      className="h-8 text-[13px]"
-                    />
-                  </FilterField>
-                  <FilterField label={t('contacts.leadStatus')}>
-                    <Select
-                      value={draft.leadStatus}
-                      onValueChange={(leadStatus) =>
-                        setDraft((current) => ({ ...current, leadStatus }))
+                )}
+              </FilterPill>
+              {tagOptions.length > 0 && (
+                <FilterPill
+                  icon={Tag}
+                  label={t('contacts.tags')}
+                  value={tagsLabel || undefined}
+                  onClear={() => patchFilters({ tagIds: undefined })}
+                >
+                  {() => (
+                    <MultiOptionList
+                      options={tagOptions}
+                      values={filters.tagIds ?? []}
+                      onChange={(tagIds) =>
+                        patchFilters({ tagIds: tagIds.length > 0 ? tagIds : undefined })
                       }
-                      options={leadStatusOptions}
-                      className="h-8 text-[13px]"
                     />
-                  </FilterField>
-                </div>
-
-                {tags.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {t('contacts.tags')}
-                        {draft.tagIds.length > 0 && ` (${draft.tagIds.length})`}
-                      </span>
-                      {draft.tagIds.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setDraft((current) => ({ ...current, tagIds: [] }))}
-                          className="text-xs font-medium text-primary hover:underline"
-                        >
-                          {t('contacts.clearTags')}
-                        </button>
-                      )}
-                    </div>
-                    {tags.length > 8 && (
-                      <div className="relative">
-                        <Search
-                          aria-hidden="true"
-                          className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                        />
-                        <Input
-                          value={tagQuery}
-                          onChange={(event) => setTagQuery(event.target.value)}
-                          placeholder={t('contacts.searchTags')}
-                          aria-label={t('contacts.searchTags')}
-                          className="h-8 ps-8 text-[13px]"
-                        />
-                      </div>
-                    )}
-                    <div
-                      className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto"
-                      role="group"
-                      aria-label={t('contacts.tags')}
-                    >
-                      {visibleTags.length === 0 ? (
-                        <p className="py-1 text-xs text-muted-foreground">
-                          {t('contacts.noTagsMatch')}
-                        </p>
-                      ) : (
-                        visibleTags.map((tag) => {
-                          const active = draft.tagIds.includes(String(tag.id))
-                          return (
-                            <button
-                              key={tag.id}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() => toggleTag(String(tag.id))}
-                              className={`inline-flex h-6 max-w-full items-center gap-1 rounded-md border px-2 text-xs transition-colors ${
-                                active
-                                  ? 'border-primary/50 bg-primary/10 font-medium text-primary'
-                                  : 'border-border text-foreground/75 hover:bg-muted'
-                              }`}
-                            >
-                              {active && <Check aria-hidden="true" className="size-3" />}
-                              <span className="max-w-36 truncate">{tag.name}</span>
-                            </button>
-                          )
-                        })
-                      )}
-                    </div>
-                  </div>
+                  )}
+                </FilterPill>
+              )}
+              <FilterPill
+                icon={Route}
+                label={t('contacts.track')}
+                value={filters.trackId ? labelOf(trackOptions, filters.trackId) : undefined}
+                onClear={() => patchFilters({ trackId: undefined })}
+              >
+                {(close) => (
+                  <OptionList
+                    options={trackOptions}
+                    value={filters.trackId ?? ''}
+                    onSelect={(trackId) => {
+                      patchFilters({ trackId })
+                      close()
+                    }}
+                  />
                 )}
-                {lookupsQuery.isError && (
-                  <p role="alert" className="text-xs text-destructive">
-                    {t('contacts.lookupsError')}
-                  </p>
+              </FilterPill>
+              <FilterPill
+                icon={GraduationCap}
+                label={t('contacts.studentName')}
+                value={filters.studentName}
+                onClear={() => patchFilters({ studentName: undefined })}
+              >
+                {(close) => (
+                  <TextFilterForm
+                    value={filters.studentName ?? ''}
+                    placeholder={t('contacts.studentName')}
+                    onApply={(studentName) => {
+                      patchFilters({ studentName: studentName || undefined })
+                      close()
+                    }}
+                  />
                 )}
-              </FilterPopover>
+              </FilterPill>
+              <FilterPill
+                icon={Phone}
+                label={t('contacts.phoneNumber')}
+                value={filters.phoneNumber}
+                onClear={() => patchFilters({ phoneNumber: undefined })}
+              >
+                {(close) => (
+                  <TextFilterForm
+                    dir="ltr"
+                    value={filters.phoneNumber ?? ''}
+                    placeholder={t('contacts.phoneNumber')}
+                    onApply={(phoneNumber) => {
+                      patchFilters({ phoneNumber: phoneNumber || undefined })
+                      close()
+                    }}
+                  />
+                )}
+              </FilterPill>
+              {hasFilters && <ClearFiltersButton onClick={clearFilters} />}
             </>
           ) : (
             <h2 className="px-1 text-[13px] font-semibold">{t('contacts.results')}</h2>
           )}
         </ListToolbar>
 
-        <FilterChips filters={activeFilters} onClearAll={clearFilters} />
+        {lookupsQuery.isError && (
+          <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
+            {t('contacts.lookupsError')}
+          </p>
+        )}
 
         {selected.size > 0 && (
           <SelectionBar count={t('contacts.selectedCount', { count: selected.size })}>

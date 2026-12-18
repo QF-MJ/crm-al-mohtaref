@@ -1,21 +1,21 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Megaphone, Plus } from 'lucide-react'
+import { Megaphone, Plus, Route } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Select, type SelectOption } from '@/components/ui/select'
+import type { SelectOption } from '@/components/ui/select'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
+import { ListCard, ListToolbar, ToolbarSearch } from '@/components/common/ListToolbar'
 import {
-  FilterChips,
-  ListCard,
-  ListToolbar,
-  ToolbarSearch,
-  type ActiveFilter,
-} from '@/components/common/ListToolbar'
+  ClearFiltersButton,
+  FilterPill,
+  OptionList,
+  type FilterOption,
+} from '@/components/common/FilterPill'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
 import { useCampaignLookups } from '@/features/lookups'
@@ -49,10 +49,10 @@ export function CampaignsPage() {
     })),
   ]
   // الباك يفلتر باسم المسار (TrackName) وليس بالمعرّف، لذلك قيمة الخيار هي الاسم
-  const trackOptions: SelectOption[] = [
-    { value: '', label: t('campaigns.allTracks') },
-    ...(lookupsQuery.data?.tracks ?? []).map((track) => ({ value: track.name, label: track.name })),
-  ]
+  const trackOptions: FilterOption[] = (lookupsQuery.data?.tracks ?? []).map((track) => ({
+    value: track.name,
+    label: track.name,
+  }))
 
   const patchFilters = (patch: Partial<CampaignFilters>) =>
     setFilters((current) => ({ ...current, ...patch, pageNumber: 1 }))
@@ -63,20 +63,6 @@ export function CampaignsPage() {
     setFilters((current) => ({ ...current, pageNumber: Math.max(1, pageNumber) }))
 
   const hasFilters = Boolean(filters.title || filters.status || filters.trackName)
-  const activeFilters: ActiveFilter[] = [
-    filters.title && {
-      id: 'title',
-      label: t('campaigns.campaignTitle'),
-      value: filters.title,
-      onRemove: () => patchFilters({ title: undefined }),
-    },
-    filters.trackName && {
-      id: 'track',
-      label: t('campaigns.track'),
-      value: filters.trackName,
-      onRemove: () => patchFilters({ trackName: undefined }),
-    },
-  ].filter((item): item is ActiveFilter => Boolean(item))
   const pageNumber = filters.pageNumber
   const items = campaignsQuery.data?.items ?? []
 
@@ -144,17 +130,26 @@ export function CampaignsPage() {
               placeholder={t('campaigns.searchPlaceholder')}
             />
           </span>
-          <Select
-            value={filters.trackName ?? ''}
-            onValueChange={(trackName) => patchFilters({ trackName: trackName || undefined })}
-            options={trackOptions}
-            disabled={lookupsQuery.isLoading || lookupsQuery.isError}
-            aria-label={t('campaigns.track')}
-            className="h-8 w-full text-[13px] sm:w-48"
-          />
+          <FilterPill
+            icon={Route}
+            label={t('campaigns.track')}
+            value={filters.trackName}
+            onClear={() => patchFilters({ trackName: undefined })}
+          >
+            {(close) => (
+              <OptionList
+                options={trackOptions}
+                value={filters.trackName ?? ''}
+                onSelect={(trackName) => {
+                  patchFilters({ trackName })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          {(filters.title || filters.trackName) && <ClearFiltersButton onClick={clearFilters} />}
         </ListToolbar>
 
-        <FilterChips filters={activeFilters} onClearAll={clearFilters} />
         {lookupsQuery.isError && (
           <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
             {t('campaigns.lookupsError')}

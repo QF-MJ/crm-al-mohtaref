@@ -64,27 +64,27 @@
 }
 
 .dark {
-  --background: #1b1f24;
-  --foreground: #e9edf1;
-  --card: #242a31;
-  --card-foreground: #e9edf1;
-  --popover: #242a31;
-  --popover-foreground: #e9edf1;
+  --background: #26282b;
+  --foreground: #e4e4e1;
+  --card: #2c2e32;
+  --card-foreground: #e4e4e1;
+  --popover: #2c2e32;
+  --popover-foreground: #e4e4e1;
   --primary: #4fd1c5;
   --primary-foreground: #10201d;
-  --secondary: #2d343c;
-  --secondary-foreground: #e9edf1;
-  --muted: #20262c;
-  --muted-foreground: #9ca6b1;
-  --accent: #2d343c;
-  --accent-foreground: #e9edf1;
+  --secondary: #37393d;
+  --secondary-foreground: #e4e4e1;
+  --muted: #2f3135;
+  --muted-foreground: #a5a7aa;
+  --accent: #37393d;
+  --accent-foreground: #e4e4e1;
   --destructive: #f87171;
-  --border: #363e48;
-  --input: #3b434e;
+  --border: #3c3f43;
+  --input: #45484d;
   --ring: #4fd1c5;
-  --sidebar: #171b20;
-  --sidebar-border: #2a3038;
-  --sidebar-active: #262c33;
+  --sidebar: #222427;
+  --sidebar-border: #35373b;
+  --sidebar-active: #36383c;
 }
 
 @layer base {

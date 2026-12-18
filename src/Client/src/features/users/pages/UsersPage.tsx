@@ -1,52 +1,39 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ShieldCheck, UserPlus, UsersRound } from 'lucide-react'
+import {
+  AtSign,
+  Building2,
+  CircleDot,
+  KeyRound,
+  Mail,
+  ShieldCheck,
+  UserPlus,
+  UsersRound,
+} from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Select, type SelectOption } from '@/components/ui/select'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
+import { ListCard, ListToolbar, ToolbarSearch } from '@/components/common/ListToolbar'
 import {
-  FilterChips,
-  FilterField,
-  FilterPopover,
-  ListCard,
-  ListToolbar,
-  ToolbarSearch,
-  type ActiveFilter,
-} from '@/components/common/ListToolbar'
+  ClearFiltersButton,
+  FilterPill,
+  OptionList,
+  TextFilterForm,
+  type FilterOption,
+} from '@/components/common/FilterPill'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
 import { useUserLookups, useUsers } from '../api/users.queries'
 import type { UserFilters, UserListItem } from '../types'
 
-interface DraftFilters {
-  name: string
-  accountName: string
-  email: string
-  status: string
-  role: string
-  departmentId: string
-}
-
-const EMPTY_DRAFT: DraftFilters = {
-  name: '',
-  accountName: '',
-  email: '',
-  status: '',
-  role: '',
-  departmentId: '',
-}
-
 export function UsersPage() {
   const { t } = useTranslation()
   const access = useAccess()
-  const [draft, setDraft] = useState<DraftFilters>(EMPTY_DRAFT)
   const [filters, setFilters] = useState<UserFilters>({ pageNumber: 1 })
 
   const lookupsQuery = useUserLookups()
@@ -78,33 +65,20 @@ export function UsersPage() {
   const canQuery = access.isAdmin || Boolean(effectiveDepartmentId)
   const usersQuery = useUsers(effectiveFilters, canQuery)
 
-  const roleOptions: SelectOption[] = [
-    { value: '', label: t('users.allRoles') },
-    ...roles.map((role) => ({ value: String(role.id), label: role.name })),
-  ]
+  const roleOptions: FilterOption[] = roles.map((role) => ({
+    value: String(role.id),
+    label: role.name,
+  }))
 
-  const departmentFilterOptions: SelectOption[] = [
-    ...(access.isAdmin ? [{ value: '', label: t('users.allDepartments') }] : []),
-    ...departmentOptions.map((department) => ({
-      value: String(department.id),
-      label: department.name,
-    })),
-  ]
+  const departmentFilterOptions: FilterOption[] = departmentOptions.map((department) => ({
+    value: String(department.id),
+    label: department.name,
+  }))
 
   const patchFilters = (patch: Partial<UserFilters>) =>
     setFilters((current) => ({ ...current, ...patch, pageNumber: 1 }))
 
-  // Username and email live in the filter panel
-  const applyFilters = () =>
-    patchFilters({
-      accountName: draft.accountName.trim() || undefined,
-      email: draft.email.trim() || undefined,
-    })
-
-  const clearFilters = () => {
-    setDraft(EMPTY_DRAFT)
-    setFilters({ pageNumber: 1 })
-  }
+  const clearFilters = () => setFilters({ pageNumber: 1 })
 
   const hasFilters = Boolean(
     filters.name ||
@@ -113,31 +87,13 @@ export function UsersPage() {
     filters.role ||
     filters.isActive !== undefined,
   )
-  const statusOptions: SelectOption[] = [
-    { value: '', label: t('users.allStatuses') },
+  const statusOptions: FilterOption[] = [
     { value: 'true', label: t('users.active') },
     { value: 'false', label: t('users.inactive') },
   ]
-  const activeFilters: ActiveFilter[] = [
-    filters.name && {
-      id: 'name',
-      label: t('users.fullName'),
-      value: filters.name,
-      onRemove: () => patchFilters({ name: undefined }),
-    },
-    filters.accountName && {
-      id: 'account',
-      label: t('users.username'),
-      value: filters.accountName,
-      onRemove: () => patchFilters({ accountName: undefined }),
-    },
-    filters.email && {
-      id: 'email',
-      label: t('users.email'),
-      value: filters.email,
-      onRemove: () => patchFilters({ email: undefined }),
-    },
-  ].filter((item): item is ActiveFilter => Boolean(item))
+  const labelOf = (options: FilterOption[], value: string | undefined) =>
+    options.find((option) => option.value === value)?.label
+  const departmentValue = filters.departmentId || defaultDepartmentId || ''
 
   const pageNumber = filters.pageNumber
   const page = usersQuery.data?.page
@@ -189,70 +145,105 @@ export function UsersPage() {
             onChange={(name) => patchFilters({ name: name || undefined })}
             placeholder={t('users.searchPlaceholder')}
           />
-          <Select
-            value={filters.isActive === undefined ? '' : String(filters.isActive)}
-            onValueChange={(status) =>
-              patchFilters({ isActive: status === '' ? undefined : status === 'true' })
+          <FilterPill
+            icon={CircleDot}
+            label={t('users.status')}
+            value={
+              filters.isActive === undefined
+                ? undefined
+                : labelOf(statusOptions, String(filters.isActive))
             }
-            options={statusOptions}
-            aria-label={t('users.status')}
-            className="h-8 w-full text-[13px] sm:w-36"
-          />
-          <Select
-            value={filters.role ?? ''}
-            onValueChange={(role) => patchFilters({ role: role || undefined })}
-            options={roleOptions}
-            aria-label={t('users.role')}
-            className="h-8 w-full text-[13px] sm:w-40"
-          />
-          <Select
-            value={filters.departmentId || defaultDepartmentId || ''}
-            onValueChange={(departmentId) =>
-              patchFilters({ departmentId: departmentId || undefined })
-            }
-            options={departmentFilterOptions}
-            disabled={departmentFilterOptions.length <= 1}
-            aria-label={t('users.department')}
-            className="h-8 w-full text-[13px] sm:w-44"
-          />
-          <FilterPopover
-            count={[filters.accountName, filters.email].filter(Boolean).length}
-            onApply={applyFilters}
-            onClear={clearFilters}
-            onOpenChange={(open) => {
-              if (open) {
-                setDraft((current) => ({
-                  ...current,
-                  accountName: filters.accountName ?? '',
-                  email: filters.email ?? '',
-                }))
-              }
-            }}
+            onClear={() => patchFilters({ isActive: undefined })}
           >
-            <FilterField label={t('users.username')}>
-              <Input
-                dir="ltr"
-                value={draft.accountName}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, accountName: event.target.value }))
-                }
-                className="h-8 text-[13px]"
+            {(close) => (
+              <OptionList
+                options={statusOptions}
+                value={filters.isActive === undefined ? '' : String(filters.isActive)}
+                onSelect={(status) => {
+                  patchFilters({ isActive: status === 'true' })
+                  close()
+                }}
               />
-            </FilterField>
-            <FilterField label={t('users.email')}>
-              <Input
-                dir="ltr"
-                value={draft.email}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, email: event.target.value }))
-                }
-                className="h-8 text-[13px]"
+            )}
+          </FilterPill>
+          <FilterPill
+            icon={KeyRound}
+            label={t('users.role')}
+            value={labelOf(roleOptions, filters.role)}
+            onClear={() => patchFilters({ role: undefined })}
+          >
+            {(close) => (
+              <OptionList
+                options={roleOptions}
+                value={filters.role ?? ''}
+                onSelect={(role) => {
+                  patchFilters({ role })
+                  close()
+                }}
               />
-            </FilterField>
-          </FilterPopover>
+            )}
+          </FilterPill>
+          {departmentFilterOptions.length > 1 && (
+            <FilterPill
+              icon={Building2}
+              label={t('users.department')}
+              value={labelOf(
+                departmentFilterOptions,
+                access.isAdmin ? filters.departmentId || undefined : departmentValue,
+              )}
+              onClear={access.isAdmin ? () => patchFilters({ departmentId: undefined }) : undefined}
+            >
+              {(close) => (
+                <OptionList
+                  options={departmentFilterOptions}
+                  value={departmentValue}
+                  onSelect={(departmentId) => {
+                    patchFilters({ departmentId })
+                    close()
+                  }}
+                />
+              )}
+            </FilterPill>
+          )}
+          <FilterPill
+            icon={AtSign}
+            label={t('users.username')}
+            value={filters.accountName}
+            onClear={() => patchFilters({ accountName: undefined })}
+          >
+            {(close) => (
+              <TextFilterForm
+                dir="ltr"
+                value={filters.accountName ?? ''}
+                placeholder={t('users.username')}
+                onApply={(accountName) => {
+                  patchFilters({ accountName: accountName || undefined })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          <FilterPill
+            icon={Mail}
+            label={t('users.email')}
+            value={filters.email}
+            onClear={() => patchFilters({ email: undefined })}
+          >
+            {(close) => (
+              <TextFilterForm
+                dir="ltr"
+                value={filters.email ?? ''}
+                placeholder={t('users.email')}
+                onApply={(email) => {
+                  patchFilters({ email: email || undefined })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          {hasFilters && <ClearFiltersButton onClick={clearFilters} />}
         </ListToolbar>
 
-        <FilterChips filters={activeFilters} onClearAll={clearFilters} />
         {lookupsQuery.isError && (
           <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
             {t('users.lookupsError')}

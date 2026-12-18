@@ -62,3 +62,216 @@
   font-size: 0.6875rem;
   direction: ltr;
 }
+
+/* Family tree on the client profile: parent on top, students hang off one line */
+.ws-tree {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  margin-top: -0.375rem;
+  padding: 2rem 0.125rem 0.25rem;
+  overflow-x: auto;
+}
+
+.ws-tree::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0.9375rem;
+  height: 1.25rem;
+  border-inline-start: 1.5px solid var(--input);
+}
+
+.ws-tree > li {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.ws-tree > li::before {
+  content: '';
+  position: absolute;
+  top: -0.75rem;
+  inset-inline-start: 0.8125rem;
+  height: 0.75rem;
+  border-inline-start: 1.5px solid var(--input);
+}
+
+.ws-tree > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: -0.75rem;
+  inset-inline-start: 0.8125rem;
+  width: calc(100% + 0.75rem);
+  border-top: 1.5px solid var(--input);
+}
+
+/* Content swap when switching student or tab */
+@keyframes ws-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ui-fade-up {
+  animation: ws-fade-up 200ms ease-out both;
+}
+
+/* Sidebar: sliding active pill */
+.ws-nav-indicator {
+  position: absolute;
+  inset-inline: 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--sidebar-active);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease;
+}
+
+.ws-nav-indicator::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.4rem;
+  inset-inline-start: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.ws-nav-item svg {
+  transition: transform 180ms ease;
+}
+
+.ws-nav-item:hover svg {
+  transform: scale(1.1);
+}
+
+/* Mobile drawer slides in from the reading side */
+@keyframes ws-drawer-in-rtl {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes ws-drawer-in-ltr {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+[dir='rtl'] .ws-drawer {
+  animation: ws-drawer-in-rtl 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+[dir='ltr'] .ws-drawer {
+  animation: ws-drawer-in-ltr 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Desktop sidebar collapse */
+.ws-sidebar {
+  transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ws-sidebar [data-label] {
+  transition: opacity 150ms ease;
+}
+
+.ws-sidebar[data-collapsed='true'] [data-label] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Thin loading bar at the top of the page while data is fetched */
+@keyframes ws-progress {
+  0% {
+    transform: translateX(-100%) scaleX(0.3);
+  }
+  50% {
+    transform: translateX(0) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(100%) scaleX(0.3);
+  }
+}
+
+@keyframes ws-progress-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ws-progress {
+  animation: ws-progress-show 150ms ease 250ms both;
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 60;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ws-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--primary);
+  animation: ws-progress 1s ease-in-out infinite;
+}
+
+/* Page change: a short cross-fade of the content area only */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(ws-main) {
+  animation: none;
+}
+
+::view-transition-old(ws-main) {
+  animation: 120ms ease-in both ws-vt-out;
+}
+
+::view-transition-new(ws-main) {
+  animation: none;
+}
+
+@keyframes ws-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.ws-main {
+  view-transition-name: ws-main;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-nav-indicator,
+  .ws-sidebar {
+    transition: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

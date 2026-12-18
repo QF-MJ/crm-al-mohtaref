@@ -82,7 +82,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
   const run = (item: CommandItem | undefined) => {
     if (!item) return
     onOpenChange(false)
-    void navigate(item.to)
+    void navigate(item.to, { viewTransition: true })
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
