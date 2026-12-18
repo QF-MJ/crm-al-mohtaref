@@ -4,7 +4,7 @@ using CRM.AlMohtaref.Domain.Enums;
 using FluentValidation.TestHelper;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Users;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Users.UpdateUser;
 
 public class UpdateUserCommandValidatorTests
 {
@@ -99,7 +99,7 @@ public class UpdateUserCommandValidatorTests
 
     [Fact]
     public void Permissions_InvalidRole_ReportsIndexedProperty()
-        => _sut.TestValidate(Valid with { Permissions = UsersTestData.Perms(((Role)0, Guid.NewGuid())) })
+        => _sut.TestValidate(Valid with { Permissions = UsersTestData.Perms((0, Guid.NewGuid())) })
                .ShouldHaveValidationErrorFor("Permissions[0].Role");
 
     // ------------------------- BUG PROBES (expected to FAIL on current code) -------------------------

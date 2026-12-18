@@ -9,7 +9,7 @@ using CRM.AlMohtaref.Domain.Enums;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns.SyncSheets;
 
 public class SyncSheetsCommandHandlerTests
 {

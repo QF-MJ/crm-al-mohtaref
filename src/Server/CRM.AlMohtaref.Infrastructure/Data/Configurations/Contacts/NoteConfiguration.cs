@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace CRM.AlMohtaref.Infrastructure.Persistence.Configurations;
+namespace CRM.AlMohtaref.Infrastructure.Data.Configurations.Contacts;
 
 public class NoteConfiguration : IEntityTypeConfiguration<Note>
 {

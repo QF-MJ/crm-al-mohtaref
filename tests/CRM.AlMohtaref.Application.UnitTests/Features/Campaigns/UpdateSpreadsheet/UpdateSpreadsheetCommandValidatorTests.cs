@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Application.Features.Campaigns.UpdateSpreatsheetId;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns.UpdateSpreadsheet;
 
 public class UpdateSpreadsheetCommandValidatorTests
 {

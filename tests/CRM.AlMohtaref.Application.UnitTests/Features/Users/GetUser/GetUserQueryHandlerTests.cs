@@ -7,7 +7,7 @@ using CRM.AlMohtaref.Application.Interfaces.Services;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Users;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Users.GetUser;
 
 public class GetUserQueryHandlerTests
 {

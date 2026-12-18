@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace CRM.AlMohtaref.Infrastructure.Data.Configurations.Academy;
+namespace CRM.AlMohtaref.Infrastructure.Data.Configurations.Students;
 
 public sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollment>
 {

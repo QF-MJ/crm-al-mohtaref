@@ -1,7 +1,7 @@
-using CRM.AlMohtaref.Application.Features.Campaigns.SyncSheets;
+﻿using CRM.AlMohtaref.Application.Features.Campaigns.SyncSheets;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Campaigns.SyncSheets;
 
 public class SyncSheetsCommandValidatorTests
 {

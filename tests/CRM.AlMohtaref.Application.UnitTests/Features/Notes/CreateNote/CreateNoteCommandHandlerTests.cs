@@ -7,7 +7,7 @@ using CRM.AlMohtaref.Domain.Entities.Contacts;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Notes;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Notes.CreateNote;
 
 public class CreateNoteCommandHandlerTests
 {
