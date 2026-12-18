@@ -1,10 +1,4 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryKey,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createTask,
   deleteTask,
@@ -107,20 +101,14 @@ export function useChangeTaskStatus() {
   return useMutation({
     mutationFn: ({ id, status }: { id: TaskId; status: TaskStatusValue }) =>
       updateTaskStatus(id, status),
-    // Optimistic: the card lands in its new column at once and returns on failure
-    onMutate: async ({ id, status }) => {
+    onSuccess: (_, { id, status }) => {
+      // أداء: نعدّل الحالة داخل الصفحات المحفوظة مباشرة بدل إعادة طلبها
       const statusName = TASK_STATUSES.find((entry) => entry.value === status)?.backendName
-      if (!statusName) return { snapshot: [] as Array<[QueryKey, unknown]> }
-      await queryClient.cancelQueries({ queryKey: [...tasksKey, 'list'] })
-      const snapshot = queryClient.getQueriesData<TasksPage>({ queryKey: [...tasksKey, 'list'] })
+      if (!statusName) return
       queryClient.setQueriesData<TasksPage>(
         { queryKey: [...tasksKey, 'list'] },
         (page) => page && patchStatus(page, id, statusName),
       )
-      return { snapshot: snapshot as Array<[QueryKey, unknown]> }
-    },
-    onError: (_error, _variables, context) => {
-      context?.snapshot.forEach(([key, data]) => queryClient.setQueryData(key, data))
     },
     onSettled: (_, __, { id }) => {
       void queryClient.invalidateQueries({ queryKey: [...tasksKey, 'detail', id] })

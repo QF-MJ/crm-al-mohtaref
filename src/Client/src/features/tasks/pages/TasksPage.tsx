@@ -1,13 +1,10 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { CalendarRange, KanbanSquare, ListChecks, Plus, Rows3 } from 'lucide-react'
+import { ListChecks, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { DebouncedSearch, FilterChips, type ActiveFilter } from '@/components/data-table/parts'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -228,188 +225,141 @@ export function TasksPage() {
   const update = <K extends keyof DraftFilters>(key: K, value: DraftFilters[K]) =>
     setDraft((current) => ({ ...current, [key]: value }))
 
-  const patch = (next: Partial<DraftFilters>) => save({ ...applied, ...next }, view)
-
-  const activeFilters: ActiveFilter[] = []
-  const pushFilter = (id: string, label: string, value: string, reset: Partial<DraftFilters>) => {
-    if (value) activeFilters.push({ id, label, value, onRemove: () => patch(reset) })
-  }
-  pushFilter('title', t('tasks.taskTitle'), applied.title, { title: '' })
-  pushFilter('type', t('tasks.typeLabel'), applied.type ? t(`tasks.type.${applied.type}`) : '', {
-    type: '',
-  })
-  if (access.isManager) {
-    pushFilter(
-      'assignee',
-      t('tasks.assignee'),
-      appliedAssignee
-        ? (assigneeOptions.find((option) => option.value === appliedAssignee)?.label ?? '')
-        : '',
-      { assignee: '' },
-    )
-    if (access.isAdmin)
-      pushFilter(
-        'department',
-        t('tasks.department'),
-        departmentFilterOptions.find(
-          (option) => option.value && option.value === appliedDepartmentId,
-        )?.label ?? '',
-        { departmentId: '' },
-      )
-  }
-  pushFilter('from', t('tasks.from'), applied.from, { from: '' })
-  pushFilter('to', t('tasks.to'), applied.to, { to: '' })
-  if (applied.createdByMe)
-    activeFilters.push({
-      id: 'created',
-      label: t('tasks.createdByMeOnly'),
-      value: '✓',
-      onRemove: () => patch({ createdByMe: false }),
-    })
-  const moreCount =
-    Number(Boolean(applied.from)) + Number(Boolean(applied.to)) + Number(applied.createdByMe)
-
   return (
-    <section className="space-y-6">
+    <section className="space-y-5">
       <PageHeader
         breadcrumb={t('tasks.breadcrumb')}
         title={t('tasks.title')}
         description={access.isManager ? t('tasks.subtitleManager') : t('tasks.subtitle')}
         actions={
           access.can('tasks.create') ? (
-            <Button asChild>
-              <Link to={paths.taskNew}>
-                <Plus aria-hidden="true" />
-                {t('tasks.create')}
-              </Link>
-            </Button>
+            <Link
+              to={paths.taskNew}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              {t('tasks.create')}
+            </Link>
           ) : null
         }
       />
 
-      <section
-        ref={resultsRef}
-        className="relative scroll-mt-4 overflow-hidden rounded-xl border border-border bg-card shadow-card"
+      <form
+        onSubmit={applyFilters}
+        aria-label={t('tasks.filters')}
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
       >
-        {tasksQuery.isFetching && !tasksQuery.isLoading && (
-          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 overflow-hidden">
-            <div className="grid-progress h-full w-1/3 bg-primary" />
-          </div>
-        )}
-        <div
-          role="search"
-          aria-label={t('tasks.filters')}
-          className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-3 sm:px-4"
-        >
-          <DebouncedSearch
-            value={applied.title}
-            onChange={(title) => patch({ title })}
-            placeholder={t('tasks.titlePlaceholder')}
-          />
-          <Select
-            aria-label={t('tasks.typeLabel')}
-            value={applied.type}
-            onValueChange={(type) => patch({ type })}
-            options={typeOptions}
-            className="h-9 w-full sm:w-40"
-          />
-          {access.isManager && (
-            <Select
-              aria-label={t('tasks.assignee')}
-              value={appliedAssignee}
-              onValueChange={(assignee) => patch({ assignee })}
-              options={assigneeOptions}
-              disabled={managedUsersQuery.isLoading}
-              className="h-9 w-full sm:w-44"
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <FilterField label={t('tasks.taskTitle')}>
+            <Input
+              value={draft.title}
+              maxLength={200}
+              placeholder={t('tasks.titlePlaceholder')}
+              onChange={(event) => update('title', event.target.value)}
             />
+          </FilterField>
+          <FilterField label={t('tasks.typeLabel')}>
+            <Select
+              value={draft.type}
+              onValueChange={(type) => update('type', type)}
+              options={typeOptions}
+            />
+          </FilterField>
+          {access.isManager && (
+            <FilterField label={t('tasks.department')}>
+              <Select
+                value={resolveDepartment(draft.departmentId)}
+                onValueChange={(departmentId) => update('departmentId', departmentId)}
+                options={departmentFilterOptions}
+                disabled={lookupsQuery.isLoading || departmentFilterOptions.length <= 1}
+              />
+            </FilterField>
           )}
           {access.isManager && (
-            <Select
-              aria-label={t('tasks.department')}
-              value={appliedDepartmentId}
-              onValueChange={(departmentId) => patch({ departmentId })}
-              options={departmentFilterOptions}
-              disabled={lookupsQuery.isLoading || departmentFilterOptions.length <= 1}
-              className="h-9 w-full sm:w-44"
-            />
+            <FilterField label={t('tasks.assignee')}>
+              <Select
+                value={resolveAssignee(draft.assignee)}
+                onValueChange={(assignee) => update('assignee', assignee)}
+                options={assigneeOptions}
+                disabled={managedUsersQuery.isLoading}
+              />
+            </FilterField>
           )}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className="h-9">
-                <CalendarRange aria-hidden="true" />
-                {t('tasks.period')}
-                {moreCount > 0 && (
-                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                    {moreCount}
-                  </span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-80">
-              <form onSubmit={applyFilters} className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <FilterField label={t('tasks.from')}>
-                    <Input
-                      type="date"
-                      value={draft.from}
-                      max={draft.to || undefined}
-                      onChange={(event) => update('from', event.target.value)}
-                    />
-                  </FilterField>
-                  <FilterField label={t('tasks.to')}>
-                    <Input
-                      type="date"
-                      value={draft.to}
-                      min={draft.from || undefined}
-                      onChange={(event) => update('to', event.target.value)}
-                    />
-                  </FilterField>
-                </div>
-                <p className="text-xs leading-5 text-muted-foreground">{t('tasks.rangeHint')}</p>
-                {rangeInvalid && (
-                  <p role="alert" className="text-xs text-destructive">
-                    {t('tasks.rangeInvalid')}
-                  </p>
-                )}
-                {access.isManager && (
-                  <label className="flex cursor-pointer items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={draft.createdByMe}
-                      onCheckedChange={(value) => update('createdByMe', value === true)}
-                    />
-                    {t('tasks.createdByMeOnly')}
-                  </label>
-                )}
-                <Button type="submit" size="sm" className="w-full" disabled={rangeInvalid}>
-                  {t('table.apply')}
-                </Button>
-              </form>
-            </PopoverContent>
-          </Popover>
-
-          <div
-            role="group"
-            aria-label={t('tasks.viewMode')}
-            className="ms-auto inline-flex rounded-lg border border-border bg-muted p-0.5"
-          >
-            <ViewToggle active={view === 'board'} onClick={() => changeView('board')}>
-              <KanbanSquare aria-hidden="true" className="size-3.5" />
-              {t('tasks.viewBoard')}
-            </ViewToggle>
-            <ViewToggle active={view === 'grouped'} onClick={() => changeView('grouped')}>
-              <Rows3 aria-hidden="true" className="size-3.5" />
-              {t('tasks.viewGrouped')}
-            </ViewToggle>
-          </div>
+          <FilterField label={t('tasks.from')}>
+            <Input
+              type="date"
+              value={draft.from}
+              max={draft.to || undefined}
+              onChange={(event) => update('from', event.target.value)}
+            />
+          </FilterField>
+          <FilterField label={t('tasks.to')}>
+            <Input
+              type="date"
+              value={draft.to}
+              min={draft.from || undefined}
+              onChange={(event) => update('to', event.target.value)}
+            />
+          </FilterField>
         </div>
 
-        <FilterChips filters={activeFilters} onClearAll={clearFilters} />
+        {access.isManager && (
+          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={draft.createdByMe}
+              onChange={(event) => update('createdByMe', event.target.checked)}
+              className="size-4 cursor-pointer rounded border-slate-300 accent-teal-700"
+            />
+            {t('tasks.createdByMeOnly')}
+          </label>
+        )}
 
+        <p className="mt-3 text-xs leading-6 text-slate-500">{t('tasks.rangeHint')}</p>
+        {rangeInvalid && (
+          <p role="alert" className="mt-1 text-sm text-destructive">
+            {t('tasks.rangeInvalid')}
+          </p>
+        )}
         {(managedUsersQuery.isError || lookupsQuery.isError) && (
-          <p role="alert" className="px-4 pt-3 text-sm text-destructive">
+          <p role="alert" className="mt-1 text-sm text-destructive">
             {t('tasks.assigneesError')}
           </p>
         )}
+
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button type="submit" size="sm" disabled={rangeInvalid}>
+            <Search aria-hidden="true" />
+            {t('actions.search')}
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+            {t('tasks.clearFilters')}
+          </Button>
+        </div>
+      </form>
+
+      <section
+        ref={resultsRef}
+        className="scroll-mt-4 rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
+          <div>
+            <h2 className="font-semibold text-slate-900">{t(`tasks.${view}Title`)}</h2>
+            <p className="mt-1 text-xs leading-6 text-slate-500">{t(`tasks.${view}Description`)}</p>
+          </div>
+          <div
+            role="group"
+            aria-label={t('tasks.viewMode')}
+            className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+          >
+            <ViewToggle active={view === 'board'} onClick={() => changeView('board')}>
+              {t('tasks.viewBoard')}
+            </ViewToggle>
+            <ViewToggle active={view === 'grouped'} onClick={() => changeView('grouped')}>
+              {t('tasks.viewGrouped')}
+            </ViewToggle>
+          </div>
+        </header>
 
         {tasksQuery.isLoading || waitingForLookups ? (
           <TableSkeleton rows={6} columns={5} />
@@ -425,21 +375,17 @@ export function TasksPage() {
             title={hasFilters ? t('tasks.emptyFiltered') : t('tasks.empty')}
             description={hasFilters ? t('tasks.emptyFilteredHint') : t('tasks.emptyHint')}
             action={
-              // An empty page after the first (stale link): allow going back
+              // صفحة فارغة بعد الأولى (مثلاً رابط قديم أو تغيّرت المهام): نسمح بالرجوع
               pageNumber > 1 ? (
                 <Button type="button" size="sm" onClick={() => goToPage(pageNumber - 1)}>
                   {t('pagination.previous')}
-                </Button>
-              ) : hasFilters ? (
-                <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
-                  {t('tasks.clearFilters')}
                 </Button>
               ) : null
             }
           />
         ) : (
           <>
-            {/* Previous page stays visible (dimmed) until the requested one arrives */}
+            {/* الصفحة السابقة تبقى ظاهرة (باهتة) حتى تصل الصفحة المطلوبة */}
             <div
               aria-busy={tasksQuery.isPlaceholderData}
               className={cn('transition-opacity', tasksQuery.isPlaceholderData && 'opacity-60')}
@@ -480,10 +426,8 @@ function ViewToggle({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors',
-        active
-          ? 'bg-card text-foreground shadow-card'
-          : 'text-muted-foreground hover:text-foreground',
+        'h-8 rounded-md px-3 text-xs font-medium transition-colors',
+        active ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500 hover:text-slate-700',
       )}
     >
       {children}
@@ -493,7 +437,7 @@ function ViewToggle({
 
 function FilterField({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1.5 text-xs font-semibold text-muted-foreground">
+    <label className="space-y-1.5 text-xs font-medium text-slate-500">
       <span>{label}</span>
       {children}
     </label>

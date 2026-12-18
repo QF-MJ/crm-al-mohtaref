@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createNote, getContacts, updateContact } from './contacts.api'
 import type {
   ContactFilters,
@@ -21,8 +21,6 @@ export function useContacts(filters: ContactFilters, enabled = true) {
     queryKey: [...contactsKey, filters],
     queryFn: ({ signal }) => getContacts(filters, signal),
     enabled,
-    // Keep the current page on screen while the next one loads
-    placeholderData: keepPreviousData,
   })
 }
 
@@ -44,7 +42,8 @@ export interface UpdateContactVariables {
 export function useUpdateContact() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ contactId, input }: UpdateContactVariables) => updateContact(contactId, input),
+    mutationFn: ({ contactId, input }: UpdateContactVariables) =>
+      updateContact(contactId, input),
     // بعد نجاح PUT نحدّث الكاش محلياً بدل إبطاله:
     // الإبطال كان يطلق GET إضافياً للملف/القائمة فور الحفظ (استدعاء API مرتين).
     onSuccess: (_result, { contactId, input, tags }) => {

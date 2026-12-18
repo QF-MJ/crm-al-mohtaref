@@ -77,26 +77,7 @@
     "accountCard": {
       "title": "حسابي",
       "description": "راجع بيانات حسابك والأدوار والأقسام المرتبطة به."
-    },
-    "goodMorning": "صباح الخير، {{name}}",
-    "goodEvening": "مساء الخير، {{name}}",
-    "heroLine": "إليك ملخص عملك اليوم. ابدأ بالمهام المتأخرة، ثم تابع الحملات الجارية.",
-    "myTasks": "مهامي القادمة",
-    "myTasksHint": "أقرب المهام المفتوحة حسب موعد التسليم",
-    "statusMix": "توزيع الحالات",
-    "statusMixHint": "حسب آخر {{count}} مهمة محمّلة",
-    "noOpenTasks": "لا توجد مهام مفتوحة. يومك خالٍ!",
-    "overdue": "متأخرة",
-    "dueToday": "اليوم",
-    "dueTomorrow": "غداً",
-    "dueIn": "خلال {{count}} أيام",
-    "viewAll": "عرض الكل",
-    "activeCampaigns": "حملات قيد التنفيذ",
-    "noActiveCampaigns": "لا توجد حملات قيد التنفيذ حالياً.",
-    "openTasks": "مفتوحة",
-    "overdueTasks": "متأخرة",
-    "dueThisWeek": "هذا الأسبوع",
-    "quickActions": "إجراءات سريعة"
+    }
   },
   "account": {
     "breadcrumb": "الرئيسية / حسابي",
@@ -236,8 +217,7 @@
       "securityPoint2": "لا تُظهر كلمة المرور الحالية ولا تُخزّنها في سجل النشاط.",
       "securityPoint3": "تُلغي جلسات التجديد النشطة للموظف بعد الحفظ.",
       "securityAction": "إعادة تعيين كلمة المرور"
-    },
-    "searchPlaceholder": "ابحث بالاسم…"
+    }
   },
   "contacts": {
     "createTaskForSelected": "إنشاء مهمة للمحددين",
@@ -635,8 +615,7 @@
         "import": "تعذّر إكمال الاستيراد. حاول مرة أخرى."
       }
     },
-    "createTaskNeedsCampaign": "لإنشاء مهمة، اختر حملة من فلتر «الحملة» أولاً.",
-    "searchPlaceholder": "ابحث باسم جهة الاتصال…"
+    "createTaskNeedsCampaign": "لإنشاء مهمة، اختر حملة من فلتر \"الحملة\" واضغط بحث."
   },
   "validation": {
     "required": "هذا الحقل مطلوب",
@@ -990,8 +969,7 @@
     "assigneeAny": "الجميع",
     "department": "القسم",
     "allDepartments": "كل الأقسام",
-    "createdByMeOnly": "المهام التي أنشأتُها فقط",
-    "period": "الفترة"
+    "createdByMeOnly": "المهام التي أنشأتُها فقط"
   },
   "sheets": {
     "title": "الشيت",
@@ -1067,42 +1045,5 @@
     "noTagsMatchCreate": "لا يوجد وسم بهذا الاسم. أنشئه من زر الإنشاء أو بالضغط على Enter.",
     "fieldTargetHint": "الجهة تتحدد تلقائياً من الحقل المختار.",
     "targetFromField": "يتحدد من الحقل"
-  },
-  "shell": {
-    "search": "ابحث أو انتقل إلى…",
-    "searchShort": "بحث",
-    "commandPlaceholder": "اكتب اسم صفحة أو إجراء…",
-    "noResults": "لا توجد نتائج مطابقة",
-    "groupNavigate": "الانتقال",
-    "groupActions": "إجراءات",
-    "groupPreferences": "التفضيلات",
-    "collapse": "طي القائمة",
-    "expand": "توسيع القائمة",
-    "newTask": "مهمة جديدة",
-    "importContacts": "استيراد العملاء",
-    "newCampaign": "حملة جديدة",
-    "newUser": "موظف جديد",
-    "userMenu": "قائمة الحساب",
-    "toggleTheme": "تبديل الوضع الليلي",
-    "sections": {
-      "work": "العمل اليومي",
-      "growth": "النمو",
-      "org": "الإدارة"
-    }
-  },
-  "table": {
-    "columns": "الأعمدة",
-    "visibleColumns": "الأعمدة الظاهرة",
-    "selectPage": "تحديد كل الصفوف في هذه الصفحة",
-    "selectRow": "تحديد {{name}}",
-    "removeFilter": "إزالة فلتر {{name}}",
-    "clearAll": "مسح الكل",
-    "bulkActions": "إجراءات على المحدد",
-    "selected": "محدد",
-    "clearSelection": "إلغاء التحديد",
-    "filters": "الفلاتر",
-    "apply": "تطبيق",
-    "updating": "جارٍ التحديث…",
-    "filtersHint": "حدّد الشروط ثم اضغط تطبيق."
   }
 }

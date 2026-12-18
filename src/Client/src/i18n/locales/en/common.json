@@ -77,26 +77,7 @@
     "accountCard": {
       "title": "My account",
       "description": "Review your account details and the roles and departments linked to it."
-    },
-    "goodMorning": "Good morning, {{name}}",
-    "goodEvening": "Good evening, {{name}}",
-    "heroLine": "Here is your day at a glance. Start with overdue tasks, then check running campaigns.",
-    "myTasks": "My upcoming tasks",
-    "myTasksHint": "Nearest open tasks by due date",
-    "statusMix": "Status mix",
-    "statusMixHint": "Based on the latest {{count}} loaded tasks",
-    "noOpenTasks": "No open tasks. Your day is clear!",
-    "overdue": "Overdue",
-    "dueToday": "Today",
-    "dueTomorrow": "Tomorrow",
-    "dueIn": "In {{count}} days",
-    "viewAll": "View all",
-    "activeCampaigns": "Campaigns in progress",
-    "noActiveCampaigns": "No campaigns are in progress right now.",
-    "openTasks": "Open",
-    "overdueTasks": "Overdue",
-    "dueThisWeek": "This week",
-    "quickActions": "Quick actions"
+    }
   },
   "account": {
     "breadcrumb": "Home / My account",
@@ -236,8 +217,7 @@
       "securityPoint2": "The current password is never shown or written to the activity log.",
       "securityPoint3": "Active refresh sessions for the employee are revoked after saving.",
       "securityAction": "Reset password"
-    },
-    "searchPlaceholder": "Search by name…"
+    }
   },
   "contacts": {
     "createTaskForSelected": "Create task for selected",
@@ -635,8 +615,7 @@
         "import": "Could not complete the import. Try again."
       }
     },
-    "createTaskNeedsCampaign": "To create a task, pick a campaign in the \"Campaign\" filter first.",
-    "searchPlaceholder": "Search by contact name…"
+    "createTaskNeedsCampaign": "To create a task, choose a campaign in the \"Campaign\" filter and search."
   },
   "validation": {
     "required": "This field is required",
@@ -987,8 +966,7 @@
     "assigneeAny": "Everyone",
     "department": "Department",
     "allDepartments": "All departments",
-    "createdByMeOnly": "Only tasks I created",
-    "period": "Period"
+    "createdByMeOnly": "Only tasks I created"
   },
   "sheets": {
     "title": "Sheet",
@@ -1064,42 +1042,5 @@
     "noTagsMatchCreate": "No tag with this name. Create it with the button or press Enter.",
     "fieldTargetHint": "The party is set automatically from the chosen field.",
     "targetFromField": "Set by the field"
-  },
-  "shell": {
-    "search": "Search or jump to…",
-    "searchShort": "Search",
-    "commandPlaceholder": "Type a page or an action…",
-    "noResults": "No matching results",
-    "groupNavigate": "Go to",
-    "groupActions": "Actions",
-    "groupPreferences": "Preferences",
-    "collapse": "Collapse sidebar",
-    "expand": "Expand sidebar",
-    "newTask": "New task",
-    "importContacts": "Import clients",
-    "newCampaign": "New campaign",
-    "newUser": "New employee",
-    "userMenu": "Account menu",
-    "toggleTheme": "Toggle dark mode",
-    "sections": {
-      "work": "Daily work",
-      "growth": "Growth",
-      "org": "Organization"
-    }
-  },
-  "table": {
-    "columns": "Columns",
-    "visibleColumns": "Visible columns",
-    "selectPage": "Select all rows on this page",
-    "selectRow": "Select {{name}}",
-    "removeFilter": "Remove {{name}} filter",
-    "clearAll": "Clear all",
-    "bulkActions": "Bulk actions",
-    "selected": "selected",
-    "clearSelection": "Clear selection",
-    "filters": "Filters",
-    "apply": "Apply",
-    "updating": "Updating…",
-    "filtersHint": "Set the conditions, then apply."
   }
 }

@@ -7,7 +7,7 @@ export function NotFoundPage() {
   const { t } = useTranslation()
 
   return (
-    <main className="grid min-h-screen place-items-center bg-background p-6">
+    <main className="grid min-h-screen place-items-center bg-[#f5f7f8] p-6">
       <div className="max-w-md rounded-lg border border-slate-200 bg-white px-6 py-10 text-center shadow-sm">
         <span className="mx-auto grid size-14 place-items-center rounded-lg bg-slate-100 text-slate-500">
           <Compass aria-hidden="true" className="size-7" />

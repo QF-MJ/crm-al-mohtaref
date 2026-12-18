@@ -8,7 +8,6 @@ interface PaginationProps {
   onPrevious: () => void
   onNext: () => void
   isFetching?: boolean
-  summary?: string
 }
 
 // الباك لا يرسل عدد الصفحات ولا الإجمالي، لذلك التنقل سابق/تالي فقط
@@ -18,21 +17,12 @@ export function Pagination({
   onPrevious,
   onNext,
   isFetching = false,
-  summary,
 }: PaginationProps) {
-  const { t, i18n } = useTranslation()
-  const rtl = i18n.dir() === 'rtl'
-  const PrevIcon = rtl ? ArrowRight : ArrowLeft
-  const NextIcon = rtl ? ArrowLeft : ArrowRight
+  const { t } = useTranslation()
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
-      <span className="text-xs text-muted-foreground">
-        <span className="font-semibold text-foreground tabular-nums">
-          {t('pagination.page', { page: pageNumber })}
-        </span>
-        {summary && <span className="ms-2">· {summary}</span>}
-      </span>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 sm:px-5">
+      <span className="text-xs text-slate-500">{t('pagination.page', { page: pageNumber })}</span>
       <div className="flex gap-2">
         <Button
           type="button"
@@ -41,7 +31,7 @@ export function Pagination({
           disabled={pageNumber <= 1 || isFetching}
           onClick={onPrevious}
         >
-          <PrevIcon aria-hidden="true" />
+          <ArrowRight aria-hidden="true" />
           {t('pagination.previous')}
         </Button>
         <Button
@@ -52,7 +42,7 @@ export function Pagination({
           onClick={onNext}
         >
           {t('pagination.next')}
-          <NextIcon aria-hidden="true" />
+          <ArrowLeft aria-hidden="true" />
         </Button>
       </div>
     </div>

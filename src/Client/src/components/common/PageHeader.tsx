@@ -26,7 +26,7 @@ export function PageHeader({
   const resolvedBackLabel = backLabel || t('actions.back')
 
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <header className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         {backTo && (
           <Link
@@ -39,14 +39,17 @@ export function PageHeader({
           </Link>
         )}
         <div className="min-w-0">
-          {breadcrumb && <p className="mb-1.5 text-xs font-semibold text-primary">{breadcrumb}</p>}
-          <h1 className="text-[1.65rem] font-extrabold leading-tight tracking-tight text-foreground sm:text-[2rem]">
+          {breadcrumb && (
+            <div className="mb-2 flex items-center gap-2">
+              <span aria-hidden="true" className="h-3 w-0.5 rounded-full bg-primary" />
+              <p className="text-xs font-medium text-muted-foreground">{breadcrumb}</p>
+            </div>
+          )}
+          <h1 className="text-2xl font-bold leading-tight text-foreground sm:text-[1.75rem]">
             {title}
           </h1>
           {description && (
-            <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
-              {description}
-            </p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
           )}
         </div>
       </div>

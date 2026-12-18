@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { addUser, getUser, getUsers, resetUserPassword, updateUser } from './users.api'
 import { useLookups } from '@/features/lookups'
 import type {
@@ -17,7 +17,6 @@ export function useUsers(filters: UserFilters, enabled = true) {
     queryKey: [...usersKey, filters],
     queryFn: ({ signal }) => getUsers(filters, signal),
     enabled,
-    placeholderData: keepPreviousData,
   })
 }
 

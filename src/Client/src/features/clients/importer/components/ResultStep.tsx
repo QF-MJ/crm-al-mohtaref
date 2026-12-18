@@ -21,7 +21,6 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { paths } from '@/app/router/paths'
-import { VirtualList } from '@/components/common/VirtualList'
 import { cn } from '@/lib/utils'
 import { downloadErrorRows } from '../constants'
 import { RESULTS_VIEW_PARAM, RESULTS_VIEW_VALUE } from '../lib/resultStorage'
@@ -167,39 +166,12 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
     stats.totalWarnings > 0 || stats.totalRowErrors > 0 || stats.brokenSheets > 0
 
   const segments: Segment[] = [
-    {
-      key: 'clean',
-      label: t('contacts.import.result.cleanLabel'),
-      value: stats.clean,
-      tone: 'emerald',
-    },
-    {
-      key: 'warnings',
-      label: t('contacts.import.result.warningsLabel'),
-      value: stats.warnings,
-      tone: 'amber',
-    },
-    {
-      key: 'duplicates',
-      label: t('contacts.import.result.duplicatesLabel'),
-      value: stats.duplicates,
-      tone: 'slate',
-    },
-    {
-      key: 'failed',
-      label: t('contacts.import.result.failedLabel'),
-      value: stats.failed,
-      tone: 'rose',
-    },
+    { key: 'clean', label: t('contacts.import.result.cleanLabel'), value: stats.clean, tone: 'emerald' },
+    { key: 'warnings', label: t('contacts.import.result.warningsLabel'), value: stats.warnings, tone: 'amber' },
+    { key: 'duplicates', label: t('contacts.import.result.duplicatesLabel'), value: stats.duplicates, tone: 'slate' },
+    { key: 'failed', label: t('contacts.import.result.failedLabel'), value: stats.failed, tone: 'rose' },
     ...(stats.other > 0
-      ? [
-          {
-            key: 'other',
-            label: t('contacts.import.result.otherLabel'),
-            value: stats.other,
-            tone: 'zinc' as Tone,
-          },
-        ]
+      ? [{ key: 'other', label: t('contacts.import.result.otherLabel'), value: stats.other, tone: 'zinc' as Tone }]
       : []),
   ]
 
@@ -412,7 +384,8 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
               {stats.worstSheet && result.sheets.length > 1 && (
                 <Insight tone="rose">
                   {t('contacts.import.result.insight.worstSheet', {
-                    sheet: stats.worstSheet.sheetName || t('contacts.import.result.unnamedSheet'),
+                    sheet:
+                      stats.worstSheet.sheetName || t('contacts.import.result.unnamedSheet'),
                     count: stats.worstSheet.failedCount,
                   })}
                 </Insight>
@@ -522,31 +495,18 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
                   const issues = sheetHasIssues(sheet)
                   return (
                     <tr key={sheet.sheetId} className="transition-colors hover:bg-muted/40">
-                      <td
-                        className="max-w-[220px] px-4 py-3 font-medium text-foreground"
-                        dir="auto"
-                      >
+                      <td className="max-w-[220px] px-4 py-3 font-medium text-foreground" dir="auto">
                         <span className="block truncate">
                           {sheet.sheetName || t('contacts.import.result.unnamedSheet')}
                         </span>
                       </td>
                       <Td>{sheetTotal}</Td>
                       <Td className="text-teal-700 dark:text-teal-300">{sheet.importedCount}</Td>
-                      <Td
-                        className={
-                          sheet.importedWithWarningsCount > 0
-                            ? 'text-amber-700 dark:text-amber-300'
-                            : undefined
-                        }
-                      >
+                      <Td className={sheet.importedWithWarningsCount > 0 ? 'text-amber-700 dark:text-amber-300' : undefined}>
                         {sheet.importedWithWarningsCount}
                       </Td>
                       <Td>{sheet.duplicateCount}</Td>
-                      <Td
-                        className={
-                          sheet.failedCount > 0 ? 'text-rose-700 dark:text-rose-300' : undefined
-                        }
-                      >
+                      <Td className={sheet.failedCount > 0 ? 'text-rose-700 dark:text-rose-300' : undefined}>
                         {sheet.failedCount}
                       </Td>
                       <td className="px-4 py-3">
@@ -555,19 +515,12 @@ export function ResultStep({ result, campaignId, campaignName, onAnother }: Resu
                             <div
                               className={cn(
                                 'h-full rounded-full',
-                                rate >= 90
-                                  ? 'bg-teal-600'
-                                  : rate >= 60
-                                    ? 'bg-amber-500'
-                                    : 'bg-rose-500',
+                                rate >= 90 ? 'bg-teal-600' : rate >= 60 ? 'bg-amber-500' : 'bg-rose-500',
                               )}
                               style={{ width: `${rate}%` }}
                             />
                           </div>
-                          <span
-                            className="w-12 text-end text-xs font-semibold tabular-nums"
-                            dir="ltr"
-                          >
+                          <span className="w-12 text-end text-xs font-semibold tabular-nums" dir="ltr">
                             {fmtPct(rate)}
                           </span>
                         </div>
@@ -623,36 +576,6 @@ function SheetReview({ sheet }: { sheet: SheetImportSummary }) {
     fromLabel: t('contacts.import.result.backToResults'),
   }
 
-  const renderWarning = (warning: (typeof sheet.warnings)[number]) =>
-    warning.studentId ? (
-      <Link
-        to={paths.studentProfile(warning.studentId)}
-        state={backState}
-        title={t('contacts.import.result.openStudentProfile')}
-        className="group flex items-center gap-3 px-3.5 py-3 transition-colors hover:bg-amber-50/70 focus-visible:bg-amber-50/70 focus-visible:outline-none dark:hover:bg-amber-950/30 dark:focus-visible:bg-amber-950/30"
-      >
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
-          <UserRound aria-hidden="true" className="size-4" />
-        </span>
-        <span className="min-w-0 flex-1 text-sm leading-6 text-foreground" dir="auto">
-          {warning.message}
-        </span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-amber-800 group-hover:underline dark:text-amber-300">
-          {t('contacts.import.result.openProfile')}
-          <Chevron aria-hidden="true" className="size-3.5" />
-        </span>
-      </Link>
-    ) : (
-      <div className="flex items-center gap-3 px-3.5 py-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
-          <AlertTriangle aria-hidden="true" className="size-4" />
-        </span>
-        <span className="min-w-0 flex-1 text-sm leading-6 text-foreground" dir="auto">
-          {warning.message}
-        </span>
-      </div>
-    )
-
   return (
     <li className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-4 py-3">
@@ -680,9 +603,7 @@ function SheetReview({ sheet }: { sheet: SheetImportSummary }) {
 
       <div className="space-y-5 p-4">
         {!sheet.isSuccess && (
-          <Notice tone="error">
-            {sheet.errorMessage || t('contacts.import.result.sheetFailed')}
-          </Notice>
+          <Notice tone="error">{sheet.errorMessage || t('contacts.import.result.sheetFailed')}</Notice>
         )}
 
         {sheet.warnings.length > 0 && (
@@ -691,25 +612,40 @@ function SheetReview({ sheet }: { sheet: SheetImportSummary }) {
               <AlertTriangle aria-hidden="true" className="size-3.5" />
               {t('contacts.import.result.warningsTitle')}
             </p>
-            {showAllWarnings && sheet.warnings.length > VISIBLE_ITEMS ? (
-              <VirtualList
-                items={sheet.warnings}
-                getKey={(warning, index) => `${warning.studentId}-${index}`}
-                renderItem={(warning) => (
-                  <div className="border-b border-border">{renderWarning(warning)}</div>
-                )}
-                estimateSize={57}
-                snapshotKey={`import-warnings:${sheet.sheetId}`}
-                label={t('contacts.import.result.warningsTitle')}
-                className="rounded-xl border border-border"
-              />
-            ) : (
-              <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-                {warnings.map((warning, index) => (
-                  <li key={`${warning.studentId}-${index}`}>{renderWarning(warning)}</li>
-                ))}
-              </ul>
-            )}
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+              {warnings.map((warning, index) => (
+                <li key={`${warning.studentId}-${index}`}>
+                  {warning.studentId ? (
+                    <Link
+                      to={paths.studentProfile(warning.studentId)}
+                      state={backState}
+                      title={t('contacts.import.result.openStudentProfile')}
+                      className="group flex items-center gap-3 px-3.5 py-3 transition-colors hover:bg-amber-50/70 focus-visible:bg-amber-50/70 focus-visible:outline-none dark:hover:bg-amber-950/30 dark:focus-visible:bg-amber-950/30"
+                    >
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                        <UserRound aria-hidden="true" className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 text-sm leading-6 text-foreground" dir="auto">
+                        {warning.message}
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-amber-800 group-hover:underline dark:text-amber-300">
+                        {t('contacts.import.result.openProfile')}
+                        <Chevron aria-hidden="true" className="size-3.5" />
+                      </span>
+                    </Link>
+                  ) : (
+                    <div className="flex items-center gap-3 px-3.5 py-3">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+                        <AlertTriangle aria-hidden="true" className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 text-sm leading-6 text-foreground" dir="auto">
+                        {warning.message}
+                      </span>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
             <ShowMore
               total={sheet.warnings.length}
               expanded={showAllWarnings}
@@ -724,83 +660,32 @@ function SheetReview({ sheet }: { sheet: SheetImportSummary }) {
               <XCircle aria-hidden="true" className="size-3.5" />
               {t('contacts.import.result.rowErrorsTitle')}
             </p>
-            {showAllErrors && sheet.rowErrors.length > VISIBLE_ITEMS ? (
-              <div className="overflow-x-auto rounded-xl border border-border">
-                <VirtualList
-                  items={sheet.rowErrors}
-                  getKey={(error, index) => `${error.rowNumber}-${index}`}
-                  estimateSize={45}
-                  snapshotKey={`import-errors:${sheet.sheetId}`}
-                  label={t('contacts.import.result.rowErrorsTitle')}
-                  className="min-w-[420px]"
-                  header={
-                    <div
-                      className={cn(
-                        ERROR_GRID,
-                        'bg-muted text-xs font-semibold text-muted-foreground',
-                      )}
-                    >
-                      <span className="px-4 py-2.5">{t('contacts.import.result.columns.row')}</span>
-                      <span className="px-4 py-2.5">
-                        {t('contacts.import.result.columns.identifier')}
-                      </span>
-                      <span className="px-4 py-2.5">
-                        {t('contacts.import.result.columns.issue')}
-                      </span>
-                    </div>
-                  }
-                  renderItem={(error) => (
-                    <div className={cn(ERROR_GRID, 'border-b border-border text-sm')}>
-                      <span className="px-4 py-2.5 tabular-nums text-muted-foreground">
+            <div className="overflow-x-auto rounded-xl border border-border">
+              <table className="w-full min-w-[420px] text-sm">
+                <thead className="bg-muted/60 text-xs font-semibold text-muted-foreground">
+                  <tr>
+                    <Th>{t('contacts.import.result.columns.row')}</Th>
+                    <Th>{t('contacts.import.result.columns.identifier')}</Th>
+                    <Th>{t('contacts.import.result.columns.issue')}</Th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {errors.map((error, index) => (
+                    <tr key={`${error.rowNumber}-${index}`} className="align-top">
+                      <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
                         {error.rowNumber}
-                      </span>
-                      <span className="break-words px-4 py-2.5 text-foreground" dir="auto">
+                      </td>
+                      <td className="max-w-[180px] break-words px-4 py-2.5 text-foreground" dir="auto">
                         {error.identifier || '—'}
-                      </span>
-                      <span
-                        className="break-words px-4 py-2.5 text-rose-700 dark:text-rose-300"
-                        dir="auto"
-                      >
+                      </td>
+                      <td className="break-words px-4 py-2.5 text-rose-700 dark:text-rose-300" dir="auto">
                         {error.message || t('contacts.import.result.unknownError')}
-                      </span>
-                    </div>
-                  )}
-                />
-              </div>
-            ) : (
-              <div className="overflow-x-auto rounded-xl border border-border">
-                <table className="w-full min-w-[420px] text-sm">
-                  <thead className="bg-muted/60 text-xs font-semibold text-muted-foreground">
-                    <tr>
-                      <Th>{t('contacts.import.result.columns.row')}</Th>
-                      <Th>{t('contacts.import.result.columns.identifier')}</Th>
-                      <Th>{t('contacts.import.result.columns.issue')}</Th>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {errors.map((error, index) => (
-                      <tr key={`${error.rowNumber}-${index}`} className="align-top">
-                        <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
-                          {error.rowNumber}
-                        </td>
-                        <td
-                          className="max-w-[180px] break-words px-4 py-2.5 text-foreground"
-                          dir="auto"
-                        >
-                          {error.identifier || '—'}
-                        </td>
-                        <td
-                          className="break-words px-4 py-2.5 text-rose-700 dark:text-rose-300"
-                          dir="auto"
-                        >
-                          {error.message || t('contacts.import.result.unknownError')}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <ShowMore
               total={sheet.rowErrors.length}
               expanded={showAllErrors}
@@ -812,9 +697,6 @@ function SheetReview({ sheet }: { sheet: SheetImportSummary }) {
     </li>
   )
 }
-
-// Row number, identifier, issue
-const ERROR_GRID = 'grid grid-cols-[5rem_minmax(0,180px)_minmax(0,1fr)] items-start'
 
 function ShowMore({
   total,
@@ -886,10 +768,7 @@ function StackedBar({ segments, total }: { segments: Segment[]; total: number })
         segment.value > 0 ? (
           <div
             key={segment.key}
-            className={cn(
-              'h-full transition-[width] duration-700 ease-out',
-              SEGMENT_COLORS[segment.tone].dot,
-            )}
+            className={cn('h-full transition-[width] duration-700 ease-out', SEGMENT_COLORS[segment.tone].dot)}
             style={{ width: `${pct(segment.value, total)}%` }}
           />
         ) : null,
@@ -902,10 +781,7 @@ function BreakdownRow({ segment, total }: { segment: Segment; total: number }) {
   const share = pct(segment.value, total)
   return (
     <li className="flex items-center gap-3 text-sm">
-      <span
-        className={cn('size-2.5 shrink-0 rounded-full', SEGMENT_COLORS[segment.tone].dot)}
-        aria-hidden="true"
-      />
+      <span className={cn('size-2.5 shrink-0 rounded-full', SEGMENT_COLORS[segment.tone].dot)} aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate text-muted-foreground">{segment.label}</span>
       <span className="font-semibold tabular-nums text-card-foreground">{segment.value}</span>
       <span className="w-14 text-end text-xs tabular-nums text-muted-foreground" dir="ltr">
@@ -929,10 +805,7 @@ function RateTile({
   return (
     <div className={cn('rounded-xl p-3.5', SEGMENT_COLORS[tone].soft)}>
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p
-        className={cn('mt-1 text-2xl font-bold tabular-nums', SEGMENT_COLORS[tone].text)}
-        dir="ltr"
-      >
+      <p className={cn('mt-1 text-2xl font-bold tabular-nums', SEGMENT_COLORS[tone].text)} dir="ltr">
         {fmtPct(value)}
       </p>
       <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{hint}</p>
@@ -959,13 +832,7 @@ function KpiCard({
   return (
     <div className="min-w-0 bg-card p-4">
       <div className="flex items-center gap-2">
-        <span
-          className={cn(
-            'grid size-7 shrink-0 place-items-center rounded-lg',
-            color.soft,
-            color.text,
-          )}
-        >
+        <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg', color.soft, color.text)}>
           {icon}
         </span>
         <p className="min-w-0 text-xs font-medium leading-4 text-muted-foreground">{label}</p>
@@ -1027,10 +894,7 @@ function Panel({
 function Insight({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <li className="flex items-start gap-2.5 text-sm leading-6 text-foreground">
-      <span
-        className={cn('mt-2 size-2 shrink-0 rounded-full', SEGMENT_COLORS[tone].dot)}
-        aria-hidden="true"
-      />
+      <span className={cn('mt-2 size-2 shrink-0 rounded-full', SEGMENT_COLORS[tone].dot)} aria-hidden="true" />
       <span className="min-w-0" dir="auto">
         {children}
       </span>
@@ -1051,12 +915,7 @@ function StatusBadge({ ok, failed }: { ok: boolean; failed: boolean }) {
       ? t('contacts.import.result.statusSuccess')
       : t('contacts.import.result.statusProblems')
   return (
-    <span
-      className={cn(
-        'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset',
-        style,
-      )}
-    >
+    <span className={cn('inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset', style)}>
       {label}
     </span>
   )
@@ -1079,10 +938,7 @@ function CountChip({ tone, children }: { tone: 'amber' | 'rose'; children: React
 
 function Th({ children, numeric }: { children: ReactNode; numeric?: boolean }) {
   return (
-    <th
-      scope="col"
-      className={cn('whitespace-nowrap px-4 py-2.5', numeric ? 'text-center' : 'text-start')}
-    >
+    <th scope="col" className={cn('whitespace-nowrap px-4 py-2.5', numeric ? 'text-center' : 'text-start')}>
       {children}
     </th>
   )
@@ -1090,9 +946,7 @@ function Th({ children, numeric }: { children: ReactNode; numeric?: boolean }) {
 
 function Td({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <td
-      className={cn('px-4 py-3 text-center font-semibold tabular-nums text-foreground', className)}
-    >
+    <td className={cn('px-4 py-3 text-center font-semibold tabular-nums text-foreground', className)}>
       {children}
     </td>
   )
