@@ -2,3 +2,7 @@
 export { tasksRoutes } from './routes'
 export type { TaskDetail, TaskId, TaskListItem, TasksPage } from './types'
 export type { SelectedCustomer, TaskCreateState } from './pages/TaskCreatePage'
+export { useTasks } from './api/tasks.queries'
+export { statusFromName } from './taskEnums'
+export { parseApiDate } from './lib/dates'
+export type { TaskStatusValue } from './types'

@@ -77,7 +77,26 @@
     "accountCard": {
       "title": "حسابي",
       "description": "راجع بيانات حسابك والأدوار والأقسام المرتبطة به."
-    }
+    },
+    "goodMorning": "صباح الخير، {{name}}",
+    "goodEvening": "مساء الخير، {{name}}",
+    "heroLine": "إليك ملخص عملك اليوم. ابدأ بالمهام المتأخرة، ثم تابع الحملات الجارية.",
+    "myTasks": "مهامي القادمة",
+    "myTasksHint": "أقرب المهام المفتوحة حسب موعد التسليم",
+    "statusMix": "توزيع الحالات",
+    "statusMixHint": "حسب آخر {{count}} مهمة محمّلة",
+    "noOpenTasks": "لا توجد مهام مفتوحة. يومك خالٍ!",
+    "overdue": "متأخرة",
+    "dueToday": "اليوم",
+    "dueTomorrow": "غداً",
+    "dueIn": "خلال {{count}} أيام",
+    "viewAll": "عرض الكل",
+    "activeCampaigns": "حملات قيد التنفيذ",
+    "noActiveCampaigns": "لا توجد حملات قيد التنفيذ حالياً.",
+    "openTasks": "مفتوحة",
+    "overdueTasks": "متأخرة",
+    "dueThisWeek": "هذا الأسبوع",
+    "quickActions": "إجراءات سريعة"
   },
   "account": {
     "breadcrumb": "الرئيسية / حسابي",
@@ -1052,7 +1071,7 @@
     "search": "ابحث أو انتقل إلى…",
     "searchShort": "بحث",
     "commandPlaceholder": "اكتب اسم صفحة أو إجراء…",
-    "noResults": "ما في نتائج مطابقة",
+    "noResults": "لا توجد نتائج مطابقة",
     "groupNavigate": "الانتقال",
     "groupActions": "إجراءات",
     "groupPreferences": "التفضيلات",
@@ -1082,7 +1101,7 @@
     "clearSelection": "إلغاء التحديد",
     "filters": "الفلاتر",
     "apply": "تطبيق",
-    "updating": "عم يتحدّث…",
-    "filtersHint": "حدد الشروط وبعدين اضغط تطبيق."
+    "updating": "جارٍ التحديث…",
+    "filtersHint": "حدّد الشروط ثم اضغط تطبيق."
   }
 }
