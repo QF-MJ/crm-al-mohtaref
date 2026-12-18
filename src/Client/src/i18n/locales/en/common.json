@@ -217,7 +217,8 @@
       "securityPoint2": "The current password is never shown or written to the activity log.",
       "securityPoint3": "Active refresh sessions for the employee are revoked after saving.",
       "securityAction": "Reset password"
-    }
+    },
+    "searchPlaceholder": "Search by name"
   },
   "contacts": {
     "createTaskForSelected": "Create task for selected",
@@ -615,7 +616,8 @@
         "import": "Could not complete the import. Try again."
       }
     },
-    "createTaskNeedsCampaign": "To create a task, choose a campaign in the \"Campaign\" filter and search."
+    "createTaskNeedsCampaign": "To create a task for the selection, pick a campaign from the campaigns list first.",
+    "searchPlaceholder": "Search contact name"
   },
   "validation": {
     "required": "This field is required",
@@ -794,7 +796,8 @@
         "notGoogle": "Please enter a valid Google Sheets URL.",
         "noId": "The file ID could not be found in the URL."
       }
-    }
+    },
+    "searchPlaceholder": "Search campaign title"
   },
   "tasks": {
     "create": "Add task",
@@ -966,7 +969,9 @@
     "assigneeAny": "Everyone",
     "department": "Department",
     "allDepartments": "All departments",
-    "createdByMeOnly": "Only tasks I created"
+    "createdByMeOnly": "Only tasks I created",
+    "period": "Period",
+    "searchPlaceholder": "Search task title"
   },
   "sheets": {
     "title": "Sheet",
@@ -1042,5 +1047,22 @@
     "noTagsMatchCreate": "No tag with this name. Create it with the button or press Enter.",
     "fieldTargetHint": "The party is set automatically from the chosen field.",
     "targetFromField": "Set by the field"
+  },
+  "shell": {
+    "search": "Search",
+    "searchPlaceholder": "Search pages or actions…",
+    "noResults": "No results",
+    "pages": "Pages",
+    "quickActions": "Quick actions",
+    "newTask": "New task",
+    "newCampaign": "New campaign",
+    "newUser": "New user",
+    "importClients": "Import clients",
+    "filter": "Filter",
+    "clearAll": "Clear all",
+    "apply": "Apply",
+    "records": "Records",
+    "details": "Details",
+    "admin": "Admin"
   }
 }

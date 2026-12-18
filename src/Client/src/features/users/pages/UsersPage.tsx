@@ -1,8 +1,8 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Search, ShieldCheck, UserPlus, UsersRound } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ShieldCheck, UserPlus, UsersRound } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Select, type SelectOption } from '@/components/ui/select'
@@ -11,6 +11,15 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
+import {
+  FilterChips,
+  FilterField,
+  FilterPopover,
+  ListCard,
+  ListToolbar,
+  ToolbarSearch,
+  type ActiveFilter,
+} from '@/components/common/ListToolbar'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
 import { useUserLookups, useUsers } from '../api/users.queries'
@@ -82,22 +91,15 @@ export function UsersPage() {
     })),
   ]
 
-  const applyFilters = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const departmentId = access.isAdmin
-      ? draft.departmentId || undefined
-      : draft.departmentId || defaultDepartmentId
+  const patchFilters = (patch: Partial<UserFilters>) =>
+    setFilters((current) => ({ ...current, ...patch, pageNumber: 1 }))
 
-    setFilters({
-      pageNumber: 1,
-      name: draft.name.trim() || undefined,
+  // Username and email live in the filter panel
+  const applyFilters = () =>
+    patchFilters({
       accountName: draft.accountName.trim() || undefined,
       email: draft.email.trim() || undefined,
-      isActive: draft.status === '' ? undefined : draft.status === 'true',
-      role: draft.role || undefined,
-      departmentId,
     })
-  }
 
   const clearFilters = () => {
     setDraft(EMPTY_DRAFT)
@@ -111,12 +113,39 @@ export function UsersPage() {
     filters.role ||
     filters.isActive !== undefined,
   )
+  const statusOptions: SelectOption[] = [
+    { value: '', label: t('users.allStatuses') },
+    { value: 'true', label: t('users.active') },
+    { value: 'false', label: t('users.inactive') },
+  ]
+  const activeFilters: ActiveFilter[] = [
+    filters.name && {
+      id: 'name',
+      label: t('users.fullName'),
+      value: filters.name,
+      onRemove: () => patchFilters({ name: undefined }),
+    },
+    filters.accountName && {
+      id: 'account',
+      label: t('users.username'),
+      value: filters.accountName,
+      onRemove: () => patchFilters({ accountName: undefined }),
+    },
+    filters.email && {
+      id: 'email',
+      label: t('users.email'),
+      value: filters.email,
+      onRemove: () => patchFilters({ email: undefined }),
+    },
+  ].filter((item): item is ActiveFilter => Boolean(item))
+
   const pageNumber = filters.pageNumber
   const page = usersQuery.data?.page
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-4">
       <PageHeader
+        icon={UsersRound}
         breadcrumb={t('users.breadcrumb')}
         title={t('users.title')}
         description={
@@ -126,112 +155,109 @@ export function UsersPage() {
         }
         actions={
           access.can('users.create') ? (
-            <Link
-              to={paths.usersNew}
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <UserPlus aria-hidden="true" className="size-4" />
+            <Link to={paths.usersNew} className={buttonVariants()}>
+              <UserPlus aria-hidden="true" />
               {t('users.add')}
             </Link>
           ) : null
         }
       />
 
-      {!access.isAdmin && (
-        <div className="flex items-start gap-3 rounded-lg border border-s-4 border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 size-[18px] shrink-0" />
-          <p className="leading-6">{t('users.scopeNote')}</p>
-        </div>
-      )}
-
-      <form
-        onSubmit={applyFilters}
-        aria-label={t('users.filters')}
-        className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
-          <h2 className="text-sm font-semibold text-slate-800">{t('users.filters')}</h2>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="rounded-md text-xs font-medium text-teal-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30"
-            >
-              {t('users.clearFilters')}
-            </button>
-          )}
-        </div>
-
-        <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3 sm:p-5">
-          <TextField
-            label={t('users.fullName')}
-            value={draft.name}
-            onChange={(name) => setDraft((current) => ({ ...current, name }))}
+      <ListCard>
+        <ListToolbar
+          end={
+            <>
+              {usersQuery.data && (
+                <span className="text-xs text-muted-foreground">
+                  {t('users.pageCount', { count: usersQuery.data.items.length })}
+                </span>
+              )}
+              {!access.isAdmin && (
+                <span
+                  title={t('users.scopeNote')}
+                  className="grid size-7 place-items-center rounded-md text-muted-foreground"
+                >
+                  <ShieldCheck aria-hidden="true" className="size-4" />
+                  <span className="sr-only">{t('users.scopeNote')}</span>
+                </span>
+              )}
+            </>
+          }
+        >
+          <ToolbarSearch
+            value={filters.name ?? ''}
+            onChange={(name) => patchFilters({ name: name || undefined })}
+            placeholder={t('users.searchPlaceholder')}
           />
-          <TextField
-            label={t('users.username')}
-            value={draft.accountName}
-            onChange={(accountName) => setDraft((current) => ({ ...current, accountName }))}
+          <Select
+            value={filters.isActive === undefined ? '' : String(filters.isActive)}
+            onValueChange={(status) =>
+              patchFilters({ isActive: status === '' ? undefined : status === 'true' })
+            }
+            options={statusOptions}
+            aria-label={t('users.status')}
+            className="h-8 w-full text-[13px] sm:w-36"
           />
-          <TextField
-            label={t('users.email')}
-            value={draft.email}
-            onChange={(email) => setDraft((current) => ({ ...current, email }))}
-          />
-          <SelectField
-            label={t('users.status')}
-            value={draft.status}
-            onChange={(status) => setDraft((current) => ({ ...current, status }))}
-            options={[
-              { value: '', label: t('users.allStatuses') },
-              { value: 'true', label: t('users.active') },
-              { value: 'false', label: t('users.inactive') },
-            ]}
-          />
-          <SelectField
-            label={t('users.role')}
-            value={draft.role}
-            onChange={(role) => setDraft((current) => ({ ...current, role }))}
+          <Select
+            value={filters.role ?? ''}
+            onValueChange={(role) => patchFilters({ role: role || undefined })}
             options={roleOptions}
+            aria-label={t('users.role')}
+            className="h-8 w-full text-[13px] sm:w-40"
           />
-          <SelectField
-            label={t('users.department')}
-            value={draft.departmentId || defaultDepartmentId || ''}
-            onChange={(departmentId) => setDraft((current) => ({ ...current, departmentId }))}
+          <Select
+            value={filters.departmentId || defaultDepartmentId || ''}
+            onValueChange={(departmentId) =>
+              patchFilters({ departmentId: departmentId || undefined })
+            }
             options={departmentFilterOptions}
             disabled={departmentFilterOptions.length <= 1}
+            aria-label={t('users.department')}
+            className="h-8 w-full text-[13px] sm:w-44"
           />
-        </div>
+          <FilterPopover
+            count={[filters.accountName, filters.email].filter(Boolean).length}
+            onApply={applyFilters}
+            onClear={clearFilters}
+            onOpenChange={(open) => {
+              if (open) {
+                setDraft((current) => ({
+                  ...current,
+                  accountName: filters.accountName ?? '',
+                  email: filters.email ?? '',
+                }))
+              }
+            }}
+          >
+            <FilterField label={t('users.username')}>
+              <Input
+                dir="ltr"
+                value={draft.accountName}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, accountName: event.target.value }))
+                }
+                className="h-8 text-[13px]"
+              />
+            </FilterField>
+            <FilterField label={t('users.email')}>
+              <Input
+                dir="ltr"
+                value={draft.email}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, email: event.target.value }))
+                }
+                className="h-8 text-[13px]"
+              />
+            </FilterField>
+          </FilterPopover>
+        </ListToolbar>
 
+        <FilterChips filters={activeFilters} onClearAll={clearFilters} />
         {lookupsQuery.isError && (
-          <p role="alert" className="px-4 pb-3 text-sm text-destructive sm:px-5">
+          <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
             {t('users.lookupsError')}
           </p>
         )}
-
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
-          <Button type="submit" size="sm" disabled={!canQuery}>
-            <Search aria-hidden="true" />
-            {t('actions.search')}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
-            {t('users.clearFilters')}
-          </Button>
-        </div>
-      </form>
-
-      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">{t('users.listTitle')}</h2>
-            <p className="mt-1 text-xs leading-6 text-slate-500">{t('users.listDescription')}</p>
-          </div>
-          {usersQuery.data && (
-            <Badge variant="neutral">
-              {t('users.pageCount', { count: usersQuery.data.items.length })}
-            </Badge>
-          )}
-        </header>
 
         {usersQuery.isLoading ? (
           <TableSkeleton rows={6} columns={5} />
@@ -280,28 +306,24 @@ export function UsersPage() {
           />
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-start text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
+            <div
+              className={`overflow-x-auto transition-opacity ${usersQuery.isFetching ? 'opacity-60' : ''}`}
+            >
+              <table className="ws-table min-w-[720px]">
+                <thead>
                   <tr>
-                    <th scope="col" className="px-4 py-2.5 text-start">
-                      {t('users.fullName')}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-start">
-                      {t('users.username')}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-start">
-                      {t('users.email')}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-start">
+                    <th scope="col">{t('users.fullName')}</th>
+                    <th scope="col">{t('users.username')}</th>
+                    <th scope="col">{t('users.email')}</th>
+                    <th scope="col" className="w-28">
                       {t('users.status')}
                     </th>
-                    <th scope="col" className="px-4 py-2.5 text-start">
+                    <th scope="col" className="w-36">
                       {t('users.actions')}
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {usersQuery.data.items.map((user) => (
                     <UserRow key={user.id} user={user} canEdit={access.can('users.update')} />
                   ))}
@@ -325,55 +347,57 @@ export function UsersPage() {
             />
           </>
         )}
-      </section>
+      </ListCard>
     </section>
   )
 }
 
 function UserRow({ user, canEdit }: { user: UserListItem; canEdit: boolean }) {
   const { t } = useTranslation()
+  const name = user.fullName?.trim() || '—'
 
   return (
-    <tr className="transition-colors hover:bg-teal-50/50">
-      <td className="px-4 py-2.5 font-medium text-slate-800">
-        <Link
-          to={paths.user(user.id)}
-          className="hover:text-primary hover:underline"
-          dir="auto"
-          title={user.fullName}
-        >
-          {user.fullName?.trim() || '—'}
-        </Link>
-      </td>
-      <td className="px-4 py-2.5 text-slate-600" dir="ltr">
-        {user.accountName}
-      </td>
-      <td className="px-4 py-2.5 text-slate-500" dir="ltr">
-        {user.email || '—'}
-      </td>
-      <td className="px-4 py-2.5">
-        {user.isActive ? (
-          <Badge variant="success" dot>
-            {t('users.active')}
-          </Badge>
-        ) : (
-          <Badge variant="danger" dot>
-            {t('users.inactive')}
-          </Badge>
-        )}
-      </td>
-      <td className="px-4 py-2.5">
-        <div className="flex flex-wrap gap-2">
+    <tr>
+      <td>
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-bold text-foreground/70">
+            {name.charAt(0)}
+          </span>
           <Link
             to={paths.user(user.id)}
-            className="inline-flex h-8 items-center rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            className="truncate font-semibold text-foreground hover:text-primary hover:underline"
+            dir="auto"
+            title={user.fullName}
+          >
+            {name}
+          </Link>
+        </div>
+      </td>
+      <td className="text-foreground/75" dir="ltr">
+        {user.accountName}
+      </td>
+      <td className="text-muted-foreground" dir="ltr">
+        {user.email || '—'}
+      </td>
+      <td>
+        {user.isActive ? (
+          <Badge variant="success">{t('users.active')}</Badge>
+        ) : (
+          <Badge variant="danger">{t('users.inactive')}</Badge>
+        )}
+      </td>
+      <td>
+        <div className="flex gap-1">
+          <Link
+            to={paths.user(user.id)}
+            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
           >
             {t('actions.view')}
           </Link>
           {canEdit && (
             <Link
               to={paths.userEdit(user.id)}
-              className="inline-flex h-8 items-center rounded-md border border-teal-200 bg-teal-50 px-3 text-xs font-medium text-teal-800 transition-colors hover:bg-teal-100"
+              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
             >
               {t('actions.edit')}
             </Link>
@@ -381,43 +405,5 @@ function UserRow({ user, canEdit }: { user: UserListItem; canEdit: boolean }) {
         </div>
       </td>
     </tr>
-  )
-}
-
-function TextField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <label className="space-y-1.5 text-xs font-semibold text-slate-600">
-      <span>{label}</span>
-      <Input value={value} onChange={(event) => onChange(event.target.value)} />
-    </label>
-  )
-}
-
-function SelectField({
-  label,
-  value,
-  onChange,
-  options,
-  disabled = false,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  options: SelectOption[]
-  disabled?: boolean
-}) {
-  return (
-    <label className="space-y-1.5 text-xs font-semibold text-slate-600">
-      <span>{label}</span>
-      <Select value={value} onValueChange={onChange} options={options} disabled={disabled} />
-    </label>
   )
 }

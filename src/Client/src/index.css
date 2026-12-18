@@ -7,7 +7,8 @@
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -26,10 +27,19 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-active: var(--sidebar-active);
+}
+
+/* Flat surfaces: cards rely on hairline borders, not shadows */
+@theme {
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -45,9 +55,12 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: #ebebe9;
+  --input: #e1e1de;
   --ring: oklch(0.708 0 0);
+  --sidebar: #f7f7f6;
+  --sidebar-border: #ebebe9;
+  --sidebar-active: #ebebe8;
 }
 
 .dark {
@@ -69,6 +82,9 @@
   --border: #363e48;
   --input: #3b434e;
   --ring: #4fd1c5;
+  --sidebar: #171b20;
+  --sidebar-border: #2a3038;
+  --sidebar-active: #262c33;
 }
 
 @layer base {

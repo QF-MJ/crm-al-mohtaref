@@ -217,7 +217,8 @@
       "securityPoint2": "لا تُظهر كلمة المرور الحالية ولا تُخزّنها في سجل النشاط.",
       "securityPoint3": "تُلغي جلسات التجديد النشطة للموظف بعد الحفظ.",
       "securityAction": "إعادة تعيين كلمة المرور"
-    }
+    },
+    "searchPlaceholder": "ابحث بالاسم"
   },
   "contacts": {
     "createTaskForSelected": "إنشاء مهمة للمحددين",
@@ -615,7 +616,8 @@
         "import": "تعذّر إكمال الاستيراد. حاول مرة أخرى."
       }
     },
-    "createTaskNeedsCampaign": "لإنشاء مهمة، اختر حملة من فلتر \"الحملة\" واضغط بحث."
+    "createTaskNeedsCampaign": "لإنشاء مهمة للمحددين، اختر حملة من قائمة الحملات أولاً.",
+    "searchPlaceholder": "ابحث باسم جهة الاتصال"
   },
   "validation": {
     "required": "هذا الحقل مطلوب",
@@ -794,7 +796,8 @@
         "notGoogle": "يجب إدخال رابط Google Sheets صحيح.",
         "noId": "لم يتم العثور على معرّف الملف في الرابط."
       }
-    }
+    },
+    "searchPlaceholder": "ابحث بعنوان الحملة"
   },
   "tasks": {
     "create": "إضافة مهمة",
@@ -969,7 +972,9 @@
     "assigneeAny": "الجميع",
     "department": "القسم",
     "allDepartments": "كل الأقسام",
-    "createdByMeOnly": "المهام التي أنشأتُها فقط"
+    "createdByMeOnly": "المهام التي أنشأتُها فقط",
+    "period": "الفترة",
+    "searchPlaceholder": "ابحث بعنوان المهمة"
   },
   "sheets": {
     "title": "الشيت",
@@ -1045,5 +1050,22 @@
     "noTagsMatchCreate": "لا يوجد وسم بهذا الاسم. أنشئه من زر الإنشاء أو بالضغط على Enter.",
     "fieldTargetHint": "الجهة تتحدد تلقائياً من الحقل المختار.",
     "targetFromField": "يتحدد من الحقل"
+  },
+  "shell": {
+    "search": "بحث",
+    "searchPlaceholder": "ابحث عن صفحة أو إجراء…",
+    "noResults": "لا توجد نتائج",
+    "pages": "الصفحات",
+    "quickActions": "إجراءات سريعة",
+    "newTask": "مهمة جديدة",
+    "newCampaign": "حملة جديدة",
+    "newUser": "مستخدم جديد",
+    "importClients": "استيراد العملاء",
+    "filter": "فلترة",
+    "clearAll": "مسح الكل",
+    "apply": "تطبيق",
+    "records": "السجلات",
+    "details": "التفاصيل",
+    "admin": "الإدارة"
   }
 }

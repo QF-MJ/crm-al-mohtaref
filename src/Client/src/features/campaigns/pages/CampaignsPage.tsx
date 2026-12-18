@@ -1,16 +1,21 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Megaphone, Plus, Search } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
+import { Megaphone, Plus } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
+import {
+  FilterChips,
+  ListCard,
+  ListToolbar,
+  ToolbarSearch,
+  type ActiveFilter,
+} from '@/components/common/ListToolbar'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
 import { useCampaignLookups } from '@/features/lookups'
@@ -25,21 +30,12 @@ import {
   type CampaignStatus,
 } from '../types'
 
-interface DraftFilters {
-  title: string
-  status: string
-  trackName: string
-}
-
-const EMPTY_DRAFT: DraftFilters = { title: '', status: '', trackName: '' }
-
 export function CampaignsPage() {
   const { t } = useTranslation()
   const access = useAccess()
   // تغيير الحالة من القائمة: مدير الإدارة فقط (PATCH /api/campaigns/{id}/status)
   const canChangeStatus = access.can('campaigns.changeStatus')
 
-  const [draft, setDraft] = useState<DraftFilters>(EMPTY_DRAFT)
   const [filters, setFilters] = useState<CampaignFilters>({ pageNumber: 1 })
 
   const lookupsQuery = useCampaignLookups()
@@ -58,113 +54,112 @@ export function CampaignsPage() {
     ...(lookupsQuery.data?.tracks ?? []).map((track) => ({ value: track.name, label: track.name })),
   ]
 
-  const applyFilters = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setFilters({
-      pageNumber: 1,
-      title: draft.title.trim() || undefined,
-      status: (draft.status || undefined) as CampaignStatus | undefined,
-      trackName: draft.trackName || undefined,
-    })
-  }
+  const patchFilters = (patch: Partial<CampaignFilters>) =>
+    setFilters((current) => ({ ...current, ...patch, pageNumber: 1 }))
 
-  const clearFilters = () => {
-    setDraft(EMPTY_DRAFT)
-    setFilters({ pageNumber: 1 })
-  }
+  const clearFilters = () => setFilters({ pageNumber: 1 })
 
   const goToPage = (pageNumber: number) =>
     setFilters((current) => ({ ...current, pageNumber: Math.max(1, pageNumber) }))
 
   const hasFilters = Boolean(filters.title || filters.status || filters.trackName)
+  const activeFilters: ActiveFilter[] = [
+    filters.title && {
+      id: 'title',
+      label: t('campaigns.campaignTitle'),
+      value: filters.title,
+      onRemove: () => patchFilters({ title: undefined }),
+    },
+    filters.trackName && {
+      id: 'track',
+      label: t('campaigns.track'),
+      value: filters.trackName,
+      onRemove: () => patchFilters({ trackName: undefined }),
+    },
+  ].filter((item): item is ActiveFilter => Boolean(item))
   const pageNumber = filters.pageNumber
   const items = campaignsQuery.data?.items ?? []
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-4">
       <PageHeader
+        icon={Megaphone}
         breadcrumb={t('campaigns.breadcrumb')}
         title={t('campaigns.title')}
         description={t('campaigns.subtitle')}
         actions={
           access.can('campaigns.create') ? (
-            <Link
-              to={paths.campaignsNew}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              <Plus aria-hidden="true" className="size-4" />
+            <Link to={paths.campaignsNew} className={buttonVariants()}>
+              <Plus aria-hidden="true" />
               {t('campaigns.create')}
             </Link>
           ) : null
         }
       />
 
-      <form
-        noValidate
-        onSubmit={applyFilters}
-        aria-label={t('campaigns.filters')}
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
-      >
-        <h2 className="mb-3 font-semibold text-slate-900">{t('campaigns.filters')}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <label className="space-y-1.5 text-xs font-medium text-slate-500">
-            <span>{t('campaigns.campaignTitle')}</span>
-            <Input
-              dir="auto"
-              value={draft.title}
-              placeholder={t('campaigns.titlePlaceholder')}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, title: event.target.value }))
-              }
-            />
-          </label>
-          <SelectField
-            label={t('campaigns.status')}
-            value={draft.status}
-            options={statusOptions}
-            onChange={(status) => setDraft((current) => ({ ...current, status }))}
-          />
-          <SelectField
-            label={t('campaigns.track')}
-            value={draft.trackName}
-            options={trackOptions}
-            disabled={lookupsQuery.isLoading || lookupsQuery.isError}
-            onChange={(trackName) => setDraft((current) => ({ ...current, trackName }))}
-          />
+      <ListCard>
+        <div
+          role="tablist"
+          aria-label={t('campaigns.status')}
+          className="flex gap-1 overflow-x-auto border-b border-border px-3 pt-2"
+        >
+          {statusOptions.map((option) => {
+            const active = (filters.status ?? '') === option.value
+            return (
+              <button
+                key={option.value || 'all'}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() =>
+                  patchFilters({
+                    status: (option.value || undefined) as CampaignStatus | undefined,
+                  })
+                }
+                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2 pt-1 text-[13px] transition-colors ${
+                  active
+                    ? 'border-primary font-semibold text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {option.value ? option.label : t('campaigns.allStatuses')}
+              </button>
+            )
+          })}
         </div>
 
-        <p className="mt-3 text-xs text-slate-400">{t('campaigns.titleExactHint')}</p>
+        <ListToolbar
+          end={
+            campaignsQuery.data && (
+              <span className="text-xs text-muted-foreground">
+                {t('campaigns.pageCount', { count: items.length })}
+              </span>
+            )
+          }
+        >
+          <span title={t('campaigns.titleExactHint')} className="contents">
+            <ToolbarSearch
+              value={filters.title ?? ''}
+              onChange={(title) => patchFilters({ title: title || undefined })}
+              placeholder={t('campaigns.searchPlaceholder')}
+            />
+          </span>
+          <Select
+            value={filters.trackName ?? ''}
+            onValueChange={(trackName) => patchFilters({ trackName: trackName || undefined })}
+            options={trackOptions}
+            disabled={lookupsQuery.isLoading || lookupsQuery.isError}
+            aria-label={t('campaigns.track')}
+            className="h-8 w-full text-[13px] sm:w-48"
+          />
+        </ListToolbar>
+
+        <FilterChips filters={activeFilters} onClearAll={clearFilters} />
         {lookupsQuery.isError && (
-          <p role="alert" className="mt-2 text-sm text-destructive">
+          <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
             {t('campaigns.lookupsError')}
           </p>
         )}
-
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <Button type="submit" size="sm">
-            <Search aria-hidden="true" />
-            {t('actions.search')}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
-            {t('campaigns.clearFilters')}
-          </Button>
-        </div>
-      </form>
-
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
-          <div>
-            <h2 className="font-semibold text-slate-900">{t('campaigns.results')}</h2>
-            <p className="mt-1 text-xs leading-6 text-slate-500">
-              {canChangeStatus
-                ? t('campaigns.resultsManageHint')
-                : t('campaigns.resultsDescription')}
-            </p>
-          </div>
-          {campaignsQuery.data && (
-            <Badge variant="neutral">{t('campaigns.pageCount', { count: items.length })}</Badge>
-          )}
-        </header>
 
         {campaignsQuery.isLoading ? (
           <TableSkeleton rows={6} columns={5} />
@@ -200,28 +195,26 @@ export function CampaignsPage() {
           <>
             {/* التمرير الأفقي للشاشات الصغيرة فقط: على الشاشات الكبيرة نتركه visible
                 حتى لا تُقص قائمة الحالة المنسدلة في الصفوف الأخيرة */}
-            <div className="relative overflow-x-auto lg:overflow-visible">
-              <table className="w-full min-w-[760px] text-start text-sm">
-                <thead className="bg-slate-50 text-xs font-medium text-slate-500">
+            <div
+              className={`relative overflow-x-auto transition-opacity lg:overflow-visible ${campaignsQuery.isFetching ? 'opacity-60' : ''}`}
+            >
+              <table className="ws-table min-w-[760px]">
+                <thead>
                   <tr>
-                    <th scope="col" className="px-4 py-3 text-start">
-                      {t('campaigns.campaignTitle')}
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-start">
-                      {t('campaigns.track')}
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-start">
+                    <th scope="col">{t('campaigns.campaignTitle')}</th>
+                    <th scope="col">{t('campaigns.track')}</th>
+                    <th scope="col" className="w-36">
                       {t('campaigns.budget')}
                     </th>
-                    <th scope="col" className="px-4 py-3 text-start">
+                    <th scope="col" className="w-48">
                       {t('campaigns.status')}
                     </th>
-                    <th scope="col" className="px-4 py-3 text-start">
+                    <th scope="col" className="w-20">
                       <span className="sr-only">{t('campaigns.actions')}</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {items.map((campaign) => (
                     <CampaignRow
                       key={campaign.id}
@@ -242,7 +235,7 @@ export function CampaignsPage() {
             />
           </>
         )}
-      </section>
+      </ListCard>
     </section>
   )
 }
@@ -259,22 +252,27 @@ function CampaignRow({
   const title = campaign.title || t('campaigns.untitled')
 
   return (
-    <tr className="transition-colors hover:bg-teal-50/50">
-      <td className="px-4 py-3 font-medium text-slate-800">
-        <Link
-          to={paths.campaign(campaign.id)}
-          className="hover:text-primary hover:underline"
-          dir="auto"
-          title={title}
-        >
-          {title}
-        </Link>
+    <tr>
+      <td>
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-6 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
+            <Megaphone aria-hidden="true" className="size-3.5" />
+          </span>
+          <Link
+            to={paths.campaign(campaign.id)}
+            className="truncate font-semibold text-foreground hover:text-primary hover:underline"
+            dir="auto"
+            title={title}
+          >
+            {title}
+          </Link>
+        </div>
       </td>
-      <td className="px-4 py-3 text-slate-600" dir="auto">
+      <td className="text-foreground/75" dir="auto">
         {campaign.trackName || '—'}
       </td>
-      <td className="px-4 py-3 text-slate-600 tabular-nums">{formatBudget(campaign.budget)}</td>
-      <td className="px-4 py-3">
+      <td className="tabular-nums text-foreground/75">{formatBudget(campaign.budget)}</td>
+      <td>
         {canChangeStatus ? (
           <CampaignStatusSelect
             campaignId={campaign.id}
@@ -286,35 +284,14 @@ function CampaignRow({
           <CampaignStatusBadge status={campaign.status} fallbackLabel={campaign.statusLabel} />
         )}
       </td>
-      <td className="px-4 py-3 text-end">
+      <td className="text-end">
         <Link
           to={paths.campaign(campaign.id)}
-          className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className={buttonVariants({ variant: 'ghost', size: 'sm' })}
         >
           {t('actions.view')}
         </Link>
       </td>
     </tr>
-  )
-}
-
-function SelectField({
-  label,
-  value,
-  options,
-  disabled,
-  onChange,
-}: {
-  label: string
-  value: string
-  options: SelectOption[]
-  disabled?: boolean
-  onChange: (value: string) => void
-}) {
-  return (
-    <label className="space-y-1.5 text-xs font-medium text-slate-500">
-      <span>{label}</span>
-      <Select value={value} onValueChange={onChange} options={options} disabled={disabled} />
-    </label>
   )
 }

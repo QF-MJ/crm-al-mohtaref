@@ -3,12 +3,13 @@ import { cn } from '@/lib/utils'
 
 export type BadgeVariant = 'neutral' | 'success' | 'danger' | 'warning' | 'info'
 
-const VARIANTS: Record<BadgeVariant, string> = {
-  neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
-  success: 'bg-teal-50 text-teal-800 ring-teal-200',
-  danger: 'bg-rose-50 text-rose-700 ring-rose-200',
-  warning: 'bg-amber-50 text-amber-800 ring-amber-200',
-  info: 'bg-sky-50 text-sky-800 ring-sky-200',
+// Neutral chip; the variant only colors the status dot
+const DOTS: Record<BadgeVariant, string> = {
+  neutral: 'bg-slate-400',
+  success: 'bg-teal-600',
+  danger: 'bg-rose-500',
+  warning: 'bg-amber-500',
+  info: 'bg-sky-500',
 }
 
 interface BadgeProps {
@@ -18,20 +19,21 @@ interface BadgeProps {
   dot?: boolean
 }
 
-export function Badge({ variant = 'neutral', children, className, dot = false }: BadgeProps) {
+export function Badge({ variant = 'neutral', children, className, dot }: BadgeProps) {
+  const showDot = dot ?? variant !== 'neutral'
   return (
     <span
       className={cn(
-        'inline-flex min-h-6 max-w-full items-center gap-1.5 overflow-hidden rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-4 tracking-[0.01em] ring-1 ring-inset',
-        'whitespace-nowrap align-middle',
-        VARIANTS[variant],
+        'inline-flex h-6 max-w-full items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-md border border-border bg-card px-2 align-middle text-xs font-medium text-foreground/80',
         className,
       )}
     >
-      {dot && (
-        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current opacity-75" />
+      {showDot && (
+        <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', DOTS[variant])} />
       )}
-      <span className="min-w-0 truncate">{children}</span>
+      <span className="flex min-w-0 items-center gap-1 truncate [&_svg]:size-3 [&_svg]:shrink-0">
+        {children}
+      </span>
     </span>
   )
 }

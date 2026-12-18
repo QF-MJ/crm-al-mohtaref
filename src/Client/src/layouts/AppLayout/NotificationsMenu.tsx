@@ -54,9 +54,9 @@ export function NotificationsMenu() {
         aria-label={
           unread > 0 ? t('notifications.unread', { count: unread }) : t('notifications.open')
         }
-        className="relative grid size-9 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        className="relative grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       >
-        <Bell aria-hidden="true" className="size-5" />
+        <Bell aria-hidden="true" className="size-4" />
         {unread > 0 && (
           <span
             aria-hidden="true"
@@ -72,7 +72,7 @@ export function NotificationsMenu() {
           role="dialog"
           aria-label={t('notifications.title')}
           data-state={visible ? 'open' : 'closed'}
-          className="ui-popover absolute end-0 top-[calc(100%+1.25rem)] z-40 max-h-[calc(100vh-6rem)] w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg shadow-slate-900/5 data-[state=closed]:pointer-events-none"
+          className="ui-popover absolute end-0 top-[calc(100%+0.75rem)] z-40 max-h-[calc(100vh-6rem)] w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg shadow-slate-900/5 data-[state=closed]:pointer-events-none"
         >
           <header className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
             <p className="text-sm font-semibold text-slate-900">{t('notifications.title')}</p>
@@ -91,7 +91,7 @@ export function NotificationsMenu() {
           {items.length === 0 ? (
             <div className="px-5 py-9 text-center">
               <span className="mx-auto grid size-10 place-items-center rounded-full bg-slate-100 text-slate-400">
-                <Bell aria-hidden="true" className="size-5" />
+                <Bell aria-hidden="true" className="size-4" />
               </span>
               <p className="mt-3 text-sm font-medium text-slate-700">{t('notifications.empty')}</p>
               <p className="mt-1 text-xs leading-6 text-slate-500">

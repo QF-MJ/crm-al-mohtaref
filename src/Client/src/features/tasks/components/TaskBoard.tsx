@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { CalendarClock, GripVertical, Loader2, Phone, UserRound } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import type { BadgeVariant } from '@/components/ui/badge'
 import { paths } from '@/app/router/paths'
 import { describeApiError } from '@/api/errors'
 import { cn } from '@/lib/utils'
@@ -41,6 +41,14 @@ interface Lane {
 }
 
 const DRAG_TYPE = 'application/x-crm-task'
+
+const STATUS_DOT: Record<BadgeVariant, string> = {
+  neutral: 'bg-slate-400',
+  success: 'bg-teal-600',
+  danger: 'bg-rose-500',
+  warning: 'bg-amber-500',
+  info: 'bg-sky-500',
+}
 
 /**
  * لوحة المهام مثل Jira: أعمدة حسب الحالة، وصفوف (swimlanes):
@@ -141,20 +149,23 @@ export function TaskBoard({
   return (
     <div className="overflow-x-auto">
       <div className="min-w-[980px] p-3 sm:p-4">
-        {canChangeStatus && <p className="mb-3 text-xs text-slate-500">{t('tasks.boardHint')}</p>}
+        {canChangeStatus && (
+          <p className="mb-3 text-xs text-muted-foreground">{t('tasks.boardHint')}</p>
+        )}
         <div className="grid grid-cols-5 gap-2.5">
           {COLUMNS.map((status, index) => (
             <div
               key={status}
-              className="flex items-center justify-between rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600"
+              className="flex items-center gap-2 border-b border-border px-1 pb-2 text-[13px] font-semibold text-foreground"
             >
-              <span>{t(`tasks.status.${status}`)}</span>
-              <Badge
-                variant={STATUS_BADGE[status]}
-                className="min-h-5 px-2 py-0 text-[10px] leading-4"
-              >
+              <span
+                aria-hidden="true"
+                className={cn('size-2 shrink-0 rounded-full', STATUS_DOT[STATUS_BADGE[status]])}
+              />
+              <span className="truncate">{t(`tasks.status.${status}`)}</span>
+              <span className="text-xs font-normal tabular-nums text-muted-foreground">
                 {counts[index]}
-              </Badge>
+              </span>
             </div>
           ))}
         </div>
@@ -180,8 +191,8 @@ export function TaskBoard({
                       }
                       onDrop={(event) => onDrop(event, lane, status)}
                       className={cn(
-                        'min-h-20 space-y-1.5 rounded-xl border border-dashed border-transparent bg-slate-50/70 p-1.5 transition-colors',
-                        dragOver === cellKey && 'border-primary/50 bg-teal-50',
+                        'min-h-20 space-y-1.5 rounded-lg border border-dashed border-transparent bg-muted/60 p-1.5 transition-colors',
+                        dragOver === cellKey && 'border-primary/50 bg-primary/5',
                       )}
                     >
                       {cards.map((card) => (
@@ -211,21 +222,19 @@ export function TaskBoard({
 function LaneHeader({ lane, canChangeStatus }: { lane: Lane; canChangeStatus: boolean }) {
   const { t } = useTranslation()
   return (
-    <div className="mb-1.5 flex items-center gap-1.5 px-1">
+    <div className="mb-2 flex items-center gap-2 px-1">
       {lane.parentId ? (
         <Link
           to={paths.task(lane.parentId)}
-          className="truncate text-sm font-semibold text-slate-800 hover:text-primary hover:underline"
+          className="truncate text-[13px] font-semibold text-foreground hover:text-primary hover:underline"
           dir="auto"
         >
           {lane.title?.trim() || t('tasks.untitled')}
         </Link>
       ) : (
-        <h3 className="text-sm font-semibold text-slate-800">{lane.title}</h3>
+        <h3 className="text-[13px] font-semibold text-foreground">{lane.title}</h3>
       )}
-      <Badge variant="neutral" className="min-h-5 px-2 py-0 text-[10px] leading-4">
-        {lane.cards.length}
-      </Badge>
+      <span className="text-xs tabular-nums text-muted-foreground">{lane.cards.length}</span>
       {lane.parentStatusName &&
         (canChangeStatus && lane.parentId ? (
           // حالة المهمة الأم تتغير من هنا مباشرة أثناء متابعة مهامها الفرعية
@@ -270,7 +279,7 @@ function Card({
       }}
       data-task-card={card.id}
       className={cn(
-        'rounded-lg border border-slate-200 bg-white p-2 text-xs shadow-xs transition-shadow hover:shadow-sm',
+        'rounded-md border border-border bg-card p-2.5 text-xs transition-colors hover:border-input',
         draggable && 'cursor-grab active:cursor-grabbing',
         pending && 'opacity-60',
       )}
@@ -281,7 +290,7 @@ function Card({
         )}
         <Link
           to={paths.task(card.id)}
-          className="min-w-0 flex-1 font-medium text-slate-800 hover:text-primary hover:underline"
+          className="min-w-0 flex-1 text-[13px] font-semibold leading-5 text-foreground hover:text-primary hover:underline"
           dir="auto"
           draggable={false}
         >
@@ -290,7 +299,7 @@ function Card({
         {pending && <Loader2 aria-hidden="true" className="size-3.5 animate-spin text-slate-400" />}
       </div>
 
-      <div className="mt-1.5 space-y-0.5 text-[11px] leading-5 text-slate-500">
+      <div className="mt-1.5 space-y-0.5 text-[11px] leading-5 text-muted-foreground">
         {typeLabel && <Meta>{typeLabel}</Meta>}
         {endTime && (
           <Meta icon={<CalendarClock aria-hidden="true" className="size-3" />}>{endTime}</Meta>
