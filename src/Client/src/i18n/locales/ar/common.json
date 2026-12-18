@@ -1045,5 +1045,27 @@
     "noTagsMatchCreate": "لا يوجد وسم بهذا الاسم. أنشئه من زر الإنشاء أو بالضغط على Enter.",
     "fieldTargetHint": "الجهة تتحدد تلقائياً من الحقل المختار.",
     "targetFromField": "يتحدد من الحقل"
+  },
+  "shell": {
+    "search": "ابحث أو انتقل إلى…",
+    "searchShort": "بحث",
+    "commandPlaceholder": "اكتب اسم صفحة أو إجراء…",
+    "noResults": "ما في نتائج مطابقة",
+    "groupNavigate": "الانتقال",
+    "groupActions": "إجراءات",
+    "groupPreferences": "التفضيلات",
+    "collapse": "طي القائمة",
+    "expand": "توسيع القائمة",
+    "newTask": "مهمة جديدة",
+    "importContacts": "استيراد العملاء",
+    "newCampaign": "حملة جديدة",
+    "newUser": "موظف جديد",
+    "userMenu": "قائمة الحساب",
+    "toggleTheme": "تبديل الوضع الليلي",
+    "sections": {
+      "work": "العمل اليومي",
+      "growth": "النمو",
+      "org": "الإدارة"
+    }
   }
 }

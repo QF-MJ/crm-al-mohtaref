@@ -3,7 +3,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Semantic tokens consumed by shadcn components */
 @theme inline {
+  --font-sans: 'Cairo Variable', ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -26,49 +28,167 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --shadow-card: 0 1px 0 rgb(18 19 18 / 0.04), 0 1px 3px rgb(18 19 18 / 0.06);
+  --shadow-float: 0 12px 32px -12px rgb(18 19 18 / 0.28), 0 2px 6px rgb(18 19 18 / 0.08);
+}
+
+/* Palette remap: pages use slate/teal utilities, so the palette itself carries
+   the identity. Light values live here, dark values are swapped under .dark. */
+@theme {
+  --color-slate-50: #f8f7f3;
+  --color-slate-100: #f0eee8;
+  --color-slate-200: #e4e1d9;
+  --color-slate-300: #cfcbc0;
+  --color-slate-400: #a29e93;
+  --color-slate-500: #76736b;
+  --color-slate-600: #5b5953;
+  --color-slate-700: #45443f;
+  --color-slate-800: #2f2f2c;
+  --color-slate-900: #1d1e1c;
+  --color-slate-950: #121312;
+
+  --color-teal-50: #eef7f5;
+  --color-teal-100: #d6eee9;
+  --color-teal-200: #ade0d6;
+  --color-teal-300: #78c8ba;
+  --color-teal-400: #3fad9d;
+  --color-teal-500: #1a9282;
+  --color-teal-600: #0d7a70;
+  --color-teal-700: #0b6563;
+  --color-teal-800: #0d504e;
+  --color-teal-900: #0e403f;
+  --color-teal-950: #062625;
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --background: #f3f1eb;
+  --foreground: #1d1e1c;
+  --card: #ffffff;
+  --card-foreground: #1d1e1c;
+  --popover: #ffffff;
+  --popover-foreground: #1d1e1c;
+  --primary: #0b6e6e;
+  --primary-foreground: #ffffff;
+  --secondary: #ebe8e1;
+  --secondary-foreground: #2f2f2c;
+  --muted: #f0eee8;
+  --muted-foreground: #6c6a63;
+  --accent: #eef7f5;
+  --accent-foreground: #0d504e;
+  --destructive: #c2364a;
+  --border: #e4e1d9;
+  --input: #dcd8cf;
+  --ring: #0b6e6e;
+  --highlight: #e8a33d;
+  --highlight-foreground: #2a1a03;
+  --success: #138a63;
+  --warning: #b7791f;
+  --info: #2f6f9f;
+
+  /* The sidebar stays ink in both themes */
+  --sidebar: #121816;
+  --sidebar-foreground: #e6ebe8;
+  --sidebar-muted: #8a958f;
+  --sidebar-accent: #1c2522;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #232d2a;
+  --sidebar-primary: #4fd1c5;
 }
 
 .dark {
-  --background: #1b1f24;
-  --foreground: #e9edf1;
-  --card: #242a31;
-  --card-foreground: #e9edf1;
-  --popover: #242a31;
-  --popover-foreground: #e9edf1;
+  --background: #0f1312;
+  --foreground: #eef1ee;
+  --card: #161b1a;
+  --card-foreground: #eef1ee;
+  --popover: #1a201e;
+  --popover-foreground: #eef1ee;
   --primary: #4fd1c5;
-  --primary-foreground: #10201d;
-  --secondary: #2d343c;
-  --secondary-foreground: #e9edf1;
-  --muted: #20262c;
-  --muted-foreground: #9ca6b1;
-  --accent: #2d343c;
-  --accent-foreground: #e9edf1;
-  --destructive: #f87171;
-  --border: #363e48;
-  --input: #3b434e;
+  --primary-foreground: #06201d;
+  --secondary: #222826;
+  --secondary-foreground: #eef1ee;
+  --muted: #1b2120;
+  --muted-foreground: #94a09a;
+  --accent: #15302c;
+  --accent-foreground: #a6e8de;
+  --destructive: #f06a7a;
+  --border: #283030;
+  --input: #2f3836;
   --ring: #4fd1c5;
+  --highlight: #f0b955;
+  --highlight-foreground: #2a1a03;
+  --success: #4ed1a1;
+  --warning: #f0b955;
+  --info: #7cc2ea;
+
+  --sidebar: #0b0f0e;
+  --sidebar-accent: #17201d;
+  --sidebar-border: #1c2523;
+
+  --color-slate-50: #1a1f1e;
+  --color-slate-100: #222827;
+  --color-slate-200: #2c3331;
+  --color-slate-300: #3e4644;
+  --color-slate-400: #6f7874;
+  --color-slate-500: #919a96;
+  --color-slate-600: #abb3af;
+  --color-slate-700: #c4cac7;
+  --color-slate-800: #dce1de;
+  --color-slate-900: #eef1ee;
+  --color-slate-950: #f7f9f7;
+
+  --color-teal-50: #112a27;
+  --color-teal-100: #143631;
+  --color-teal-200: #1a5049;
+  --color-teal-300: #226b62;
+  --color-teal-400: #2a8f84;
+  --color-teal-500: #2fa395;
+  --color-teal-600: #1f8f84;
+  --color-teal-700: #5cc8bb;
+  --color-teal-800: #7fd9cd;
+  --color-teal-900: #a6e8de;
+  --color-teal-950: #d0f4ee;
+
+  --color-amber-50: #2e2410;
+  --color-amber-100: #3a2e14;
+  --color-amber-200: #5c4619;
+  --color-amber-300: #7a5c1e;
+  --color-amber-500: #e0a030;
+  --color-amber-600: #e8ad45;
+  --color-amber-700: #f0b955;
+  --color-amber-800: #f5c86b;
+  --color-amber-900: #f8d78f;
+  --color-amber-950: #fbe7bb;
+
+  --color-rose-50: #2f1a1d;
+  --color-rose-100: #3a2024;
+  --color-rose-200: #5e2b33;
+  --color-rose-300: #843740;
+  --color-rose-500: #f06a7a;
+  --color-rose-600: #f47c8a;
+  --color-rose-700: #f79aa5;
+  --color-rose-800: #f9b1b9;
+  --color-rose-900: #fbc8ce;
+  --color-rose-950: #fde0e3;
+
+  --color-sky-50: #132a35;
+  --color-sky-200: #215d76;
+  --color-sky-300: #2f7896;
+  --color-sky-800: #9fd6f0;
+  --color-sky-900: #bfe4f5;
+  --color-sky-950: #dff1fa;
 }
 
 @layer base {
@@ -76,12 +196,17 @@
     @apply border-border outline-ring/50;
   }
   html {
-    /* الخط محمّل من brand.css؛ نطبّقه هنا حتى لا يعتمد على utility غير مستخدمة */
     font-family: 'Cairo Variable', ui-sans-serif, system-ui, sans-serif;
     -webkit-text-size-adjust: 100%;
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'tnum' 1;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
   }
 }
 

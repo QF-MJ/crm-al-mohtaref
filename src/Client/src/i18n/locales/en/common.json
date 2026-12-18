@@ -1042,5 +1042,27 @@
     "noTagsMatchCreate": "No tag with this name. Create it with the button or press Enter.",
     "fieldTargetHint": "The party is set automatically from the chosen field.",
     "targetFromField": "Set by the field"
+  },
+  "shell": {
+    "search": "Search or jump to…",
+    "searchShort": "Search",
+    "commandPlaceholder": "Type a page or an action…",
+    "noResults": "No matching results",
+    "groupNavigate": "Go to",
+    "groupActions": "Actions",
+    "groupPreferences": "Preferences",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "newTask": "New task",
+    "importContacts": "Import clients",
+    "newCampaign": "New campaign",
+    "newUser": "New employee",
+    "userMenu": "Account menu",
+    "toggleTheme": "Toggle dark mode",
+    "sections": {
+      "work": "Daily work",
+      "growth": "Growth",
+      "org": "Organization"
+    }
   }
 }
