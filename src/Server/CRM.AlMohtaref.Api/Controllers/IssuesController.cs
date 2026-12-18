@@ -1,5 +1,6 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Features.Issues;
 using CRM.AlMohtaref.Application.Features.Issues.Dtos;
+using CRM.AlMohtaref.Application.Features.Issues.GetIssue;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,13 @@ public class IssuesController(ISender sender)
     public async Task<ActionResult<IssuesPageDto>> GetIssues([FromQuery] GetIssuesRequest request, CancellationToken ct)
     {
         return Ok(await sender.Send(request.ToQuery(), ct));
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<IssueDetailsDto>> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetIssueQuery(id), cancellationToken);
+        return Ok(result);
     }
 
 }

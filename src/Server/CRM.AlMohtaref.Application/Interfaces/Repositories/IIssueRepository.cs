@@ -7,6 +7,7 @@ namespace CRM.AlMohtaref.Application.Interfaces.Repositories;
 
 public interface IIssueRepository : 
     IGetByIdRepository<Issue, Guid>,
-    ISearchRepository<GetIssuesQuery, IssuesPageDto>
+    ISearchRepository<GetIssuesQuery, IssuesPageDto>,
+    IGetDetailRepository<IssueDetailsDto, Guid>
 {
 }
