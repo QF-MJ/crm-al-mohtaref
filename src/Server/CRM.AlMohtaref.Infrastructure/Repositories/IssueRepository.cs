@@ -7,6 +7,7 @@ using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.Services.ExternalServices;
 using Microsoft.EntityFrameworkCore;
+using static CRM.AlMohtaref.Application.Interfaces.Repositories.IIssueRepository;
 
 namespace CRM.AlMohtaref.Infrastructure.Repositories;
 
@@ -17,9 +18,15 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
         db.Issues.Add(issue);
     }
 
-    public async Task<Issue?> GetByIdAsync(Guid id, CancellationToken ct = default)
+    public async Task<IssueWithAssignee?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        return await db.Issues.FirstOrDefaultAsync(i => i.Id == id, ct);
+        return await db.Issues
+            .Where(i => i.Id == id)
+            .Select(i => new IssueWithAssignee(
+                i,
+                i.Task != null ? i.Task.AssignedToUserId : null
+            ))
+            .FirstOrDefaultAsync(ct);
     }
 
     public async Task<IssueDetailsDto?> GetDetailAsync(Guid id, CancellationToken ct = default)

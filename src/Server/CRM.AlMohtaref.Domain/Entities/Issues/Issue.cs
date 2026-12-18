@@ -62,4 +62,10 @@ public class Issue
     {
         TaskId = taskId;
     }
+
+    public void ChangeStatus(IssueStatus status)
+    {
+        IssueStatus = status;
+    }
+
 }

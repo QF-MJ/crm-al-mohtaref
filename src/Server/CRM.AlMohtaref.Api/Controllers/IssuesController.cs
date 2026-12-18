@@ -40,4 +40,11 @@ public class IssuesController(ISender sender)
         var id = await sender.Send(request.ToCommand(), ct);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
+
+    [HttpPatch("{id:guid}/status")]
+    public async Task<IActionResult> UpdateStatus([FromRoute] Guid id, [FromBody] UpdateIssueStatusRequest request, CancellationToken ct)
+    {
+        await sender.Send(request.ToCommand(id), ct);
+        return NoContent();
+    }
 }

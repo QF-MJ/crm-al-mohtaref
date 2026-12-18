@@ -5,7 +5,7 @@ using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Enums;
 using Moq;
-
+using static CRM.AlMohtaref.Application.Interfaces.Repositories.IIssueRepository;
 using Campaign = CRM.AlMohtaref.Domain.Entities.Campaigns.Campaign;
 using Issue = CRM.AlMohtaref.Domain.Entities.Issues.Issue;
 using TaskEntity = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
@@ -40,7 +40,7 @@ public class CreateTaskCommandHandlerTests
     private readonly List<TaskEntity> _added = new();
 
     private Campaign _campaign;
-    private Issue _issue;
+    private IssueWithAssignee _issue;
 
     private static readonly DateTime Start = new(2026, 11, 24);
     private static readonly DateTime End = new(2026, 11, 30);
@@ -83,8 +83,8 @@ public class CreateTaskCommandHandlerTests
     }
 
     // An unlinked issue has TaskId == Guid.Empty (that is what the handler checks).
-    private static Issue NewIssue(bool linked) =>
-        new Issue("مشكلة", null, linked ? Guid.NewGuid() : Guid.Empty, Guid.NewGuid());
+    private static IssueWithAssignee NewIssue(bool linked) =>
+        new IssueWithAssignee(new Issue("مشكلة", null, linked ? Guid.NewGuid() : Guid.Empty, Guid.NewGuid()), null);
 
     // ---------- Helpers ----------
 

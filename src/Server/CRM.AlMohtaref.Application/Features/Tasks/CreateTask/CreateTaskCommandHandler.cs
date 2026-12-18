@@ -58,13 +58,13 @@ public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignR
         }
         else if (command.Type == TaskType.Issue)
         {
-            var issue = await issueRepository.GetByIdAsync(command.IssueId!.Value, ct)
+            var issueWithAssignee = await issueRepository.GetByIdAsync(command.IssueId!.Value, ct)
                 ?? throw new NotFoundException($"المشكلة بالمعرف \"{command.IssueId}\" غير موجودة");
 
-            if (issue.TaskId != Guid.Empty)
+            if (issueWithAssignee.Issue.TaskId != Guid.Empty)
                 throw new BadRequestException("هذه المشكلة مرتبطة بمهمة مسبقاً");
 
-            issue.AssignTask(task.Id);
+            issueWithAssignee.Issue.AssignTask(task.Id);
         }
 
         if (command.SubTasks is { Count: > 0 })
