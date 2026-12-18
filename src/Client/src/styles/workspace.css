@@ -270,3 +270,126 @@
     animation: none !important;
   }
 }
+
+/* ---------- Brand accents ---------- */
+.ws-table thead th {
+  background: var(--brand-softer);
+}
+
+.ws-table tbody tr:hover td {
+  background: var(--brand-softer);
+}
+
+/* Rows that lead somewhere are clickable as a whole */
+.ws-table tbody tr:has(a[href]) {
+  cursor: pointer;
+}
+
+.ws-nav-indicator::before {
+  background: var(--brand-accent);
+  width: 3px;
+}
+
+.ws-progress::after {
+  background: linear-gradient(90deg, var(--primary), var(--brand-accent));
+}
+
+.ws-tree > li::before,
+.ws-tree > li:not(:last-child)::after,
+.ws-tree::before {
+  border-color: color-mix(in oklab, var(--brand-accent) 55%, var(--border));
+}
+
+/* ---------- Motion ---------- */
+/* Rows ease in one after another on load */
+.ws-table tbody tr {
+  animation: ws-fade-up 260ms ease-out both;
+}
+
+.ws-table tbody tr:nth-child(2) {
+  animation-delay: 20ms;
+}
+.ws-table tbody tr:nth-child(3) {
+  animation-delay: 40ms;
+}
+.ws-table tbody tr:nth-child(4) {
+  animation-delay: 60ms;
+}
+.ws-table tbody tr:nth-child(5) {
+  animation-delay: 80ms;
+}
+.ws-table tbody tr:nth-child(6) {
+  animation-delay: 100ms;
+}
+.ws-table tbody tr:nth-child(7) {
+  animation-delay: 120ms;
+}
+.ws-table tbody tr:nth-child(8) {
+  animation-delay: 140ms;
+}
+.ws-table tbody tr:nth-child(9) {
+  animation-delay: 160ms;
+}
+.ws-table tbody tr:nth-child(n + 10) {
+  animation-delay: 180ms;
+}
+
+/* Cards that open something lift a little on hover */
+.ws-lift {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.ws-lift:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--brand-accent) 45%, var(--border));
+  box-shadow: 0 8px 20px -10px rgb(11 110 110 / 0.25);
+}
+
+/* Buttons give a small press feedback */
+button:not(:disabled):active,
+a[class*='inline-flex']:active {
+  transform: scale(0.98);
+}
+
+/* Back-to-top button */
+@keyframes ws-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ws-pop-in {
+  animation: ws-pop-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-table tbody tr,
+  .ws-pop-in {
+    animation: none;
+  }
+
+  .ws-lift:hover {
+    transform: none;
+  }
+}
+
+/* Dashboard welcome card: a calm wash of the two brand teals */
+.ws-welcome {
+  background:
+    radial-gradient(120% 140% at 100% 0%, var(--brand-soft) 0%, transparent 55%),
+    linear-gradient(180deg, var(--card), var(--card));
+}
+
+[dir='ltr'] .ws-welcome {
+  background:
+    radial-gradient(120% 140% at 0% 0%, var(--brand-soft) 0%, transparent 55%),
+    linear-gradient(180deg, var(--card), var(--card));
+}

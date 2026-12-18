@@ -41,8 +41,8 @@ export function PageHeader({
           </Link>
         )}
         {Icon && !backTo && (
-          <span className="grid size-8 shrink-0 place-items-center rounded-md border border-border bg-card text-primary">
-            <Icon aria-hidden="true" className="size-4" />
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-primary">
+            <Icon aria-hidden="true" className="size-5" />
           </span>
         )}
         <div className="min-w-0">

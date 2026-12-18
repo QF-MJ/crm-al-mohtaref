@@ -279,7 +279,7 @@ function Card({
       }}
       data-task-card={card.id}
       className={cn(
-        'rounded-md border border-border bg-card p-2.5 text-xs transition-colors hover:border-input',
+        'ws-lift rounded-lg border border-border bg-card p-3 text-xs',
         draggable && 'cursor-grab active:cursor-grabbing',
         pending && 'opacity-60',
       )}

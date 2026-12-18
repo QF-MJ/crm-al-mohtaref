@@ -4,7 +4,15 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowRight, Info, LockKeyhole, Pencil, StickyNote } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowRight,
+  Copy,
+  Info,
+  LockKeyhole,
+  Pencil,
+  StickyNote,
+} from 'lucide-react'
 import { describeApiError, toApiError } from '@/api/errors'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -555,7 +563,12 @@ function IdentityCard({ profile }: { profile: ContactProfile }) {
           value={t('contacts.profile.studentsCount', { count: profile.students.length })}
         />
         {profile.phoneNumber && (
-          <DetailItem label={t('contacts.profile.phone')} value={profile.phoneNumber} ltr />
+          <DetailItem
+            label={t('contacts.profile.phone')}
+            value={profile.phoneNumber}
+            ltr
+            copyable
+          />
         )}
         {profile.createdByUserName && (
           <DetailItem label={t('contacts.profile.createdBy')} value={profile.createdByUserName} />
@@ -620,20 +633,44 @@ function DetailItem({
   label,
   value,
   ltr = false,
+  copyable = false,
 }: {
   label: string
   value?: string
   ltr?: boolean
+  copyable?: boolean
 }) {
+  const { t } = useTranslation()
+  const text = value?.trim()
+  const copy = () => {
+    if (!text) return
+    void navigator.clipboard
+      .writeText(text)
+      .then(() => toast.success(t('shell.copied')))
+      .catch(() => toast.error(t('shell.copyFailed')))
+  }
   return (
     <div className="space-y-1">
       <dt className="text-xs text-slate-500">{label}</dt>
-      <dd
-        className="truncate text-sm font-medium text-slate-800"
-        dir={ltr ? 'ltr' : 'auto'}
-        title={value}
-      >
-        {value?.trim() || '—'}
+      <dd className="flex items-center gap-1.5">
+        <span
+          className="truncate text-sm font-medium text-slate-800"
+          dir={ltr ? 'ltr' : 'auto'}
+          title={value}
+        >
+          {text || '—'}
+        </span>
+        {copyable && text && (
+          <button
+            type="button"
+            onClick={copy}
+            aria-label={t('shell.copy')}
+            title={t('shell.copy')}
+            className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-brand-soft hover:text-primary"
+          >
+            <Copy aria-hidden="true" className="size-3.5" />
+          </button>
+        )}
       </dd>
     </div>
   )

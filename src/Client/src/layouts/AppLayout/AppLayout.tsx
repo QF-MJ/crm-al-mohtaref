@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { ArrowUp } from 'lucide-react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import { useIsFetching } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -37,6 +38,20 @@ export function AppLayout() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setSearchOpen((open) => !open)
+        return
+      }
+      // "/" jumps to the page's search box, like most web apps
+      const target = event.target as HTMLElement
+      const typing = target.closest('input, textarea, select, [contenteditable="true"]')
+      if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey) {
+        const search = document.querySelector<HTMLInputElement>(
+          '#main-content input[type="search"]',
+        )
+        if (search) {
+          event.preventDefault()
+          search.focus()
+          search.select()
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -50,6 +65,15 @@ export function AppLayout() {
   const askLogout = () => {
     setNavigationExpanded(false)
     setConfirmOpen(true)
+  }
+
+  // A click anywhere on a table row opens the row's first link
+  const openRow = (event: MouseEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement
+    if (target.closest('a, button, input, label, select, textarea, [role="button"]')) return
+    if (window.getSelection()?.toString()) return
+    const row = target.closest('.ws-table tbody tr')
+    row?.querySelector<HTMLAnchorElement>('a[href]')?.click()
   }
 
   return (
@@ -97,7 +121,11 @@ export function AppLayout() {
           navigationExpanded={navigationExpanded}
           onToggleNavigation={() => setNavigationExpanded((expanded) => !expanded)}
         />
-        <main id="main-content" className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+        <main
+          id="main-content"
+          onClick={openRow}
+          className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6"
+        >
           <div
             key={pageAnimationKey}
             className="ws-main ui-page-enter mx-auto min-w-0 max-w-[1400px]"
@@ -108,6 +136,7 @@ export function AppLayout() {
       </div>
 
       <CommandMenu open={searchOpen} onOpenChange={setSearchOpen} />
+      <BackToTop />
 
       {confirmOpen ? (
         <div
@@ -153,5 +182,29 @@ export function AppLayout() {
         </div>
       ) : null}
     </div>
+  )
+}
+
+function BackToTop() {
+  const { t } = useTranslation()
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 600)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  if (!visible) return null
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label={t('shell.backToTop')}
+      title={t('shell.backToTop')}
+      className="ws-pop-in fixed bottom-5 end-5 z-30 grid size-10 place-items-center rounded-full border border-brand-accent/40 bg-card text-primary shadow-lg shadow-slate-900/10 transition-colors hover:bg-brand-soft"
+    >
+      <ArrowUp aria-hidden="true" className="size-4" />
+    </button>
   )
 }

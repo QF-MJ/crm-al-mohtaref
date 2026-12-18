@@ -62,7 +62,7 @@ export function DashboardPage() {
         }
       />
 
-      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <section className="ws-welcome rounded-xl border border-brand-accent/30 p-5 shadow-sm sm:p-6">
         <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
           <div>
             <h2 className="font-semibold text-slate-900">{t('dashboard.workspaceTitle')}</h2>
@@ -117,9 +117,12 @@ export function DashboardPage() {
               <Link
                 key={shortcut.to}
                 to={shortcut.to}
-                className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                viewTransition
+                className="ws-lift flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-sm"
               >
-                <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-teal-700" />
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-primary">
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-slate-900">
                     {t(shortcut.titleKey)}

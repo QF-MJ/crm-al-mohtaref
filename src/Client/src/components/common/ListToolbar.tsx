@@ -76,8 +76,14 @@ export function ToolbarSearch({
         }}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-9 w-full rounded-full border border-border bg-card pe-3 ps-9 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+        className="peer h-9 w-full rounded-full border border-border bg-card pe-9 ps-9 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
       />
+      <kbd
+        aria-hidden="true"
+        className="ws-kbd pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 transition-opacity peer-focus:opacity-0"
+      >
+        /
+      </kbd>
     </div>
   )
 }

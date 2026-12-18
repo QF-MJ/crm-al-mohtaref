@@ -513,7 +513,7 @@ function ContactRow({
       </td>
       <td>
         <div className="flex items-center gap-2.5">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold text-foreground/70">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-primary">
             {displayName.charAt(0)}
           </span>
           <div className="min-w-0">

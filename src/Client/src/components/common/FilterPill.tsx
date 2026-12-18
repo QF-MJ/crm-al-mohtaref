@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Check, ChevronDown, Search, X, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -31,12 +32,41 @@ export function FilterPill({
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const active = Boolean(value)
+
+  // The menu is portaled and fixed, so it never stretches or scrolls the page;
+  // it lines up with the pill's start edge and flips if it would leave the screen.
+  useLayoutEffect(() => {
+    if (!open) return
+    const place = () => {
+      const trigger = rootRef.current?.getBoundingClientRect()
+      const panel = panelRef.current
+      if (!trigger || !panel) return
+      const rtl = getComputedStyle(rootRef.current!).direction === 'rtl'
+      const width = panel.offsetWidth
+      const margin = 8
+      let left = rtl ? trigger.right - width : trigger.left
+      if (left < margin)
+        left = rtl ? Math.min(trigger.left, window.innerWidth - width - margin) : margin
+      if (left + width > window.innerWidth - margin) left = window.innerWidth - width - margin
+      panel.style.left = `${Math.max(margin, left)}px`
+      panel.style.top = `${trigger.bottom + 6}px`
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (!rootRef.current?.contains(target) && !panelRef.current?.contains(target)) setOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false)
@@ -55,7 +85,7 @@ export function FilterPill({
         className={cn(
           'flex h-9 items-center rounded-full border text-sm transition-colors',
           active
-            ? 'border-primary/35 bg-primary/5 text-foreground'
+            ? 'border-brand-accent/60 bg-brand-soft text-foreground'
             : 'border-border bg-card text-foreground/75 hover:border-input hover:bg-muted hover:text-foreground',
         )}
       >
@@ -76,7 +106,15 @@ export function FilterPill({
               </span>
             </>
           )}
-          {!active && <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 opacity-60" />}
+          {!active && (
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                'size-3.5 shrink-0 opacity-60 transition-transform duration-200',
+                open && 'rotate-180',
+              )}
+            />
+          )}
         </button>
         {active && onClear && (
           <button
@@ -89,18 +127,23 @@ export function FilterPill({
           </button>
         )}
       </div>
-      {open && (
-        <div
-          role="dialog"
-          aria-label={label}
-          className={cn(
-            'ui-panel-enter absolute start-0 top-[calc(100%+0.375rem)] z-40 w-64 overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-slate-900/8',
-            panelClassName,
-          )}
-        >
-          {children(() => setOpen(false))}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={panelRef}
+            role="dialog"
+            aria-label={label}
+            dir={document.documentElement.dir || undefined}
+            className={cn(
+              'ui-panel-enter fixed start-auto z-50 w-64 overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-slate-900/8',
+              panelClassName,
+            )}
+            style={{ left: -9999, top: -9999 }}
+          >
+            {children(() => setOpen(false))}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

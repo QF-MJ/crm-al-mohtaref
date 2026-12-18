@@ -1076,6 +1076,11 @@
     "selectedCount": "{{count}} محدد",
     "removeFilter": "إزالة الفلتر",
     "collapseSidebar": "طي القائمة",
-    "expandSidebar": "توسيع القائمة"
+    "expandSidebar": "توسيع القائمة",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "copyFailed": "تعذّر النسخ",
+    "backToTop": "العودة للأعلى",
+    "searchShortcut": "اضغط / للبحث"
   }
 }

@@ -1073,6 +1073,11 @@
     "selectedCount": "{{count}} selected",
     "removeFilter": "Remove filter",
     "collapseSidebar": "Collapse sidebar",
-    "expandSidebar": "Expand sidebar"
+    "expandSidebar": "Expand sidebar",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Could not copy",
+    "backToTop": "Back to top",
+    "searchShortcut": "Press / to search"
   }
 }
