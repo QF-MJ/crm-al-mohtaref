@@ -442,6 +442,10 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Property<int>("IssueStatus")
                         .HasColumnType("int");
 
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<Guid>("TaskId")
                         .HasColumnType("uniqueidentifier");
 

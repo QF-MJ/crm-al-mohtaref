@@ -81,5 +81,17 @@ namespace CRM.AlMohtaref.Domain.Extensions
             CampaignStatus.Rejected => "مرفوضة",
             _ => "غير معروف"
         };
+
+        public static string ToIssueStatusString(this IssueStatus status)
+        {
+            return status switch
+            {
+                IssueStatus.Open => "مفتوحة",
+                IssueStatus.InProgress => "قيد المعالجة",
+                IssueStatus.Resolved => "تم الحل",
+                IssueStatus.Closed => "مغلقة",
+                _ => status.ToString()
+            };
+        }
     }
 }

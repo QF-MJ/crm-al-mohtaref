@@ -30,6 +30,10 @@ public class IssueConfiguration : IEntityTypeConfiguration<Issue>
             .IsRequired()
             .HasConversion<int>();
 
+        builder.Property(i => i.ResolutionNote)
+            .IsRequired(false)
+            .HasMaxLength(2000);
+
         builder.Property<TaskType>("TaskType")
             .HasDefaultValue(TaskType.Issue)
             .HasConversion<int>()

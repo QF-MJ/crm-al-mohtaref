@@ -12,6 +12,8 @@ public class Issue
 
     public string? Description { get; private set; }
 
+    public string? ResolutionNote { get; private set; }
+
     public IssueStatus IssueStatus { get; private set; }
 
 
