@@ -2,7 +2,7 @@
 using IssueState = CRM.AlMohtaref.Domain.Enums.IssueStatus;
 using TaskState = CRM.AlMohtaref.Domain.Enums.TaskStatus;
 
-namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
+namespace CRM.AlMohtaref.Infrastructure.Data.Seed.Issues;
 
 // Issue: one Issue per Task of type Issue (CK_Issues_TaskType_IssueOnly + FK (TaskId, TaskType) -> Tasks (Id, TaskType)).
 // The shadow property TaskType must be Issue, and the Issue is created by the same employee who created the task.

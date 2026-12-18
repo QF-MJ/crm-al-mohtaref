@@ -2,7 +2,7 @@
 using FluentValidation.TestHelper;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Users;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Users.GetUser;
 
 public class GetUserQueryValidatorTests
 {

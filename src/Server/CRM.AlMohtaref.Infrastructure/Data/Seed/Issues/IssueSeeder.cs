@@ -6,7 +6,7 @@ using IssueEntity = CRM.AlMohtaref.Domain.Entities.Issues.Issue;
 using TaskState = CRM.AlMohtaref.Domain.Enums.TaskStatus;
 using TaskType = CRM.AlMohtaref.Domain.Enums.TaskType;
 
-namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
+namespace CRM.AlMohtaref.Infrastructure.Data.Seed.Issues;
 
 // Issue: needs Task (TaskSeeder). One Issue per Task of type Issue. Same behaviour as before the split:
 // nothing is inserted when the Issues table already has rows.

@@ -1,7 +1,7 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Enums;
 
-namespace CRM.AlMohtaref.Domain.UnitTests.Entities.Campaigns;
+namespace CRM.AlMohtaref.Domain.Tests.Entities.Campaigns;
 
 public class CampaignTests
 {
@@ -40,7 +40,7 @@ public class CampaignTests
     {
         // Arrange
         var initialStatusId = CampaignStatus.New;
-        var newStatusId = Enums.CampaignStatus.Cancelled;
+        var newStatusId = CampaignStatus.Cancelled;
         var id = Guid.NewGuid();
         var campaign = new Campaign(id , "عنوان", Guid.NewGuid(), Guid.NewGuid(), initialStatusId);
 

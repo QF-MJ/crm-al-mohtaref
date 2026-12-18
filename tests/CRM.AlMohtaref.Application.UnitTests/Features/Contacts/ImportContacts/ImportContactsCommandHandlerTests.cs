@@ -8,7 +8,7 @@ using CRM.AlMohtaref.Domain.Enums;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Contacts;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Contacts.ImportContacts;
 
 public class ImportContactsCommandHandlerTests
 {

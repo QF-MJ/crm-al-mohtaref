@@ -9,7 +9,7 @@ using CRM.AlMohtaref.Domain.Enums;
 using Moq;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Users;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Users.CreateUser;
 
 public class CreateUserCommandHandlerTests
 {

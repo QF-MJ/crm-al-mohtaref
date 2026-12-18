@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace CRM.AlMohtaref.Infrastructure.Data.Configurations.Questions;
+namespace CRM.AlMohtaref.Infrastructure.Data.Configurations.Forms;
 
 public sealed class FieldConfiguration : IEntityTypeConfiguration<Field>
 {

@@ -2,7 +2,7 @@
 using CRM.AlMohtaref.Application.Features.Notes.CreateNote;
 using Xunit;
 
-namespace CRM.AlMohtaref.Application.UnitTests.Features.Notes;
+namespace CRM.AlMohtaref.Application.UnitTests.Features.Notes.CreateNote;
 
 public class CreateNoteCommandValidatorTests
 {
