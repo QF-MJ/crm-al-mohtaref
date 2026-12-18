@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Features.Issues;
+using CRM.AlMohtaref.Api.Contracts.Issues;
 using CRM.AlMohtaref.Application.Features.Issues.Dtos;
 using CRM.AlMohtaref.Application.Features.Issues.GetIssue;
 using MediatR;
@@ -33,4 +34,10 @@ public class IssuesController(ISender sender)
         return NoContent();
     }
 
+    [HttpPost]
+    public async Task<ActionResult<Guid>> Create([FromBody] CreateIssueRequest request, CancellationToken ct)
+    {
+        var id = await sender.Send(request.ToCommand(), ct);
+        return CreatedAtAction(nameof(GetById), new { id }, id);
+    }
 }

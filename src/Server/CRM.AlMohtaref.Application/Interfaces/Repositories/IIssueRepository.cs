@@ -5,7 +5,8 @@ using CRM.AlMohtaref.Domain.Entities.Issues;
 
 namespace CRM.AlMohtaref.Application.Interfaces.Repositories;
 
-public interface IIssueRepository : 
+public interface IIssueRepository :
+    IAddRepository<Issue>,
     IGetByIdRepository<Issue, Guid>,
     ISearchRepository<GetIssuesQuery, IssuesPageDto>,
     IGetDetailRepository<IssueDetailsDto, Guid>

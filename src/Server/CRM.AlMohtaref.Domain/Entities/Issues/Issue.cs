@@ -17,9 +17,9 @@ public class Issue
     public IssueStatus IssueStatus { get; private set; }
 
 
-    public Guid TaskId { get; private set; }
+    public Guid? TaskId { get; private set; }
 
-    public Task Task { get; private set; } = null!;
+    public Task? Task { get; private set; } = null!;
 
 
     public Guid CreatedByUserId { get; private set; }
@@ -29,17 +29,27 @@ public class Issue
 
     private Issue() { }
 
-    public static Issue Create(string title, string? description, Guid taskId, Guid createdByUserId, IssueStatus issueStatus = IssueStatus.Open)
+    public static Issue Create(string title, string? description, Guid createdByUserId, IssueStatus issueStatus = IssueStatus.Open)
     {
         return new Issue
         {
             Id = Guid.NewGuid(),
             Title = title,
             Description = description,
-            TaskId = taskId,
             CreatedByUserId = createdByUserId,
             IssueStatus = issueStatus
         };
+    }
+
+    public Issue(string title, string? description, Guid taskId, Guid createdByUserId, IssueStatus issueStatus = IssueStatus.Open, Guid? id = null)
+    {
+
+        Id = id ?? Guid.NewGuid();
+        Title = title;
+        Description = description;
+        TaskId = taskId;
+        CreatedByUserId = createdByUserId;
+        IssueStatus = issueStatus;
     }
 
     public void Update(string title, string? description)

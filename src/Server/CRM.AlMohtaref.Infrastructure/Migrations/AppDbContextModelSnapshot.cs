@@ -446,7 +446,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
-                    b.Property<Guid>("TaskId")
+                    b.Property<Guid?>("TaskId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("TaskType")
@@ -466,10 +466,12 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.HasIndex("IssueStatus");
 
                     b.HasIndex("TaskId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[TaskId] IS NOT NULL");
 
                     b.HasIndex("TaskId", "TaskType")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[TaskId] IS NOT NULL");
 
                     b.ToTable("Issues", null, t =>
                         {
@@ -1094,8 +1096,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                         .WithOne("Issue")
                         .HasForeignKey("CRM.AlMohtaref.Domain.Entities.Issues.Issue", "TaskId", "TaskType")
                         .HasPrincipalKey("CRM.AlMohtaref.Domain.Entities.Tasks.Task", "Id", "TaskType")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CreatedByUser");
 

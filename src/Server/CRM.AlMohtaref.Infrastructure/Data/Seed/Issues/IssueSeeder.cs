@@ -44,7 +44,7 @@ internal sealed class IssueSeeder
             var title = !string.IsNullOrEmpty(task.Title) ? task.Title : TaskSeedRules.TaskTitles["Issue"];
             var description = task.Description ?? TaskSeedRules.SampleText;
 
-            var issue = IssueEntity.Create(title, description, task.Id, task.CreatedByUserId, IssueSeedRules.StateOf(task.TaskStatus, created));
+            var issue = new IssueEntity(title, description, task.Id, task.CreatedByUserId, IssueSeedRules.StateOf(task.TaskStatus, created));
             issue.Id = IssueSeedRules.IdOf(created);
 
             var entry = _db.Add(issue);

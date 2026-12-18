@@ -12,6 +12,11 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories;
 
 public class IssueRepository(AppDbContext db) : IIssueRepository
 {
+    public void Add(Issue issue)
+    {
+        db.Issues.Add(issue);
+    }
+
     public async Task<Issue?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         return await db.Issues.FirstOrDefaultAsync(i => i.Id == id, ct);
@@ -30,11 +35,13 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
                 i.ResolutionNote,
                 i.IssueStatus,
                 i.TaskId,
-                TaskTitle = i.Task.Title,
+                TaskTitle = i.Task != null ? i.Task.Title : null,
                 i.CreatedByUserId,
                 CreatedByUserName = i.CreatedByUser.FullName,
-                AssignedToUserId = (Guid?)i.Task.AssignedToUserId,
-                AssignedToUserName = i.Task.AssignedToUser != null ? i.Task.AssignedToUser.FullName : null
+                AssignedToUserId = i.Task != null ? (Guid?)i.Task.AssignedToUserId : null,
+                AssignedToUserName = i.Task != null && i.Task.AssignedToUser != null
+                    ? i.Task.AssignedToUser.FullName
+                    : null
             })
             .FirstOrDefaultAsync(ct);
 
@@ -56,7 +63,6 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
         );
     }
 
-
     public async Task<IssuesPageDto> SearchAsync(GetIssuesQuery query, CancellationToken ct = default)
     {
         PageDto page = new PageDto(query.PageNumber, false);
@@ -64,12 +70,12 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
         var rawIssues = await db.Issues
             .AsNoTracking()
             .Where(i => (!query.CreatedByUserId.HasValue || query.CreatedByUserId == i.CreatedByUserId)
-                && (!query.AssignedToUserId.HasValue || query.AssignedToUserId == i.Task.AssignedToUserId)
+                && (!query.AssignedToUserId.HasValue || (i.Task != null && query.AssignedToUserId == i.Task.AssignedToUserId))
                 && (!query.IssueStatus.HasValue || query.IssueStatus == i.IssueStatus)
                 && (string.IsNullOrWhiteSpace(query.Title) || i.Title.Contains(query.Title.Trim()))
-                && (!query.StartTime.HasValue || i.Task.StartTime >= query.StartTime.Value)
-                && (!query.EndTime.HasValue || i.Task.EndTime <= query.EndTime.Value))
-            .OrderByDescending(i => i.Task.EndTime)
+                && (!query.StartTime.HasValue || (i.Task != null && i.Task.StartTime >= query.StartTime.Value))
+                && (!query.EndTime.HasValue || (i.Task != null && i.Task.EndTime <= query.EndTime.Value)))
+            .OrderByDescending(i => i.Task != null ? (DateTime?)i.Task.EndTime : null)
             .ThenBy(i => i.Id)
             .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
             .Take(PaginationSettings.PageSize + 1)
@@ -78,8 +84,10 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
                 i.Id,
                 i.Title,
                 i.IssueStatus,
-                i.Task.EndTime,
-                i.Task.AssignedToUser.FullName
+                EndTime = i.Task != null ? (DateTime?)i.Task.EndTime : null,
+                AssignedToUserName = i.Task != null && i.Task.AssignedToUser != null
+                    ? i.Task.AssignedToUser.FullName
+                    : null
             })
             .ToListAsync(ct);
 
@@ -90,10 +98,14 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
         }
 
         var issues = rawIssues
-            .Select(i => new IssueDto(i.Id, i.Title, i.IssueStatus.ToIssueStatusString(), i.EndTime, i.FullName))
+            .Select(i => new IssueDto(
+                i.Id,
+                i.Title,
+                i.IssueStatus.ToIssueStatusString(),
+                i.EndTime,
+                i.AssignedToUserName))
             .ToList();
 
         return new IssuesPageDto(page, issues);
     }
-
 }

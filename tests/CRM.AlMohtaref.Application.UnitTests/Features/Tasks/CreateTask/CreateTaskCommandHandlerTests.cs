@@ -84,7 +84,7 @@ public class CreateTaskCommandHandlerTests
 
     // An unlinked issue has TaskId == Guid.Empty (that is what the handler checks).
     private static Issue NewIssue(bool linked) =>
-        Issue.Create("مشكلة", null, linked ? Guid.NewGuid() : Guid.Empty, Guid.NewGuid());
+        new Issue("مشكلة", null, linked ? Guid.NewGuid() : Guid.Empty, Guid.NewGuid());
 
     // ---------- Helpers ----------
 
