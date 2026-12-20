@@ -11,7 +11,7 @@
     "students": "Students",
     "reports": "Reports",
     "academic": "Academic guidance",
-    "issues": "Issues",
+    "issues": "Customer service",
     "notifications": "Notifications"
   },
   "actions": {
@@ -832,6 +832,146 @@
       }
     },
     "searchPlaceholder": "Search campaign title"
+  },
+  "issues": {
+    "breadcrumb": "Customer service / Issues",
+    "title": "Customer service issues",
+    "subtitle": "Follow customer issues within your access",
+    "create": "Log an issue",
+    "scope": {
+      "label": "Issues scope",
+      "all": "All issues",
+      "assigned": "Assigned to me",
+      "created": "Logged by me"
+    },
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "statuses": {
+      "Open": "Open",
+      "InProgress": "In progress",
+      "Resolved": "Resolved",
+      "Closed": "Closed"
+    },
+    "unknownStatus": "Unknown status",
+    "pageCount": "{{count}} issues on this page",
+    "searchPlaceholder": "Search by issue title",
+    "dateRange": {
+      "label": "Task dates",
+      "hint": "Filters by the dates of the linked task, so unassigned issues are hidden.",
+      "from": "From",
+      "to": "To"
+    },
+    "columns": {
+      "issue": "Issue",
+      "taskEnd": "Task end",
+      "lastAction": "Last action"
+    },
+    "assignedTo": "Assignee",
+    "unassigned": "Not assigned yet",
+    "openDetails": "Open details →",
+    "untitled": "Untitled issue",
+    "empty": {
+      "all": "No issues yet",
+      "assigned": "No issues are assigned to you",
+      "created": "You have not logged any issue yet"
+    },
+    "emptyHint": "Log a new issue and it will appear here.",
+    "emptyFiltered": "No matching issues",
+    "emptyFilteredHint": "Try another search or filter.",
+    "clearFilters": "Clear filters",
+    "listFootnote": "Issues without a task appear at the end of the list. Locked items (contact, type, last action) are not available yet.",
+    "detailsTitle": "Issue details",
+    "detailsSubtitle": "Follow the issue, its status and its resolution",
+    "notFound": "Issue not found",
+    "backToList": "Back to issues",
+    "summary": "Issue information",
+    "createdBy": "Logged by",
+    "linkedTask": "Linked task",
+    "openTask": "Open task",
+    "noTask": "No linked task",
+    "assignViaTask": "Assign it with a new task of type “Issue”",
+    "number": "Issue number",
+    "createdAt": "Logged on",
+    "type": "Issue type",
+    "priority": "Priority",
+    "issueTitle": "Issue title",
+    "description": "Issue description",
+    "noDescription": "No description.",
+    "saving": "Saving...",
+    "contact": {
+      "title": "Linked contact",
+      "lockedHint": "Linking the issue to a contact or a student is not available yet.",
+      "student": "Linked student (optional)",
+      "filter": "Customer / contact",
+      "column": "Contact"
+    },
+    "history": {
+      "title": "Actions and follow-up history",
+      "lockedHint": "The issue history (who did what and when) is not available yet."
+    },
+    "followUp": {
+      "title": "Log a follow-up action",
+      "lockedHint": "Adding follow-up notes to the issue history is not available yet."
+    },
+    "escalation": {
+      "title": "Suggest escalation",
+      "lockedHint": "Escalating the issue to another party is not available yet."
+    },
+    "statusCard": {
+      "title": "Status",
+      "current": "Current status",
+      "update": "Update status",
+      "save": "Save status",
+      "closeHint": "To close the issue: set it to “Resolved”, then document the resolution in the closing card.",
+      "readOnly": "The status can be changed by whoever logged the issue, its assignee or the customer service manager.",
+      "changed": "Status changed to “{{status}}”",
+      "failed": "Could not change the status"
+    },
+    "resolution": {
+      "title": "Close the issue",
+      "hint": "Document the final resolution before closing.",
+      "placeholder": "Describe how the issue was resolved...",
+      "save": "Save resolution",
+      "close": "Close issue",
+      "saveFirst": "Save the resolution first, then close the issue.",
+      "noteRequired": "Write and save the resolution before closing.",
+      "onlyWhenResolved": "The resolution can be written once the status is “Resolved”.",
+      "empty": "No resolution documented yet.",
+      "saved": "Resolution saved",
+      "saveFailed": "Could not save the resolution",
+      "closed": "Issue closed",
+      "closeFailed": "Could not close the issue",
+      "confirmTitle": "Close the issue?",
+      "confirmBody": "“{{title}}” will be closed with the saved resolution."
+    },
+    "locked": {
+      "badge": "Not available yet",
+      "value": "Not available yet",
+      "filterHint": "This filter is not available yet",
+      "columnHint": "This information is not available yet"
+    },
+    "form": {
+      "section": "Issue details",
+      "sectionHint": "The title is required; the description is optional.",
+      "titlePlaceholder": "e.g. Question about the starting point of the learning track",
+      "descriptionPlaceholder": "Describe the issue as the customer explained it...",
+      "descriptionHint": "Up to 2000 characters.",
+      "choose": "Choose from the list",
+      "notesTitle": "Before saving",
+      "noteStatus": "The issue starts as “Open”.",
+      "noteAssign": "To assign it, create a task of type “Issue” and pick this issue.",
+      "noteClose": "An issue can only be closed after “Resolved” with a documented resolution."
+    },
+    "createBreadcrumb": "Customer service / Log an issue",
+    "createTitle": "Log a new issue",
+    "createSubtitle": "Record the customer's issue so it can be followed up",
+    "createSubmit": "Save issue",
+    "createSuccess": "Issue logged",
+    "createFailed": "Could not log the issue",
+    "editTitle": "Edit issue",
+    "editSubtitle": "Edit the title and description",
+    "updateSuccess": "Changes saved",
+    "updateFailed": "Could not save the changes"
   },
   "tasks": {
     "create": "Add task",

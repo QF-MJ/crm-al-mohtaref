@@ -5,6 +5,7 @@ import {
   BookOpen,
   BriefcaseBusiness,
   GraduationCap,
+  Headset,
   LayoutDashboard,
   ListChecks,
   Megaphone,
@@ -36,6 +37,13 @@ export const navItems: NavItem[] = [
     to: '/tasks',
     capability: 'tasks.view',
     icon: ListChecks,
+    section: 'main',
+  },
+  {
+    labelKey: 'nav.issues',
+    to: '/issues',
+    capability: 'issues.view',
+    icon: Headset,
     section: 'main',
   },
   {

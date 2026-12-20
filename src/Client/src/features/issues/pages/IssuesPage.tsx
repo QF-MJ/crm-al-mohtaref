@@ -1,0 +1,356 @@
+import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { CalendarRange, Headset, Lock, Plus, Tags, UserRound } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { PageHeader } from '@/components/common/PageHeader'
+import { EmptyState } from '@/components/common/EmptyState'
+import { ErrorState } from '@/components/common/ErrorState'
+import { TableSkeleton } from '@/components/common/TableSkeleton'
+import { Pagination } from '@/components/common/Pagination'
+import { ListCard, ListToolbar, ToolbarSearch } from '@/components/common/ListToolbar'
+import { ClearFiltersButton, FilterPill } from '@/components/common/FilterPill'
+import { paths } from '@/app/router/paths'
+import { useAccess } from '@/permissions/useAccess'
+import { useAuthStore } from '@/stores/auth.store'
+import { useIssues } from '../api/issues.queries'
+import { IssueStatusBadge } from '../components/IssueStatusBadge'
+import { LockedFilterPill } from '../components/Locked'
+import { formatIssueDate } from '../lib/dates'
+import { ISSUE_STATUSES, type IssueFilters, type IssueListItem, type IssueStatus } from '../types'
+
+// الموظف لا يملك عرض كل المشاكل (الباك يرجع 403)، فيختار بين ما أُسند إليه وما أنشأه
+type Scope = 'all' | 'assigned' | 'created'
+
+type ListFilters = Omit<IssueFilters, 'assignedToUserId' | 'createdByUserId'>
+
+// شاشة 22 في التصميم (قضايا خدمة العملاء) بما يدعمه GET /api/issues.
+// جهة التواصل والنوع وآخر إجراء غير موجودة في الباك، فتظهر مقفلة.
+export function IssuesPage() {
+  const { t, i18n } = useTranslation()
+  const access = useAccess()
+  const userId = useAuthStore((state) => state.user?.id)
+  const manageAll = access.can('issues.manageAll')
+
+  const scopes: Scope[] = manageAll ? ['all', 'assigned', 'created'] : ['assigned', 'created']
+  const [scope, setScope] = useState<Scope>(scopes[0])
+  const [filters, setFilters] = useState<ListFilters>({ pageNumber: 1 })
+
+  const request: IssueFilters = {
+    ...filters,
+    assignedToUserId: scope === 'assigned' ? userId : undefined,
+    createdByUserId: scope === 'created' ? userId : undefined,
+  }
+  // بدون معرّف المستخدم لا يمكن للموظف طلب أي نطاق مسموح
+  const issuesQuery = useIssues(request, scope === 'all' || Boolean(userId))
+
+  const patchFilters = (patch: Partial<ListFilters>) =>
+    setFilters((current) => ({ ...current, ...patch, pageNumber: 1 }))
+  const clearFilters = () => setFilters({ pageNumber: 1 })
+  const goToPage = (pageNumber: number) =>
+    setFilters((current) => ({ ...current, pageNumber: Math.max(1, pageNumber) }))
+  const changeScope = (next: Scope) => {
+    setScope(next)
+    setFilters((current) => ({ ...current, pageNumber: 1 }))
+  }
+
+  const hasFilters = Boolean(
+    filters.title || filters.status || filters.startDate || filters.endDate,
+  )
+  const pageNumber = filters.pageNumber
+  const items = issuesQuery.data?.items ?? []
+  const dateLabel = [filters.startDate, filters.endDate]
+    .map((value) => (value ? formatIssueDate(value, i18n.language) : '…'))
+    .join(' – ')
+
+  return (
+    <section className="space-y-4">
+      <PageHeader
+        icon={Headset}
+        breadcrumb={t('issues.breadcrumb')}
+        title={t('issues.title')}
+        description={t('issues.subtitle')}
+        actions={
+          access.can('issues.create') ? (
+            <Link to={paths.issuesNew} className={buttonVariants()}>
+              <Plus aria-hidden="true" />
+              {t('issues.create')}
+            </Link>
+          ) : null
+        }
+      />
+
+      <div
+        role="tablist"
+        aria-label={t('issues.scope.label')}
+        className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-card p-1"
+      >
+        {scopes.map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={scope === value}
+            onClick={() => changeScope(value)}
+            className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
+              scope === value
+                ? 'bg-primary font-semibold text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            {t(`issues.scope.${value}`)}
+          </button>
+        ))}
+      </div>
+
+      <ListCard>
+        <div
+          role="tablist"
+          aria-label={t('issues.status')}
+          className="flex gap-1 overflow-x-auto border-b border-border px-3 pt-2"
+        >
+          {(['', ...ISSUE_STATUSES] as const).map((value) => {
+            const active = (filters.status ?? '') === value
+            return (
+              <button
+                key={value || 'all'}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => patchFilters({ status: (value || undefined) as IssueStatus })}
+                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2 pt-1 text-sm transition-colors ${
+                  active
+                    ? 'border-primary font-semibold text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {value ? t(`issues.statuses.${value}`) : t('issues.allStatuses')}
+              </button>
+            )
+          })}
+        </div>
+
+        <ListToolbar
+          end={
+            issuesQuery.data && (
+              <span className="text-xs text-muted-foreground">
+                {t('issues.pageCount', { count: items.length })}
+              </span>
+            )
+          }
+        >
+          <ToolbarSearch
+            value={filters.title ?? ''}
+            onChange={(title) => patchFilters({ title: title.trim() ? title : undefined })}
+            placeholder={t('issues.searchPlaceholder')}
+          />
+          <FilterPill
+            icon={CalendarRange}
+            label={t('issues.dateRange.label')}
+            value={filters.startDate || filters.endDate ? dateLabel : undefined}
+            onClear={() => patchFilters({ startDate: undefined, endDate: undefined })}
+          >
+            {(close) => (
+              <DateRangeForm
+                startDate={filters.startDate ?? ''}
+                endDate={filters.endDate ?? ''}
+                onApply={(startDate, endDate) => {
+                  patchFilters({
+                    startDate: startDate || undefined,
+                    endDate: endDate || undefined,
+                  })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          <LockedFilterPill icon={UserRound} label={t('issues.contact.filter')} />
+          <LockedFilterPill icon={Tags} label={t('issues.type')} />
+          {(filters.title || filters.startDate || filters.endDate) && (
+            <ClearFiltersButton onClick={clearFilters} />
+          )}
+        </ListToolbar>
+
+        {issuesQuery.isLoading ? (
+          <TableSkeleton rows={6} columns={6} />
+        ) : issuesQuery.isError ? (
+          <ErrorState
+            error={issuesQuery.error}
+            onRetry={() => void issuesQuery.refetch()}
+            isRetrying={issuesQuery.isFetching}
+          />
+        ) : items.length === 0 ? (
+          <EmptyState
+            icon={Headset}
+            title={hasFilters ? t('issues.emptyFiltered') : t(`issues.empty.${scope}`)}
+            description={hasFilters ? t('issues.emptyFilteredHint') : t('issues.emptyHint')}
+            action={
+              pageNumber > 1 || hasFilters ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {pageNumber > 1 && (
+                    <Button type="button" size="sm" onClick={() => goToPage(pageNumber - 1)}>
+                      {t('pagination.previous')}
+                    </Button>
+                  )}
+                  {hasFilters && (
+                    <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                      {t('issues.clearFilters')}
+                    </Button>
+                  )}
+                </div>
+              ) : null
+            }
+          />
+        ) : (
+          <>
+            <div
+              className={`relative overflow-x-auto transition-opacity ${issuesQuery.isFetching ? 'opacity-60' : ''}`}
+            >
+              <table className="ws-table min-w-[860px]">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('issues.columns.issue')}</th>
+                    <th scope="col" className="w-40">
+                      <LockedHeader label={t('issues.contact.column')} />
+                    </th>
+                    <th scope="col" className="w-36">
+                      {t('issues.status')}
+                    </th>
+                    <th scope="col" className="w-44">
+                      {t('issues.assignedTo')}
+                    </th>
+                    <th scope="col" className="w-36">
+                      {t('issues.columns.taskEnd')}
+                    </th>
+                    <th scope="col" className="w-32">
+                      <LockedHeader label={t('issues.columns.lastAction')} />
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((issue) => (
+                    <IssueRow key={issue.id} issue={issue} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <Pagination
+              pageNumber={pageNumber}
+              hasNextPage={Boolean(issuesQuery.data?.page.hasNextPage)}
+              isFetching={issuesQuery.isFetching}
+              onPrevious={() => goToPage(pageNumber - 1)}
+              onNext={() => goToPage(pageNumber + 1)}
+            />
+          </>
+        )}
+      </ListCard>
+
+      <p className="text-xs leading-6 text-muted-foreground">{t('issues.listFootnote')}</p>
+    </section>
+  )
+}
+
+function IssueRow({ issue }: { issue: IssueListItem }) {
+  const { t, i18n } = useTranslation()
+  const title = issue.title || t('issues.untitled')
+  const endDate = formatIssueDate(issue.endTime, i18n.language)
+
+  return (
+    <tr>
+      <td>
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <Link
+            to={paths.issue(issue.id)}
+            className="inline-block max-w-full truncate align-top font-semibold text-foreground hover:text-primary hover:underline"
+            dir="auto"
+            title={title}
+          >
+            {title}
+          </Link>
+          <Link to={paths.issue(issue.id)} className="text-xs text-primary hover:underline">
+            {t('issues.openDetails')}
+          </Link>
+        </div>
+      </td>
+      <td className="text-muted-foreground">—</td>
+      <td>
+        <IssueStatusBadge status={issue.status} fallbackLabel={issue.statusLabel} />
+      </td>
+      <td className="text-foreground/75" dir="auto">
+        {issue.assignedToUserFullName || (
+          <span className="text-xs text-muted-foreground">{t('issues.unassigned')}</span>
+        )}
+      </td>
+      <td className="tabular-nums text-foreground/75">{endDate || '—'}</td>
+      <td className="text-muted-foreground">—</td>
+    </tr>
+  )
+}
+
+function LockedHeader({ label }: { label: string }) {
+  const { t } = useTranslation()
+  return (
+    <span className="inline-flex items-center gap-1" title={t('issues.locked.columnHint')}>
+      {label}
+      <Lock aria-hidden="true" className="size-3" />
+    </span>
+  )
+}
+
+// فترة على مواعيد المهمة المرتبطة؛ GetIssuesQueryValidator يرفض نهاية قبل البداية
+function DateRangeForm({
+  startDate,
+  endDate,
+  onApply,
+}: {
+  startDate: string
+  endDate: string
+  onApply: (startDate: string, endDate: string) => void
+}) {
+  const { t } = useTranslation()
+  const [start, setStart] = useState(startDate)
+  const [end, setEnd] = useState(endDate)
+  const invalid = Boolean(start && end && end < start)
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!invalid) onApply(start, end)
+  }
+
+  const inputClass =
+    'h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30'
+
+  return (
+    <form onSubmit={submit} className="w-64 space-y-2.5 p-2.5">
+      <p className="text-xs leading-5 text-muted-foreground">{t('issues.dateRange.hint')}</p>
+      <label className="block space-y-1 text-xs text-muted-foreground">
+        {t('issues.dateRange.from')}
+        <input
+          type="date"
+          value={start}
+          onChange={(event) => setStart(event.target.value)}
+          className={inputClass}
+        />
+      </label>
+      <label className="block space-y-1 text-xs text-muted-foreground">
+        {t('issues.dateRange.to')}
+        <input
+          type="date"
+          value={end}
+          min={start || undefined}
+          onChange={(event) => setEnd(event.target.value)}
+          className={inputClass}
+        />
+      </label>
+      {invalid && (
+        <p role="alert" className="text-xs text-destructive">
+          {t('validation.endBeforeStart')}
+        </p>
+      )}
+      <Button type="submit" size="sm" className="w-full" disabled={invalid}>
+        {t('shell.apply')}
+      </Button>
+    </form>
+  )
+}
