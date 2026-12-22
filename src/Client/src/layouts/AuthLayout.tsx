@@ -1,9 +1,8 @@
 import { useState, type CSSProperties } from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import { Languages, Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import logo from '@/assets/brand/logo.png'
-import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { BrandPanel } from '@/features/auth/components/BrandPanel'
 import { Mascot } from '@/features/auth/components/Mascot'
@@ -17,12 +16,9 @@ export type LoginOutletContext = { setMascotStatus: (s: LoginMascotStatus) => vo
 export function AuthLayout() {
   const { t, i18n } = useTranslation()
   const { t: ta } = useTranslation('auth')
-  const user = useAuthStore((state) => state.user)
   const theme = useThemeStore((state) => state.theme)
   const toggleTheme = useThemeStore((state) => state.toggle)
   const [mascotStatus, setMascotStatus] = useState<LoginMascotStatus>('idle')
-
-  if (user) return <Navigate to="/" replace />
 
   const isAr = i18n.language.startsWith('ar')
   const nextLanguage = isAr ? 'en' : 'ar'
