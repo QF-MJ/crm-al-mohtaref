@@ -85,6 +85,7 @@ npm run dev
 - `npm run dev`: تشغيل التطوير.
 - `npm run typecheck`: فحص TypeScript.
 - `npm run lint`: فحص الكود وقواعد الحدود بين المجلدات.
+- `npm test`: كل الاختبارات (التفاصيل في `tests/README.md`).
 - `npm run build`: بناء الإنتاج.
 - `npm run format`: تنسيق `src`.
 
