@@ -4,6 +4,8 @@ using CRM.AlMohtaref.Application.Features.Issues.GetIssue;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
+using CRM.AlMohtaref.Domain.Extensions;
 using Moq;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Issues.GetIssue;
@@ -32,8 +34,13 @@ public class GetIssueQueryHandlerTests
     // ---------- Helpers ----------
 
     private IssueDetailsDto Dto(Guid? createdBy = null, Guid? assignedTo = null) =>
-        new(_issueId, "عنوان", "وصف", null, "Open", null, null,
+        new(_issueId, "عنوان", "وصف", null,
+            IssueStatus.Open.ToIssueStatusString(), IssueStatus.Open,
+            IssueType.Course.ToIssueTypeString(), IssueType.Course,
+            null, null,
             createdBy ?? _creatorId, "المنشئ", assignedTo ?? _assigneeId, "المنفذ");
+
+
 
     private IssueDetailsDto GivenIssue(IssueDetailsDto dto, CancellationToken ct = default)
     {
@@ -90,8 +97,13 @@ public class GetIssueQueryHandlerTests
     [Fact]
     public async Task IssueWithoutAssignee_IsStillVisibleToItsCreator()
     {
-        var dto = GivenIssue(new IssueDetailsDto(_issueId, "عنوان", null, null, "Open", null, null,
-            _callerId, "المنشئ", null, null));
+        var dto = GivenIssue(new IssueDetailsDto(
+             _issueId, "عنوان", null, null,
+             IssueStatus.Open.ToIssueStatusString(), IssueStatus.Open,
+             IssueType.Course.ToIssueTypeString(), IssueType.Course,
+             null, null,
+             _callerId, "المنشئ", null, null));
+
 
         var result = await _handler.Handle(Query(), default);
 

@@ -82,6 +82,20 @@ namespace CRM.AlMohtaref.Domain.Extensions
             _ => "غير معروف"
         };
 
+
+        public static string ToIssueTypeString(this IssueType issueType) => issueType switch
+        {
+            IssueType.Course => "دورة",
+            IssueType.Group => "مجموعة",
+            IssueType.Instructor => "مدرب",
+            IssueType.Session => "جلسة",
+            IssueType.Subscription => "اشتراك",
+            IssueType.Payment => "دفعة مالية",
+            IssueType.Student => "طالب",
+            _ => "غير معروف"
+        };
+
+
         public static string ToIssueStatusString(this IssueStatus status)
         {
             return status switch
