@@ -21,14 +21,24 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
     {
         PageDto page = new PageDto(query.PageNumber, false);
 
+        bool hasTaskFilter = query.AssignedToUserId.HasValue
+                || !string.IsNullOrWhiteSpace(query.ContactName)
+                || query.StartTime.HasValue
+                || query.EndTime.HasValue;
+
         var rawIssues = await db.Issues
             .AsNoTracking()
             .Where(i => (!query.CreatedByUserId.HasValue || query.CreatedByUserId == i.CreatedByUserId)
-                && (!query.AssignedToUserId.HasValue || query.AssignedToUserId == i.Task.AssignedToUserId)
                 && (!query.IssueStatus.HasValue || query.IssueStatus == i.IssueStatus)
+                && (!query.IssueType.HasValue || query.IssueType == i.IssueType)
                 && (string.IsNullOrWhiteSpace(query.Title) || i.Title.Contains(query.Title.Trim()))
-                && (!query.StartTime.HasValue || i.Task.StartTime >= query.StartTime.Value)
-                && (!query.EndTime.HasValue || i.Task.EndTime <= query.EndTime.Value))
+                && (!hasTaskFilter || (i.Task != null
+                    && (!query.AssignedToUserId.HasValue || query.AssignedToUserId == i.Task.AssignedToUserId)
+                    && (string.IsNullOrWhiteSpace(query.ContactName) || i.Task.SubTasks.Any(st => 
+                            st.StudentTasks.Any(s => s.Student.Contact.FullName.Contains(query.ContactName.Trim())) )
+                    && (!query.StartTime.HasValue || i.Task.StartTime >= query.StartTime.Value)
+                    && (!query.EndTime.HasValue || i.Task.EndTime <= query.EndTime.Value))))
+            )
             .OrderByDescending(i => i.Task.EndTime)
             .ThenBy(i => i.Id)
             .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
@@ -38,8 +48,8 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
                 i.Id,
                 i.Title,
                 i.IssueStatus,
-                i.Task.EndTime,
-                i.Task.AssignedToUser.FullName
+                EndTime = i.Task != null ? (DateTime?)i.Task.EndTime : null,
+                FullName = i.Task != null && i.Task.AssignedToUser != null ? i.Task.AssignedToUser.FullName : null
             })
             .ToListAsync(ct);
 
@@ -50,7 +60,7 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
         }
 
         var issues = rawIssues
-            .Select(i => new IssueDto(i.Id, i.Title, i.IssueStatus.ToIssueStatusString(), i.EndTime, i.FullName))
+            .Select(i => new IssueDto(i.Id, i.Title, i.IssueStatus.ToIssueStatusString(),i.IssueStatus, i.EndTime, i.FullName))
             .ToList();
 
         return new IssuesPageDto(page, issues);
