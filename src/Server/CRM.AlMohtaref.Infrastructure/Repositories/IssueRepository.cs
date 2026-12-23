@@ -42,6 +42,7 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
                 i.ResolutionNote,
                 i.IssueStatus,
                 i.IssueType,
+                i.EscalationLevel,
                 i.TaskId,
                 TaskTitle = i.Task != null ? i.Task.Title : null,
                 i.CreatedByUserId,
@@ -65,6 +66,8 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
             rawIssue.IssueStatus,
             rawIssue.IssueType.ToIssueTypeString(),
             rawIssue.IssueType,
+            rawIssue.EscalationLevel.ToIssueEscalationLevelString(),
+            rawIssue.EscalationLevel,
             rawIssue.TaskId,
             rawIssue.TaskTitle,
             rawIssue.CreatedByUserId,
@@ -88,6 +91,7 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
             .Where(i => (!query.CreatedByUserId.HasValue || query.CreatedByUserId == i.CreatedByUserId)
                 && (!query.IssueStatus.HasValue || query.IssueStatus == i.IssueStatus)
                 && (!query.IssueType.HasValue || query.IssueType == i.IssueType)
+                && (!query.EscalationLevel.HasValue || query.EscalationLevel == i.EscalationLevel)
                 && (string.IsNullOrWhiteSpace(query.Title) || i.Title.Contains(query.Title.Trim()))
                 && (!hasTaskFilter || (i.Task != null
                     && (!query.AssignedToUserId.HasValue || query.AssignedToUserId == i.Task.AssignedToUserId)

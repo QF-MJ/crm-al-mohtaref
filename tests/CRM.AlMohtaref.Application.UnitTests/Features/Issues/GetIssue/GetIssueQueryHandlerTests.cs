@@ -37,8 +37,11 @@ public class GetIssueQueryHandlerTests
         new(_issueId, "عنوان", "وصف", null,
             IssueStatus.Open.ToIssueStatusString(), IssueStatus.Open,
             IssueType.Course.ToIssueTypeString(), IssueType.Course,
+            IssueEscalationLevel.None.ToIssueEscalationLevelString(),
+            IssueEscalationLevel.None,
             null, null,
-            createdBy ?? _creatorId, "المنشئ", assignedTo ?? _assigneeId, "المنفذ");
+            createdBy ?? _creatorId, "المنشئ",
+            assignedTo ?? _assigneeId, "المنفذ");
 
 
 
@@ -98,11 +101,13 @@ public class GetIssueQueryHandlerTests
     public async Task IssueWithoutAssignee_IsStillVisibleToItsCreator()
     {
         var dto = GivenIssue(new IssueDetailsDto(
-             _issueId, "عنوان", null, null,
-             IssueStatus.Open.ToIssueStatusString(), IssueStatus.Open,
-             IssueType.Course.ToIssueTypeString(), IssueType.Course,
-             null, null,
-             _callerId, "المنشئ", null, null));
+            _issueId, "عنوان", null, null,
+            IssueStatus.Open.ToIssueStatusString(), IssueStatus.Open,
+            IssueType.Course.ToIssueTypeString(), IssueType.Course,
+            IssueEscalationLevel.None.ToIssueEscalationLevelString(),
+            IssueEscalationLevel.None,
+            null, null,
+            _callerId, "المنشئ", null, null));
 
 
         var result = await _handler.Handle(Query(), default);

@@ -2,7 +2,6 @@
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Issues;
-using CRM.AlMohtaref.Domain.Entities.Forms;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using Microsoft.EntityFrameworkCore;
 using CRM.AlMohtaref.Application.Interfaces.Common;

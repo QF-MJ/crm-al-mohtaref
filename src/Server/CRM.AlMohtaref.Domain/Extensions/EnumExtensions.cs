@@ -82,6 +82,16 @@ namespace CRM.AlMohtaref.Domain.Extensions
             _ => "غير معروف"
         };
 
+        public static string ToIssueEscalationLevelString(this IssueEscalationLevel level)
+        {
+            return level switch
+            {
+                IssueEscalationLevel.None => "غير مصعّدة",
+                IssueEscalationLevel.CustomerServiceManager => "مصعّدة لمدير خدمة العملاء",
+                IssueEscalationLevel.Administration => "مصعّدة للإدارة",
+                _ => level.ToString()
+            };
+        }
 
         public static string ToIssueTypeString(this IssueType issueType) => issueType switch
         {
@@ -94,7 +104,6 @@ namespace CRM.AlMohtaref.Domain.Extensions
             IssueType.Student => "طالب",
             _ => "غير معروف"
         };
-
 
         public static string ToIssueStatusString(this IssueStatus status)
         {

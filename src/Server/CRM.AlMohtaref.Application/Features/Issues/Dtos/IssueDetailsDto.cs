@@ -14,6 +14,8 @@ public sealed record IssueDetailsDto(
     IssueStatus Status,
     string TypeName,
     IssueType Type,
+    string EscalationLevelName,
+    IssueEscalationLevel EscalationLevel,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] 
     Guid? TaskId,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] 

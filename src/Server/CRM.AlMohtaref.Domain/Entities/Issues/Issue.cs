@@ -18,6 +18,7 @@ public class Issue
 
     public IssueType IssueType { get; private set; }
 
+    public IssueEscalationLevel EscalationLevel { get; private set; } = IssueEscalationLevel.None;
 
     public Guid? TaskId { get; private set; }
 
@@ -78,6 +79,12 @@ public class Issue
     {
         IssueStatus = status;
     }
+
+    public void Escalate(IssueEscalationLevel level)
+    {
+        EscalationLevel = level;
+    }
+
     public void UpdateResolutionNote(string? resolutionNote)
     {
         ResolutionNote = string.IsNullOrWhiteSpace(resolutionNote)
