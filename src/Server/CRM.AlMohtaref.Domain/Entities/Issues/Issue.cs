@@ -31,28 +31,37 @@ public class Issue
 
     private Issue() { }
 
-    public static Issue Create(string title, string? description, Guid createdByUserId, IssueStatus issueStatus = IssueStatus.Open)
+    public static Issue Create(string title, string? description, IssueType issueType, Guid createdByUserId, IssueStatus issueStatus = IssueStatus.Open)
     {
         return new Issue
         {
             Id = Guid.NewGuid(),
             Title = title,
             Description = description,
+            IssueType = issueType,
             CreatedByUserId = createdByUserId,
             IssueStatus = issueStatus
         };
     }
 
-    public Issue(string title, string? description, Guid taskId, Guid createdByUserId, IssueStatus issueStatus = IssueStatus.Open, Guid? id = null)
+    public Issue(string title, string? description, IssueType issueType, Guid taskId, Guid createdByUserId, IssueStatus issueStatus = IssueStatus.Open, Guid? id = null)
     {
-
         Id = id ?? Guid.NewGuid();
         Title = title;
         Description = description;
+        IssueType = issueType;
         TaskId = taskId;
         CreatedByUserId = createdByUserId;
         IssueStatus = issueStatus;
     }
+
+    public void Update(string title, string? description, IssueType issueType)
+    {
+        Title = title;
+        Description = description;
+        IssueType = issueType;
+    }
+
 
     public void Update(string title, string? description)
     {

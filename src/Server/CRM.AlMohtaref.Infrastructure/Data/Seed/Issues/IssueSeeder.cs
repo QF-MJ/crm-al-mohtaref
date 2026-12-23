@@ -1,4 +1,5 @@
-﻿using CRM.AlMohtaref.Infrastructure.Data.Seed.Tasks.Planning;
+﻿using CRM.AlMohtaref.Domain.Enums;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Tasks.Planning;
 using CRM.AlMohtaref.Infrastructure.Data.Seed.Tasks.Rules;
 using Microsoft.EntityFrameworkCore;
 using DomainTask = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
@@ -44,7 +45,7 @@ internal sealed class IssueSeeder
             var title = !string.IsNullOrEmpty(task.Title) ? task.Title : TaskSeedRules.TaskTitles["Issue"];
             var description = task.Description ?? TaskSeedRules.SampleText;
 
-            var issue = new IssueEntity(title, description, task.Id, task.CreatedByUserId, IssueSeedRules.StateOf(task.TaskStatus, created));
+            var issue = new IssueEntity(title, description, IssueType.Student, task.Id, task.CreatedByUserId, IssueSeedRules.StateOf(task.TaskStatus, created));
             issue.Id = IssueSeedRules.IdOf(created);
 
             var entry = _db.Add(issue);

@@ -8,7 +8,8 @@ namespace CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
 
 [AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
 [AuthorizePermissions(Role = Role.Manager, Department = "المبيعات")]
-
+[AuthorizePermissions(Role = Role.Manager, Department = "خدمة العملاء")]
+[AuthorizePermissions(Role = Role.Employee, Department = "خدمة العملاء")]
 public record GetContactsQuery(
     int PageNumber = 1,
     Guid? CampaignId = null,
