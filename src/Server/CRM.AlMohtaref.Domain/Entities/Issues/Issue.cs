@@ -16,6 +16,8 @@ public class Issue
 
     public IssueStatus IssueStatus { get; private set; }
 
+    public IssueType IssueType { get; private set; }
+
 
     public Guid? TaskId { get; private set; }
 
