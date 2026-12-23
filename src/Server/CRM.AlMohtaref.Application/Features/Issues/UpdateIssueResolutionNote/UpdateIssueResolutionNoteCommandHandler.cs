@@ -28,7 +28,7 @@ public sealed class UpdateIssueResolutionNoteCommandHandler(IIssueRepository iss
 
         if (!await IsOwnerAsync(issueWithAssignee, ct))
         {
-            throw new ForbiddenException("تعديل هذه المشكلة متاح لمنشئها أو لمدير قسم خدمة العملاء فقط");
+            throw new ForbiddenException("لا يمكنك تعديل ملاحظة الحل إلا إذا كنت منشئ المشكلة، أو الموظف المسندة إليه، أو مدير قسم خدمة العملاء");
         }
 
         issueWithAssignee.Issue.UpdateResolutionNote(request.ResolutionNote);
