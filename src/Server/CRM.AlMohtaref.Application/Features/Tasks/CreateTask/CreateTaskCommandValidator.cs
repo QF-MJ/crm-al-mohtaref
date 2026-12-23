@@ -72,6 +72,10 @@ public class CreateTaskCommandValidator : AbstractValidator<CreateTaskCommand>
 
         When(x => x.Type == TaskType.Issue, () =>
         {
+            RuleFor(x => x.IsInternal)
+                .Equal(true)
+                .WithMessage("لا يمكن إنشاء مهمة من نوع مشكلة بشكل مباشر؛ يتم إنشاؤها تلقائياً عند تسجيل مشكلة جديدة.");
+
             RuleFor(x => x.IssueId)
                 .NotEmpty().WithMessage("يجب تحديد المشكلة لمهمة من نوع مشكلة");
 
@@ -81,6 +85,7 @@ public class CreateTaskCommandValidator : AbstractValidator<CreateTaskCommand>
             RuleFor(x => x.CampaignId)
                 .Null().WithMessage("مهمة المشكلة لا ترتبط بحملة");
         });
+
 
         When(x => IsOperationalTask(x.Type), () =>
         {

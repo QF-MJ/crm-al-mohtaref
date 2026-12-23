@@ -54,4 +54,11 @@ public class IssuesController(ISender sender)
         await sender.Send(request.ToCommand(id), ct);
         return NoContent();
     }
+
+    [HttpPatch("{id:guid}/escalation-level")]
+    public async Task<IActionResult> UpdateEscalationLevel([FromRoute] Guid id, [FromBody] UpdateIssueEscalationLevelRequest request, CancellationToken ct)
+    {
+        await sender.Send(request.ToCommand(id), ct);
+        return NoContent();
+    }
 }

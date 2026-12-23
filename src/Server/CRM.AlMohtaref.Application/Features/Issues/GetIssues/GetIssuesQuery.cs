@@ -16,6 +16,8 @@ public sealed record GetIssuesQuery(
     string? Title = null,
     IssueStatus? IssueStatus = null,
     DateTime? StartTime = null,
-    DateTime? EndTime = null
+    DateTime? EndTime = null,
+    IssueType? IssueType = null,
+    string? ContactName = null,
+    IssueEscalationLevel? EscalationLevel = null
 ) : PagedQuery(PageNumber), IRequest<IssuesPageDto>;
-

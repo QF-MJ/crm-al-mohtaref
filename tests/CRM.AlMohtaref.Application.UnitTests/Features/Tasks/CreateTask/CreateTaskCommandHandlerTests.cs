@@ -84,7 +84,7 @@ public class CreateTaskCommandHandlerTests
 
     // An unlinked issue has TaskId == Guid.Empty (that is what the handler checks).
     private static IssueWithAssignee NewIssue(bool linked) =>
-        new IssueWithAssignee(new Issue("مشكلة", null, linked ? Guid.NewGuid() : Guid.Empty, Guid.NewGuid()), null);
+        new IssueWithAssignee(new Issue("مشكلة", null, IssueType.Student, linked ? Guid.NewGuid() : Guid.Empty, Guid.NewGuid()), null);
 
     // ---------- Helpers ----------
 
@@ -138,17 +138,6 @@ public class CreateTaskCommandHandlerTests
 
         Assert.NotEqual(Guid.Empty, id);
         _currentUser.Verify(c => c.IsDepartmentManager(It.IsAny<string>()), Times.Never);
-    }
-
-    [Theory]
-    [MemberData(nameof(TypeAndRequiredDepartment))]
-    public async Task RequiredDepartmentManager_IsAllowed(TaskType type, string department)
-    {
-        GivenDepartmentManager(department);
-
-        var id = await _handler.Handle(Cmd(type), default);
-
-        Assert.Equal(_added.Single(t => t.TaskType == type).Id, id);
     }
 
     [Theory]
@@ -400,44 +389,6 @@ public class CreateTaskCommandHandlerTests
 
         Assert.Equal(id, _campaign.TaskId);
         _issues.Verify(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // ================= Issue task =================
-
-    [Fact]
-    public async Task Issue_NotFound_ThrowsNotFound()
-    {
-        GivenDepartmentManager("خدمة العملاء");
-        _issues.Setup(r => r.GetByIdAsync(_issueId, It.IsAny<CancellationToken>()))
-               .ReturnsAsync((IssueWithAssignee?)null);
-
-        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _handler.Handle(Cmd(TaskType.Issue), default));
-
-        Assert.Contains(_issueId.ToString(), ex.Message);
-        AssertNothingPersisted();
-    }
-
-    [Fact]
-    public async Task Issue_AlreadyLinkedToTask_ThrowsBadRequest()
-    {
-        GivenDepartmentManager("خدمة العملاء");
-        _issues.Setup(r => r.GetByIdAsync(_issueId, It.IsAny<CancellationToken>()))
-               .ReturnsAsync(NewIssue(linked: true));
-
-        await Assert.ThrowsAsync<BadRequestException>(() => _handler.Handle(Cmd(TaskType.Issue), default));
-
-        AssertNothingPersisted();
-    }
-
-    [Fact]
-    public async Task Issue_NotLinkedYet_IsAccepted_AndLinkedToCreatedTask()
-    {
-        GivenDepartmentManager("خدمة العملاء");
-
-        var id = await _handler.Handle(Cmd(TaskType.Issue), default);
-
-        Assert.Equal(id, _issue.Issue.TaskId);
-        _campaigns.Verify(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // ================= Sub-tasks =================

@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using CRM.AlMohtaref.Domain.Entities.Issues;
 using CRM.AlMohtaref.Domain.Enums;
 using static CRM.AlMohtaref.Application.Interfaces.Repositories.IIssueRepository;
@@ -13,7 +13,7 @@ internal static class IssueTestHelpers
     /// An issue in the requested state (status / note are set through the domain methods).
     public static Issue NewIssue(Guid? createdBy = null, IssueStatus status = IssueStatus.Open, string? note = null)
     {
-        var issue = Issue.Create("عنوان", "وصف", createdBy ?? Guid.NewGuid());
+        var issue = Issue.Create("عنوان", "وصف", IssueType.Student, createdBy ?? Guid.NewGuid());
 
         if (status != IssueStatus.Open)
             issue.ChangeStatus(status);

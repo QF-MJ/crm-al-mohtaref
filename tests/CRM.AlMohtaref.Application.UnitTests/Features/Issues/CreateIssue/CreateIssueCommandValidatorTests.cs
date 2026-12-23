@@ -1,4 +1,6 @@
-using CRM.AlMohtaref.Application.Features.Issues.CreateIssue;
+﻿using CRM.AlMohtaref.Application.Features.Issues.CreateIssue;
+using CRM.AlMohtaref.Application.Features.Tasks.CreateTask;
+using CRM.AlMohtaref.Domain.Enums;
 using FluentValidation.TestHelper;
 
 namespace CRM.AlMohtaref.Application.UnitTests.Features.Issues.CreateIssue;
@@ -13,7 +15,14 @@ public class CreateIssueCommandValidatorTests
 
     // ---------- Builders ----------
 
-    private static CreateIssueCommand Valid() => new("عنوان المشكلة", "وصف المشكلة");
+    private static CreateIssueCommand Valid() => new(
+        Title: "عنوان المشكلة",
+        Description: "وصف المشكلة",
+        IssueType: IssueType.Course,
+        StartTime: new DateTime(2026, 12, 24, 10, 0, 0, DateTimeKind.Utc),
+        EndTime: new DateTime(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc),
+        AssignedToUserId: Guid.NewGuid(),
+        SubTasks: [new CreateSubTaskItemCommand(Guid.NewGuid(), [Guid.NewGuid()])]);
 
     // ---------- Happy path ----------
 
@@ -27,6 +36,14 @@ public class CreateIssueCommandValidatorTests
     public void NullDescription_HasNoErrors()
     {
         _validator.TestValidate(Valid() with { Description = null }).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void InstructorIssue_WithoutSubTasks_HasNoErrors()
+    {
+        var cmd = Valid() with { IssueType = IssueType.Instructor, SubTasks = null };
+
+        _validator.TestValidate(cmd).ShouldNotHaveAnyValidationErrors();
     }
 
     // ---------- Title ----------
@@ -92,12 +109,51 @@ public class CreateIssueCommandValidatorTests
             .WithErrorMessage("وصف المشكلة يجب ألا يتجاوز 2000 حرف");
     }
 
+    // ---------- IssueType & SubTasks ----------
+
+    [Fact]
+    public void InvalidIssueType_Fails()
+    {
+        _validator.TestValidate(Valid() with { IssueType = (IssueType)999 })
+            .ShouldHaveValidationErrorFor(x => x.IssueType)
+            .WithErrorMessage("نوع المشكلة غير صالح");
+    }
+
+    [Theory]
+    [InlineData(IssueType.Course)]
+    [InlineData(IssueType.Group)]
+    [InlineData(IssueType.Session)]
+    [InlineData(IssueType.Subscription)]
+    [InlineData(IssueType.Payment)]
+    [InlineData(IssueType.Student)]
+    public void StudentRelatedIssue_WithoutSubTasks_Fails(IssueType issueType)
+    {
+        _validator.TestValidate(Valid() with { IssueType = issueType, SubTasks = null })
+            .ShouldHaveValidationErrorFor(x => x.SubTasks)
+            .WithErrorMessage("يجب تحديد عميل وطالب لهذا النوع من المشاكل");
+
+        _validator.TestValidate(Valid() with { IssueType = issueType, SubTasks = [] })
+            .ShouldHaveValidationErrorFor(x => x.SubTasks);
+    }
+
+    [Fact]
+    public void InstructorIssue_WithSubTasks_Fails()
+    {
+        _validator.TestValidate(Valid() with { IssueType = IssueType.Instructor })
+            .ShouldHaveValidationErrorFor(x => x.SubTasks)
+            .WithErrorMessage("مشكلة المدرّس لا ترتبط بعملاء، يجب ألا تحتوي على مهام فرعية");
+    }
+
     // ---------- Several errors at once ----------
 
     [Fact]
     public void TitleAndDescriptionInvalid_ReportsBoth()
     {
-        var result = _validator.TestValidate(new CreateIssueCommand("", new string('أ', DescriptionMax + 1)));
+        var result = _validator.TestValidate(Valid() with
+        {
+            Title = "",
+            Description = new string('أ', DescriptionMax + 1)
+        });
 
         result.ShouldHaveValidationErrorFor(x => x.Title);
         result.ShouldHaveValidationErrorFor(x => x.Description);

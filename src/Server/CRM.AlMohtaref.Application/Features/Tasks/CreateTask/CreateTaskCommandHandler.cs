@@ -56,16 +56,6 @@ public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignR
 
             campaign.AssignTask(task.Id);
         }
-        else if (command.Type == TaskType.Issue)
-        {
-            var issueWithAssignee = await issueRepository.GetByIdAsync(command.IssueId!.Value, ct)
-                ?? throw new NotFoundException($"المشكلة بالمعرف \"{command.IssueId}\" غير موجودة");
-
-            if (issueWithAssignee.Issue.TaskId != Guid.Empty)
-                throw new BadRequestException("هذه المشكلة مرتبطة بمهمة مسبقاً");
-
-            issueWithAssignee.Issue.AssignTask(task.Id);
-        }
 
         if (command.SubTasks is { Count: > 0 })
         {
@@ -139,7 +129,7 @@ public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignR
         bool isAllowed = taskType switch
         {
             TaskType.Campaign => currentUser.IsDepartmentManager("التسويق"),
-            TaskType.Issue => currentUser.IsDepartmentManager("خدمة العملاء"),
+            TaskType.Issue => currentUser.IsDepartmentMember("خدمة العملاء"),
             TaskType.Contact or TaskType.FollowUp or TaskType.Confirmation or TaskType.Placement =>
                 currentUser.IsDepartmentManager("المبيعات"),
             _ => false

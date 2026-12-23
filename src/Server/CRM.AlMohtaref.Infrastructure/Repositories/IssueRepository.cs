@@ -41,6 +41,8 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
                 i.Description,
                 i.ResolutionNote,
                 i.IssueStatus,
+                i.IssueType,
+                i.EscalationLevel,
                 i.TaskId,
                 TaskTitle = i.Task != null ? i.Task.Title : null,
                 i.CreatedByUserId,
@@ -61,6 +63,11 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
             rawIssue.Description,
             rawIssue.ResolutionNote,
             rawIssue.IssueStatus.ToIssueStatusString(),
+            rawIssue.IssueStatus,
+            rawIssue.IssueType.ToIssueTypeString(),
+            rawIssue.IssueType,
+            rawIssue.EscalationLevel.ToIssueEscalationLevelString(),
+            rawIssue.EscalationLevel,
             rawIssue.TaskId,
             rawIssue.TaskTitle,
             rawIssue.CreatedByUserId,
@@ -74,15 +81,26 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
     {
         PageDto page = new PageDto(query.PageNumber, false);
 
+        bool hasTaskFilter = query.AssignedToUserId.HasValue
+                || !string.IsNullOrWhiteSpace(query.ContactName)
+                || query.StartTime.HasValue
+                || query.EndTime.HasValue;
+
         var rawIssues = await db.Issues
             .AsNoTracking()
             .Where(i => (!query.CreatedByUserId.HasValue || query.CreatedByUserId == i.CreatedByUserId)
-                && (!query.AssignedToUserId.HasValue || (i.Task != null && query.AssignedToUserId == i.Task.AssignedToUserId))
                 && (!query.IssueStatus.HasValue || query.IssueStatus == i.IssueStatus)
+                && (!query.IssueType.HasValue || query.IssueType == i.IssueType)
+                && (!query.EscalationLevel.HasValue || query.EscalationLevel == i.EscalationLevel)
                 && (string.IsNullOrWhiteSpace(query.Title) || i.Title.Contains(query.Title.Trim()))
-                && (!query.StartTime.HasValue || (i.Task != null && i.Task.StartTime >= query.StartTime.Value))
-                && (!query.EndTime.HasValue || (i.Task != null && i.Task.EndTime <= query.EndTime.Value)))
-            .OrderByDescending(i => i.Task != null ? (DateTime?)i.Task.EndTime : null)
+                && (!hasTaskFilter || (i.Task != null
+                    && (!query.AssignedToUserId.HasValue || query.AssignedToUserId == i.Task.AssignedToUserId)
+                    && (string.IsNullOrWhiteSpace(query.ContactName) || i.Task.SubTasks.Any(st => 
+                            st.StudentTasks.Any(s => s.Student.Contact.FullName.Contains(query.ContactName.Trim())) )
+                    && (!query.StartTime.HasValue || i.Task.StartTime >= query.StartTime.Value)
+                    && (!query.EndTime.HasValue || i.Task.EndTime <= query.EndTime.Value))))
+            )
+            .OrderByDescending(i => i.Task.EndTime)
             .ThenBy(i => i.Id)
             .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
             .Take(PaginationSettings.PageSize + 1)
@@ -92,9 +110,7 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
                 i.Title,
                 i.IssueStatus,
                 EndTime = i.Task != null ? (DateTime?)i.Task.EndTime : null,
-                AssignedToUserName = i.Task != null && i.Task.AssignedToUser != null
-                    ? i.Task.AssignedToUser.FullName
-                    : null
+                FullName = i.Task != null && i.Task.AssignedToUser != null ? i.Task.AssignedToUser.FullName : null
             })
             .ToListAsync(ct);
 
@@ -105,12 +121,7 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
         }
 
         var issues = rawIssues
-            .Select(i => new IssueDto(
-                i.Id,
-                i.Title,
-                i.IssueStatus.ToIssueStatusString(),
-                i.EndTime,
-                i.AssignedToUserName))
+            .Select(i => new IssueDto(i.Id, i.Title, i.IssueStatus.ToIssueStatusString(),i.IssueStatus, i.EndTime, i.FullName))
             .ToList();
 
         return new IssuesPageDto(page, issues);

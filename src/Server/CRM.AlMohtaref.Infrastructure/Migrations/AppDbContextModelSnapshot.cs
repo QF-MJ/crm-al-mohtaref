@@ -439,7 +439,13 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<int>("EscalationLevel")
+                        .HasColumnType("int");
+
                     b.Property<int>("IssueStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IssueType")
                         .HasColumnType("int");
 
                     b.Property<string>("ResolutionNote")
