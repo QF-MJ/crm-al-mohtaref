@@ -36,6 +36,7 @@ export const paths = {
   academicRecord: (studentId: string) => `/academic/records/${studentId}`,
   issues: '/issues',
   issuesNew: '/issues/new',
-  issue: (id: string) => `/issues/${id}`,
+  issue: (id: string) => `/issues/${encodeURIComponent(id)}`,
+  issueEdit: (id: string) => `/issues/${encodeURIComponent(id)}/edit`,
   home: '/',
 } as const

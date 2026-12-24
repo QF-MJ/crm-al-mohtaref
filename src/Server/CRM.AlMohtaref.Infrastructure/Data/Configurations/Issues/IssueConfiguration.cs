@@ -30,19 +30,27 @@ public class IssueConfiguration : IEntityTypeConfiguration<Issue>
             .IsRequired()
             .HasConversion<int>();
 
+        builder.Property(i => i.ResolutionNote)
+            .IsRequired(false)
+            .HasMaxLength(2000);
+
         builder.Property<TaskType>("TaskType")
             .HasDefaultValue(TaskType.Issue)
             .HasConversion<int>()
             .IsRequired();
 
+        builder.Property(i => i.TaskId)
+            .IsRequired(false);
+
         builder.HasIndex(i => i.TaskId)
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("[TaskId] IS NOT NULL");
 
         builder.HasOne(i => i.Task)
             .WithOne(t => t.Issue)
             .HasForeignKey<Issue>("TaskId", "TaskType")
             .HasPrincipalKey<Domain.Entities.Tasks.Task>(t => new { t.Id, t.TaskType })
-            .IsRequired()
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(i => i.CreatedByUser)

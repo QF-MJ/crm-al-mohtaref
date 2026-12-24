@@ -19,6 +19,7 @@ interface CommandItem {
 
 const QUICK_ACTIONS: { key: string; to: string; capability: Capability }[] = [
   { key: 'shell.newTask', to: paths.taskNew, capability: 'tasks.create' },
+  { key: 'shell.newIssue', to: paths.issuesNew, capability: 'issues.create' },
   { key: 'shell.newCampaign', to: paths.campaignsNew, capability: 'campaigns.create' },
   { key: 'shell.newUser', to: paths.usersNew, capability: 'users.create' },
   { key: 'shell.importClients', to: paths.clientsImport, capability: 'contacts.import' },
