@@ -651,7 +651,28 @@
       }
     },
     "createTaskNeedsCampaign": "To create a task for the selection, pick a campaign from the campaigns list first.",
-    "searchPlaceholder": "Search contact name"
+    "searchPlaceholder": "Search contact name",
+    "picker": {
+      "selected": "Selected customers ({{count}})",
+      "noneSelected": "No customers selected yet.",
+      "remove": "Remove {{name}}",
+      "searchBy": "Search by",
+      "fields": {
+        "contactName": "Contact name",
+        "studentName": "Student name",
+        "phoneNumber": "Phone number"
+      },
+      "placeholders": {
+        "contactName": "Search by contact name",
+        "studentName": "Search by student name",
+        "phoneNumber": "Search by phone number"
+      },
+      "hint": "Click a student name to pick it.",
+      "empty": "No matching customers.",
+      "noStudents": "This customer has no students.",
+      "loadFailed": "Could not load customers.",
+      "page": "Page {{page}}"
+    }
   },
   "validation": {
     "required": "This field is required",
@@ -857,14 +878,13 @@
     "searchPlaceholder": "Search by issue title",
     "dateRange": {
       "label": "Task dates",
-      "hint": "Filters by the dates of the linked task, so unassigned issues are hidden.",
+      "hint": "Issues are filtered by the dates of their linked task.",
       "from": "From",
       "to": "To"
     },
     "columns": {
       "issue": "Issue",
-      "taskEnd": "Task end",
-      "lastAction": "Last action"
+      "taskEnd": "Task end"
     },
     "assignedTo": "Assignee",
     "unassigned": "Not assigned yet",
@@ -879,7 +899,6 @@
     "emptyFiltered": "No matching issues",
     "emptyFilteredHint": "Try another search or filter.",
     "clearFilters": "Clear filters",
-    "listFootnote": "Issues without a task appear at the end of the list. Locked items (contact, type, last action) are not available yet.",
     "detailsTitle": "Issue details",
     "detailsSubtitle": "Follow the issue, its status and its resolution",
     "notFound": "Issue not found",
@@ -889,33 +908,26 @@
     "linkedTask": "Linked task",
     "openTask": "Open task",
     "noTask": "No linked task",
-    "assignViaTask": "Assign it with a new task of type “Issue”",
-    "number": "Issue number",
-    "createdAt": "Logged on",
     "type": "Issue type",
-    "priority": "Priority",
     "issueTitle": "Issue title",
     "description": "Issue description",
     "noDescription": "No description.",
     "saving": "Saving...",
-    "contact": {
-      "title": "Linked contact",
-      "lockedHint": "Linking the issue to a contact or a student is not available yet.",
-      "student": "Linked student (optional)",
-      "filter": "Customer / contact",
-      "column": "Contact"
-    },
-    "history": {
-      "title": "Actions and follow-up history",
-      "lockedHint": "The issue history (who did what and when) is not available yet."
-    },
-    "followUp": {
-      "title": "Log a follow-up action",
-      "lockedHint": "Adding follow-up notes to the issue history is not available yet."
-    },
     "escalation": {
-      "title": "Suggest escalation",
-      "lockedHint": "Escalating the issue to another party is not available yet."
+      "label": "Escalation",
+      "title": "Escalation",
+      "current": "Current level",
+      "update": "Change escalation level",
+      "save": "Save escalation",
+      "changed": "Escalation changed to \"{{level}}\"",
+      "failed": "Could not change the escalation",
+      "readOnly": "Only the creator, the assignee or the customer service manager can change the escalation.",
+      "lockedAfterResolve": "The escalation cannot change after the issue is resolved or closed.",
+      "levels": {
+        "None": "Not escalated",
+        "CustomerServiceManager": "Escalated to customer service manager",
+        "Administration": "Escalated to administration"
+      }
     },
     "statusCard": {
       "title": "Status",
@@ -944,34 +956,56 @@
       "confirmTitle": "Close the issue?",
       "confirmBody": "“{{title}}” will be closed with the saved resolution."
     },
-    "locked": {
-      "badge": "Not available yet",
-      "value": "Not available yet",
-      "filterHint": "This filter is not available yet",
-      "columnHint": "This information is not available yet"
-    },
     "form": {
       "section": "Issue details",
-      "sectionHint": "The title is required; the description is optional.",
+      "sectionHint": "Title and type are required; the description is optional.",
+      "editHint": "Only the title and description can be edited.",
+      "chooseType": "Choose the issue type",
+      "typeHint": "The type cannot change after saving.",
+      "typeLocked": "The issue type does not change after it is logged.",
+      "taskSection": "Assignee and dates",
+      "taskSectionHint": "A follow-up task is created for this issue with this assignee and dates.",
+      "assigneeHint": "Assign it to yourself or to someone in your department.",
+      "assigneeSelf": "The issue is assigned to you.",
+      "startDate": "Start date",
+      "endDate": "End date",
       "titlePlaceholder": "e.g. Question about the starting point of the learning track",
       "descriptionPlaceholder": "Describe the issue as the customer explained it...",
-      "descriptionHint": "Up to 2000 characters.",
-      "choose": "Choose from the list",
-      "notesTitle": "Before saving",
-      "noteStatus": "The issue starts as “Open”.",
-      "noteAssign": "To assign it, create a task of type “Issue” and pick this issue.",
-      "noteClose": "An issue can only be closed after “Resolved” with a documented resolution."
+      "descriptionHint": "Up to 2000 characters."
     },
     "createBreadcrumb": "Customer service / Log an issue",
     "createTitle": "Log a new issue",
-    "createSubtitle": "Record the customer's issue so it can be followed up",
+    "createSubtitle": "Log the customer issue and choose who follows it up",
     "createSubmit": "Save issue",
     "createSuccess": "Issue logged",
     "createFailed": "Could not log the issue",
     "editTitle": "Edit issue",
     "editSubtitle": "Edit the title and description",
     "updateSuccess": "Changes saved",
-    "updateFailed": "Could not save the changes"
+    "updateFailed": "Could not save the changes",
+    "types": {
+      "Course": "Course",
+      "Group": "Group",
+      "Instructor": "Instructor",
+      "Session": "Session",
+      "Subscription": "Subscription",
+      "Payment": "Payment",
+      "Student": "Student"
+    },
+    "contactFilter": {
+      "label": "Contact",
+      "placeholder": "Contact name",
+      "hint": "Shows issues linked to a customer matching this name."
+    },
+    "customers": {
+      "title": "Linked customers",
+      "hint": "Pick one student per customer. You can change the search and pick more customers; your picks stay selected.",
+      "chooseTypeFirst": "Choose the issue type first.",
+      "pickerWaiting": "The customer list appears here after you choose a type.",
+      "notForInstructor": "Instructor issues are not linked to customers.",
+      "noneNeeded": "No customers are needed for this type.",
+      "required": "Pick at least one customer for this issue type."
+    }
   },
   "tasks": {
     "create": "Add task",
@@ -987,8 +1021,6 @@
     "campaign": "Campaign",
     "campaignHint": "A campaign can be linked to one task only.",
     "chooseCampaign": "Choose a campaign",
-    "issue": "Issue",
-    "chooseIssue": "Choose an issue",
     "parentCampaignTask": "Campaign task",
     "parentHint": "The new tasks will be added under this campaign task.",
     "parentForbidden": "Only the sales manager or the administration manager can create customer tasks.",
@@ -1249,6 +1281,7 @@
     "copied": "Copied",
     "copyFailed": "Could not copy",
     "backToTop": "Back to top",
-    "searchShortcut": "Press / to search"
+    "searchShortcut": "Press / to search",
+    "newIssue": "Log issue"
   }
 }

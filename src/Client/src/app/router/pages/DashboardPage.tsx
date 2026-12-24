@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CalendarRange,
   CircleCheck,
+  Headset,
   ListChecks,
   ListPlus,
   Megaphone,
@@ -155,6 +156,18 @@ export function DashboardPage() {
             >
               <Upload aria-hidden="true" />
               {t('shell.importClients')}
+            </Link>
+          )}
+          {access.can('issues.create') && (
+            <Link
+              to={paths.issuesNew}
+              viewTransition
+              className={buttonVariants({
+                variant: access.can('tasks.create') ? 'outline' : 'default',
+              })}
+            >
+              <Headset aria-hidden="true" />
+              {t('shell.newIssue')}
             </Link>
           )}
           {access.can('tasks.create') && (

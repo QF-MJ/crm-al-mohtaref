@@ -7,20 +7,20 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { paths } from '@/app/router/paths'
 import { describeApiError } from '@/api/errors'
 import { useCreateIssue } from '../api/issues.queries'
-import { IssueForm } from '../components/IssueForm'
-import { emptyIssueFormValues, toIssueRequest, type IssueFormValues } from '../schemas/issue.schema'
+import { IssueCreateForm } from '../components/IssueCreateForm'
+import { toCreateIssueRequest, type IssueCreateValues } from '../schemas/issue.schema'
 
 // شاشة 23 في التصميم (تسجيل مشكلة جديدة) → POST /api/issues.
-// المشكلة تبدأ "مفتوحة" وبلا مسؤول؛ يُسند المسؤول لاحقاً بمهمة من نوع "مشكلة".
+// المشكلة تبدأ "مفتوحة" وغير مصعّدة، ومهمتها تُنشأ تلقائياً للمسؤول المختار.
 export function IssueCreatePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const createMutation = useCreateIssue()
   const [errorMessage, setErrorMessage] = useState('')
 
-  const submit = (values: IssueFormValues) => {
+  const submit = (values: IssueCreateValues) => {
     setErrorMessage('')
-    createMutation.mutate(toIssueRequest(values), {
+    createMutation.mutate(toCreateIssueRequest(values), {
       onSuccess: (issueId) => {
         toast.success(t('issues.createSuccess'))
         navigate(issueId ? paths.issue(issueId) : paths.issues)
@@ -41,11 +41,9 @@ export function IssueCreatePage() {
         title={t('issues.createTitle')}
         description={t('issues.createSubtitle')}
       />
-      <IssueForm
-        defaultValues={emptyIssueFormValues}
+      <IssueCreateForm
         isPending={createMutation.isPending}
         errorMessage={errorMessage}
-        submitLabel={t('issues.createSubmit')}
         onSubmit={submit}
         onCancel={() => navigate(paths.issues)}
       />

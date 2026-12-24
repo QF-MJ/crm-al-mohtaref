@@ -1,4 +1,5 @@
 export { clientsRoutes, clientsPreviewRoutes } from './routes'
+export { ContactPicker, type PickedContact } from './components/ContactPicker'
 export type {
   Contact,
   ContactsPage,

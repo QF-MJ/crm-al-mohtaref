@@ -11,10 +11,11 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useIssue, useUpdateIssue } from '../api/issues.queries'
 import { IssueForm, IssueFormSkeleton } from '../components/IssueForm'
 import { issuePermissions } from '../lib/issueAccess'
-import { toIssueRequest, type IssueFormValues } from '../schemas/issue.schema'
+import { issueTypeLabel } from '../lib/labels'
+import { toUpdateIssueRequest, type IssueEditValues } from '../schemas/issue.schema'
 
 // PUT /api/issues/{id}: العنوان والوصف فقط (المنشئ أو مدير خدمة العملاء أو الإدارة).
-// الحالة وملاحظة الحل تُعدّل من صفحة التفاصيل.
+// النوع ثابت بعد الإنشاء؛ الحالة والتصعيد وملاحظة الحل تُعدّل من صفحة التفاصيل.
 export function IssueEditPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -26,7 +27,7 @@ export function IssueEditPage() {
   const [errorMessage, setErrorMessage] = useState('')
 
   const issue = issueQuery.data
-  const defaultValues = useMemo<IssueFormValues>(
+  const defaultValues = useMemo<IssueEditValues>(
     () => ({ title: issue?.title ?? '', description: issue?.description ?? '' }),
     [issue?.title, issue?.description],
   )
@@ -68,9 +69,9 @@ export function IssueEditPage() {
     return <Navigate to={paths.issue(issueId)} replace />
   }
 
-  const submit = (values: IssueFormValues) => {
+  const submit = (values: IssueEditValues) => {
     setErrorMessage('')
-    updateMutation.mutate(toIssueRequest(values), {
+    updateMutation.mutate(toUpdateIssueRequest(values), {
       onSuccess: () => {
         toast.success(t('issues.updateSuccess'))
         navigate(paths.issue(issueId))
@@ -87,9 +88,9 @@ export function IssueEditPage() {
       {header}
       <IssueForm
         defaultValues={defaultValues}
+        typeLabel={issueTypeLabel(t, issue.type, issue.typeLabel)}
         isPending={updateMutation.isPending}
         errorMessage={errorMessage}
-        submitLabel={t('actions.save')}
         onSubmit={submit}
         onCancel={() => navigate(paths.issue(issueId))}
       />

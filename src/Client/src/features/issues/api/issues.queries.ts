@@ -4,10 +4,17 @@ import {
   getIssue,
   getIssues,
   updateIssue,
+  updateIssueEscalation,
   updateIssueResolutionNote,
   updateIssueStatus,
 } from './issues.api'
-import type { IssueFilters, IssueRequest, IssueStatus } from '../types'
+import type {
+  CreateIssueRequest,
+  EscalationLevel,
+  IssueFilters,
+  IssueStatus,
+  UpdateIssueRequest,
+} from '../types'
 
 export const issueKeys = {
   all: ['issues'] as const,
@@ -45,11 +52,11 @@ function useIssueMutation<TData, TVariables>(
 }
 
 export function useCreateIssue() {
-  return useIssueMutation((body: IssueRequest) => createIssue(body))
+  return useIssueMutation((body: CreateIssueRequest) => createIssue(body))
 }
 
 export function useUpdateIssue(issueId: string) {
-  return useIssueMutation((body: IssueRequest) => updateIssue(issueId, body))
+  return useIssueMutation((body: UpdateIssueRequest) => updateIssue(issueId, body))
 }
 
 export function useUpdateIssueStatus(issueId: string) {
@@ -58,4 +65,8 @@ export function useUpdateIssueStatus(issueId: string) {
 
 export function useUpdateIssueResolutionNote(issueId: string) {
   return useIssueMutation((note: string | null) => updateIssueResolutionNote(issueId, note))
+}
+
+export function useUpdateIssueEscalation(issueId: string) {
+  return useIssueMutation((level: EscalationLevel) => updateIssueEscalation(issueId, level))
 }

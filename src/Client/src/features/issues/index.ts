@@ -1,10 +1,12 @@
 export { issuesRoutes } from './routes'
-export { ISSUE_STATUSES } from './types'
-export { arabicNameOf as issueStatusArabicName } from './lib/issueStatus'
+export { ESCALATION_LEVELS, ISSUE_STATUSES, ISSUE_TYPES } from './types'
 export type {
+  CreateIssueRequest,
+  EscalationLevel,
   IssueDetailsDto,
   IssueListItemDto,
-  IssueRequest,
   IssueStatus,
+  IssueType,
   IssuesPageDto,
+  UpdateIssueRequest,
 } from './types'

@@ -1,16 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import {
-  ArrowRight,
-  FileText,
-  History,
-  Info,
-  ListChecks,
-  MessageSquarePlus,
-  Pencil,
-  Send,
-} from 'lucide-react'
+import { ArrowRight, FileText, Info, ListChecks, Pencil } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -21,11 +12,13 @@ import { useIssue } from '../api/issues.queries'
 import { IssueStatusBadge } from '../components/IssueStatusBadge'
 import { IssueStatusCard } from '../components/IssueStatusCard'
 import { IssueResolutionCard } from '../components/IssueResolutionCard'
-import { LockedDetail, LockedSection } from '../components/Locked'
+import { EscalationBadge, IssueEscalationCard } from '../components/IssueEscalationCard'
 import { issuePermissions } from '../lib/issueAccess'
+import { issueTypeLabel } from '../lib/labels'
 
 // شاشة 24 في التصميم (تفاصيل القضية) بما يعيده GET /api/issues/{id}.
-// رقم القضية وتاريخ التسجيل وجهة التواصل وسجل الإجراءات والتصعيد غير موجودة في الباك، فتظهر مقفلة.
+// بقرار صاحب البزنس: لا رقم ولا تاريخ تسجيل ولا سجل إجراءات؛ الحل النهائي يُوثّق في ملاحظة الحل.
+// العملاء مرتبطون بالمهمة (مهمة فرعية لكل عميل)، فيُفتحون من رابط المهمة.
 export function IssueDetailPage() {
   const { t } = useTranslation()
   const { issueId } = useParams<{ issueId: string }>()
@@ -98,7 +91,7 @@ export function IssueDetailPage() {
           <Info aria-hidden="true" className="size-4 text-muted-foreground" />
           {t('issues.summary')}
         </h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
           <DetailItem label={t('issues.createdBy')} value={issue.createdByUserName} />
           <DetailItem
             label={t('issues.assignedTo')}
@@ -117,22 +110,18 @@ export function IssueDetailPage() {
                   {issue.taskTitle || t('issues.openTask')}
                 </Link>
               ) : (
-                <span className="space-y-1">
-                  <span className="block text-muted-foreground">{t('issues.noTask')}</span>
-                  {access.can('tasks.create') && (
-                    <Link to={paths.taskNew} className="block text-xs text-primary hover:underline">
-                      {t('issues.assignViaTask')}
-                    </Link>
-                  )}
-                </span>
+                <span className="text-muted-foreground">{t('issues.noTask')}</span>
               )
             }
           />
-          <LockedDetail label={t('issues.number')} />
-          <LockedDetail label={t('issues.createdAt')} />
-          <LockedDetail label={t('issues.contact.title')} />
-          <LockedDetail label={t('issues.type')} />
-          <LockedDetail label={t('issues.priority')} />
+          <DetailItem
+            label={t('issues.type')}
+            value={issueTypeLabel(t, issue.type, issue.typeLabel)}
+          />
+          <DetailItem
+            label={t('issues.escalation.label')}
+            value={<EscalationBadge issue={issue} />}
+          />
         </dl>
       </section>
 
@@ -152,41 +141,12 @@ export function IssueDetailPage() {
             )}
           </section>
 
-          <LockedSection
-            icon={History}
-            title={t('issues.history.title')}
-            description={t('issues.history.lockedHint')}
-          >
-            <ol className="space-y-4 border-s-2 border-border ps-4">
-              {[0, 1, 2].map((index) => (
-                <li key={index} className="space-y-1.5">
-                  <div className="h-3 w-40 rounded bg-muted" />
-                  <div className="h-3 w-28 rounded bg-muted" />
-                </li>
-              ))}
-            </ol>
-          </LockedSection>
-
-          <LockedSection
-            icon={MessageSquarePlus}
-            title={t('issues.followUp.title')}
-            description={t('issues.followUp.lockedHint')}
-          >
-            <div className="space-y-3">
-              <div className="h-16 rounded-lg border border-border bg-muted/40" />
-              <div className="h-8 w-28 rounded-lg bg-muted" />
-            </div>
-          </LockedSection>
+          <IssueResolutionCard issue={issue} canWork={canWork} />
         </div>
 
         <div className="space-y-5">
           <IssueStatusCard issue={issue} canWork={canWork} />
-          <IssueResolutionCard issue={issue} canWork={canWork} />
-          <LockedSection
-            icon={Send}
-            title={t('issues.escalation.title')}
-            description={t('issues.escalation.lockedHint')}
-          />
+          <IssueEscalationCard issue={issue} canWork={canWork} />
         </div>
       </div>
 

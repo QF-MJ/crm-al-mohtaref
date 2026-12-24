@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { CalendarRange, Headset, Lock, Plus, Tags, UserRound } from 'lucide-react'
+import { CalendarRange, Headset, Plus, Send, Tags, UserRound } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -9,15 +9,23 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { TableSkeleton } from '@/components/common/TableSkeleton'
 import { Pagination } from '@/components/common/Pagination'
 import { ListCard, ListToolbar, ToolbarSearch } from '@/components/common/ListToolbar'
-import { ClearFiltersButton, FilterPill } from '@/components/common/FilterPill'
+import { ClearFiltersButton, FilterPill, OptionList } from '@/components/common/FilterPill'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useIssues } from '../api/issues.queries'
 import { IssueStatusBadge } from '../components/IssueStatusBadge'
-import { LockedFilterPill } from '../components/Locked'
 import { formatIssueDate } from '../lib/dates'
-import { ISSUE_STATUSES, type IssueFilters, type IssueListItem, type IssueStatus } from '../types'
+import {
+  ESCALATION_LEVELS,
+  ISSUE_STATUSES,
+  ISSUE_TYPES,
+  type EscalationLevel,
+  type IssueFilters,
+  type IssueListItem,
+  type IssueStatus,
+  type IssueType,
+} from '../types'
 
 // الموظف لا يملك عرض كل المشاكل (الباك يرجع 403)، فيختار بين ما أُسند إليه وما أنشأه
 type Scope = 'all' | 'assigned' | 'created'
@@ -25,7 +33,8 @@ type Scope = 'all' | 'assigned' | 'created'
 type ListFilters = Omit<IssueFilters, 'assignedToUserId' | 'createdByUserId'>
 
 // شاشة 22 في التصميم (قضايا خدمة العملاء) بما يدعمه GET /api/issues.
-// جهة التواصل والنوع وآخر إجراء غير موجودة في الباك، فتظهر مقفلة.
+// الترتيب والفلترة بالتاريخ على موعد المهمة المرتبطة (مقصود من الباك).
+// النوع والتصعيد فلاتر فقط: IssueDto لا يعيدهما، فلا نعرضهما كأعمدة.
 export function IssuesPage() {
   const { t, i18n } = useTranslation()
   const access = useAccess()
@@ -54,9 +63,16 @@ export function IssuesPage() {
     setFilters((current) => ({ ...current, pageNumber: 1 }))
   }
 
-  const hasFilters = Boolean(
-    filters.title || filters.status || filters.startDate || filters.endDate,
+  // التبويبات تملك فلتر الحالة، فزر المسح في الشريط يخص باقي الفلاتر
+  const hasToolbarFilters = Boolean(
+    filters.title ||
+    filters.issueType ||
+    filters.escalationLevel ||
+    filters.contactName ||
+    filters.startDate ||
+    filters.endDate,
   )
+  const hasFilters = hasToolbarFilters || Boolean(filters.status)
   const pageNumber = filters.pageNumber
   const items = issuesQuery.data?.items ?? []
   const dateLabel = [filters.startDate, filters.endDate]
@@ -164,15 +180,70 @@ export function IssuesPage() {
               />
             )}
           </FilterPill>
-          <LockedFilterPill icon={UserRound} label={t('issues.contact.filter')} />
-          <LockedFilterPill icon={Tags} label={t('issues.type')} />
-          {(filters.title || filters.startDate || filters.endDate) && (
-            <ClearFiltersButton onClick={clearFilters} />
-          )}
+          <FilterPill
+            icon={UserRound}
+            label={t('issues.contactFilter.label')}
+            value={filters.contactName}
+            onClear={() => patchFilters({ contactName: undefined })}
+          >
+            {(close) => (
+              <TextFilterForm
+                value={filters.contactName ?? ''}
+                placeholder={t('issues.contactFilter.placeholder')}
+                hint={t('issues.contactFilter.hint')}
+                onApply={(contactName) => {
+                  patchFilters({ contactName: contactName || undefined })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          <FilterPill
+            icon={Tags}
+            label={t('issues.type')}
+            value={filters.issueType ? t(`issues.types.${filters.issueType}`) : undefined}
+            onClear={() => patchFilters({ issueType: undefined })}
+          >
+            {(close) => (
+              <OptionList
+                options={ISSUE_TYPES.map((value) => ({ value, label: t(`issues.types.${value}`) }))}
+                value={filters.issueType ?? ''}
+                onSelect={(value) => {
+                  patchFilters({ issueType: value as IssueType })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          <FilterPill
+            icon={Send}
+            label={t('issues.escalation.label')}
+            value={
+              filters.escalationLevel
+                ? t(`issues.escalation.levels.${filters.escalationLevel}`)
+                : undefined
+            }
+            onClear={() => patchFilters({ escalationLevel: undefined })}
+          >
+            {(close) => (
+              <OptionList
+                options={ESCALATION_LEVELS.map((value) => ({
+                  value,
+                  label: t(`issues.escalation.levels.${value}`),
+                }))}
+                value={filters.escalationLevel ?? ''}
+                onSelect={(value) => {
+                  patchFilters({ escalationLevel: value as EscalationLevel })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          {hasToolbarFilters && <ClearFiltersButton onClick={clearFilters} />}
         </ListToolbar>
 
         {issuesQuery.isLoading ? (
-          <TableSkeleton rows={6} columns={6} />
+          <TableSkeleton rows={6} columns={4} />
         ) : issuesQuery.isError ? (
           <ErrorState
             error={issuesQuery.error}
@@ -206,13 +277,10 @@ export function IssuesPage() {
             <div
               className={`relative overflow-x-auto transition-opacity ${issuesQuery.isFetching ? 'opacity-60' : ''}`}
             >
-              <table className="ws-table min-w-[860px]">
+              <table className="ws-table min-w-[640px]">
                 <thead>
                   <tr>
                     <th scope="col">{t('issues.columns.issue')}</th>
-                    <th scope="col" className="w-40">
-                      <LockedHeader label={t('issues.contact.column')} />
-                    </th>
                     <th scope="col" className="w-36">
                       {t('issues.status')}
                     </th>
@@ -221,9 +289,6 @@ export function IssuesPage() {
                     </th>
                     <th scope="col" className="w-36">
                       {t('issues.columns.taskEnd')}
-                    </th>
-                    <th scope="col" className="w-32">
-                      <LockedHeader label={t('issues.columns.lastAction')} />
                     </th>
                   </tr>
                 </thead>
@@ -245,8 +310,6 @@ export function IssuesPage() {
           </>
         )}
       </ListCard>
-
-      <p className="text-xs leading-6 text-muted-foreground">{t('issues.listFootnote')}</p>
     </section>
   )
 }
@@ -273,7 +336,6 @@ function IssueRow({ issue }: { issue: IssueListItem }) {
           </Link>
         </div>
       </td>
-      <td className="text-muted-foreground">—</td>
       <td>
         <IssueStatusBadge status={issue.status} fallbackLabel={issue.statusLabel} />
       </td>
@@ -283,18 +345,46 @@ function IssueRow({ issue }: { issue: IssueListItem }) {
         )}
       </td>
       <td className="tabular-nums text-foreground/75">{endDate || '—'}</td>
-      <td className="text-muted-foreground">—</td>
     </tr>
   )
 }
 
-function LockedHeader({ label }: { label: string }) {
+// بحث نصي داخل فلتر (اسم جهة الاتصال): يُطبّق عند الضغط على "تطبيق" أو Enter
+function TextFilterForm({
+  value,
+  placeholder,
+  hint,
+  onApply,
+}: {
+  value: string
+  placeholder: string
+  hint: string
+  onApply: (value: string) => void
+}) {
   const { t } = useTranslation()
+  const [draft, setDraft] = useState(value)
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onApply(draft.trim())
+  }
+
   return (
-    <span className="inline-flex items-center gap-1" title={t('issues.locked.columnHint')}>
-      {label}
-      <Lock aria-hidden="true" className="size-3" />
-    </span>
+    <form onSubmit={submit} className="w-64 space-y-2.5 p-2.5">
+      <p className="text-xs leading-5 text-muted-foreground">{hint}</p>
+      <input
+        autoFocus
+        dir="auto"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+      />
+      <Button type="submit" size="sm" className="w-full">
+        {t('shell.apply')}
+      </Button>
+    </form>
   )
 }
 
