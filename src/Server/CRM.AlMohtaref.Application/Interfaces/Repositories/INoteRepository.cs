@@ -3,6 +3,7 @@ using CRM.AlMohtaref.Domain.Entities.Contacts;
 
 namespace CRM.AlMohtaref.Application.Interfaces.Repositories;
 
-public interface INoteRepository : IAddRepository<Note>
+public interface INoteRepository 
+    : IGetByIdRepository<Note, Guid>, IAddRepository<Note>
 {
 }

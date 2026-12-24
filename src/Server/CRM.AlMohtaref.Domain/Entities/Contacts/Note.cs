@@ -33,4 +33,11 @@ public class Note
         CreatedByUserId = createdByUserId ?? throw new ArgumentException("معرف المستخدم مطلوب.");
     }
 
+    public void Update(string text, NoteSource source)
+    {
+        Text = text;
+        Source = source;
+    }
+
+
 }

@@ -34,6 +34,14 @@ public sealed class ContactsController(ISender sender)
         return Ok(noteId);
     }
 
+    [HttpPut("notes/{noteId:guid}")]
+    public async Task<IActionResult> UpdateNote([FromRoute] Guid noteId, [FromBody] UpdateNoteRequest request, CancellationToken ct)
+    {
+        await sender.Send(request.ToCommand(noteId), ct);
+        return NoContent();
+    }
+
+
     [HttpPut("{contactId:guid}")]
     public async Task<ActionResult> UpdateContact([FromRoute] Guid contactId, [FromBody] UpdateContactRequest request, CancellationToken ct)
     {
