@@ -163,6 +163,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                                     .Select(n => new ContactNoteDto(
                                         n.Id,
                                         n.Text,
+                                        n.Source,
                                         n.CreatedByUser.FullName
                                     ))
                                     .ToList()

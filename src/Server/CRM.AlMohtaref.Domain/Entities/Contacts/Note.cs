@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Domain.Entities.Contacts;
 
@@ -7,6 +8,8 @@ public class Note
     public Guid Id { get; private set; }
 
     public string Text { get; private set; }
+
+    public NoteSource Source { get; private set; }
 
 
     public Guid ContactId { get; private set; }
@@ -21,8 +24,9 @@ public class Note
 
     private Note() { }
 
-    public Note(Guid id, string text, Guid contactId, Guid? createdByUserId)
+    public Note(Guid id, string text, Guid contactId, NoteSource source, Guid? createdByUserId)
     {
+        Source = source;
         Id = id;
         Text = text;
         ContactId = contactId;

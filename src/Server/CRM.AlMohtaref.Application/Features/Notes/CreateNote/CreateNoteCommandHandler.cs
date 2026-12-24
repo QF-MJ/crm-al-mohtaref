@@ -3,6 +3,7 @@ using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Enums;
 using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Notes.CreateNote;
@@ -22,6 +23,7 @@ public class CreateNoteCommandHandler(INoteRepository noteRepository, IContactRe
             Guid.NewGuid(),
             request.Text,
             request.ContactId,
+            request.Source,
             currentUser.UserId
         );
 

@@ -81,5 +81,16 @@ namespace CRM.AlMohtaref.Domain.Extensions
             CampaignStatus.Rejected => "مرفوضة",
             _ => "غير معروف"
         };
+
+        public static string ToNoteSourceString(this NoteSource source)
+        {
+            return source switch
+            {
+                NoteSource.User => "ملاحظة موظف",
+                NoteSource.Contact => "على لسان العميل",
+                _ => "غير محدد"
+            };
+        }
+
     }
 }
