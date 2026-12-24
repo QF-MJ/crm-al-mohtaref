@@ -1,8 +1,9 @@
-﻿using System.Linq;
-using CRM.AlMohtaref.Domain.Common;
+﻿using CRM.AlMohtaref.Domain.Common;
 using CRM.AlMohtaref.Domain.Entities.Campaigns;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Entities.Tasks;
 using CRM.AlMohtaref.Domain.Enums;
+using System.Linq;
 
 namespace CRM.AlMohtaref.Domain.Entities.Students;
 
@@ -53,5 +54,27 @@ public class Student : Person
         var lead = new CampaignLead(campaignId, platformCampaignId, status, this);
         CampaignLeads.Add(lead);
         return lead;
+    }
+
+    public void UpdateProfile(string fullName)
+    {
+        FullName = fullName;
+    }
+
+    public void SynchronizeTags(IEnumerable<Guid> tagIds)
+    {
+        var requestedTagIds = tagIds.Distinct().ToHashSet();
+
+
+        foreach (var existingTag in StudentTags.ToList())
+        {
+            if (!requestedTagIds.Remove(existingTag.TagId))
+                StudentTags.Remove(existingTag);
+        }
+
+        foreach (var tagId in requestedTagIds)
+        {
+            StudentTags.Add(new StudentTag(tagId));
+        }
     }
 }
