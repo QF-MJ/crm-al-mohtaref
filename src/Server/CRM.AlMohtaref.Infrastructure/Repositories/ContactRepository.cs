@@ -8,6 +8,7 @@ using CRM.AlMohtaref.Application.Features.Contacts.GetContacts;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
 using CRM.AlMohtaref.Domain.Entities.Students;
+using CRM.AlMohtaref.Domain.Enums;
 using CRM.AlMohtaref.Domain.Extensions;
 using CRM.AlMohtaref.Infrastructure.Data;
 using CRM.AlMohtaref.Infrastructure.Services.ExternalServices;
@@ -39,8 +40,41 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
 
             return requestedPairs.All(req => validPairs.Contains(req));
         }
-
+       
         public async Task<ContactsPageDto> SearchAsync(GetContactsQuery query, CancellationToken ct)
+        {
+            var items = await BuildFilteredContactsQuery(query)
+                .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
+                .Take(PaginationSettings.PageSize + 1)
+                .ToListAsync(ct);
+
+            PageDto page = new PageDto(query.PageNumber, false);
+
+            if (items.Count > PaginationSettings.PageSize)
+            {
+                page.HasNextPage = true;
+                items.RemoveAt(items.Count - 1);
+            }
+
+            return new ContactsPageDto(items, page);
+        }
+
+        public async Task<List<ContactItemDto>> GetContactsForDistributionAsync(Guid? campaignId, Guid? trackId, LeadStatus? leadStatus, IReadOnlyCollection<Guid>? tagIds,
+            int maxCount, CancellationToken ct = default)
+        {
+            var query = new GetContactsQuery(
+                CampaignId: campaignId,
+                TrackId: trackId,
+                LeadStatus: leadStatus,
+                TagIds: tagIds?.ToList()
+            );
+
+            return await BuildFilteredContactsQuery(query)
+                .Take(maxCount)
+                .ToListAsync(ct);
+        }
+
+        private IQueryable<ContactItemDto> BuildFilteredContactsQuery(GetContactsQuery query)
         {
             bool hasStudentFilters = query.CampaignId != null
                 || query.TrackId != null
@@ -66,15 +100,13 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                 )
             );
 
-            var items = await db.Contacts
+            return db.Contacts
                 .AsNoTracking()
                 .Where(c => (query.ContactName == null || c.FullName.Contains(query.ContactName))
                     && (query.PhoneNumber == null || c.PhoneNumber.Contains(query.PhoneNumber))
                     && (!hasStudentFilters || c.Students.AsQueryable().Any(studentFilter))
                 )
                 .OrderBy(c => c.Id)
-                .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
-                .Take(PaginationSettings.PageSize + 1)
                 .Select(c => new ContactItemDto
                 {
                     Id = c.Id,
@@ -84,19 +116,9 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                         .Where(studentFilter)
                         .Select(s => new ContactStudentItemDto(s.Id, s.FullName))
                         .ToList()
-                })
-                .ToListAsync(ct);
-
-            PageDto page = new PageDto(query.PageNumber, false);
-
-            if (items.Count > PaginationSettings.PageSize)
-            {
-                page.HasNextPage = true;
-                items.RemoveAt(items.Count - 1);
-            }
-
-            return new ContactsPageDto(items, page);
+                });
         }
+
 
         // One query for a whole sheet: contacts with their students and tags (tracked, used for de-duplication).
         public async Task<List<Contact>> GetMatchingAsync(IReadOnlyCollection<string> phones, IReadOnlyCollection<string> names, CancellationToken ct = default)
@@ -250,6 +272,5 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
 
         public Task<bool> PhoneExistsAsync(Guid id, string phoneNumber, CancellationToken ct) =>
             db.Contacts.AnyAsync(c => c.PhoneNumber == phoneNumber && c.Id != id, ct);
-
     }
 }

@@ -217,7 +217,8 @@ public class TaskRepository(AppDbContext db)
                 .Where(t => t.TaskType == TaskType.SubTask
                     && t.ParentTaskId != null
                     && (query.Type == null || t.ParentTask!.TaskType == query.Type))
-                .OrderByDescending(t => t.EndTime)
+                .OrderByDescending(t => t.ParentTask!.EndTime)
+                .ThenBy(t => t.ParentTaskId)
                 .ThenBy(t => t.Id)
                 .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
                 .Take(PaginationSettings.PageSize + 1)
@@ -264,6 +265,9 @@ public class TaskRepository(AppDbContext db)
 
             return new TasksPageDto(page, groupTasks, null);
         }
+
+
+
 
         var rawTasks = await baseQuery
             .Where(t => t.TaskType != TaskType.SubTask
@@ -361,5 +365,10 @@ public class TaskRepository(AppDbContext db)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.TaskStatus, newStatus), ct);
 
         return affected > 0;
+    }
+
+    public void AddRange(IList<TaskEntity> tasks)
+    {
+        db.Tasks.AddRange(tasks);
     }
 }

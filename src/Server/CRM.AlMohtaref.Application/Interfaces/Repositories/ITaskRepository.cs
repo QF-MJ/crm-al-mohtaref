@@ -25,4 +25,6 @@ public interface ITaskRepository :
     Task<TaskEntity?> GetByIdNoTrackingAsync(Guid id, CancellationToken ct = default);
 
     Task<bool> UpdateStatusAsync(Guid id, TaskStatus status, CancellationToken cancellationToken = default);
+
+    void AddRange(IList<TaskEntity> tasks);
 }
