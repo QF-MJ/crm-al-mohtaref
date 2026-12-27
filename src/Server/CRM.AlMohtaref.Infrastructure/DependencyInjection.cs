@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
         services.AddScoped<IIssueRepository, IssueRepository>();
         services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
+        services.AddScoped<IStudentRepository, StudentRepository>();
 
         return services;
     }
