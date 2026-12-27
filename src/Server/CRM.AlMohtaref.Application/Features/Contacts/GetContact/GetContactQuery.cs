@@ -13,6 +13,8 @@ namespace CRM.AlMohtaref.Application.Features.Contacts.GetContact;
 [AuthorizePermissions(Role = Role.Employee, Department = "التوجيه الأكاديمي")]
 [AuthorizePermissions(Role = Role.Manager, Department = "التوجيه الأكاديمي")]
 public sealed record GetContactQuery(
-    Guid StudentId,
+    Guid? ContactId,
+    Guid? StudentId,
     List<UnifiedProfileSection> Sections
 ) : IRequest<ContactDetailDto>;
+
