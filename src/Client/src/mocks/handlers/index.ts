@@ -4,15 +4,17 @@ import { importHandlers } from './import.handlers'
 import { contactsHandlers, usersHandlers } from './users.handlers'
 import { tasksHandlers } from './tasks.handlers'
 import { sheetsHandlers } from './sheets.handlers'
+import { issuesHandlers } from './issues.handlers'
 
 // mockAuthGate first to simulate [Authorize] in the backend.
 export const handlers = [
-    mockAuthGate,
-    ...authHandlers,
-    ...usersHandlers,
-    ...contactsHandlers,
-    ...campaignsHandlers,
-    ...sheetsHandlers,
-    ...importHandlers,
-    ...tasksHandlers,
+  mockAuthGate,
+  ...authHandlers,
+  ...usersHandlers,
+  ...contactsHandlers,
+  ...campaignsHandlers,
+  ...sheetsHandlers,
+  ...importHandlers,
+  ...tasksHandlers,
+  ...issuesHandlers,
 ]

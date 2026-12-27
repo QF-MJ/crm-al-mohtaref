@@ -4,6 +4,9 @@ import type { TaskTypeValue } from '../types'
 
 export type CreatableTaskType = Exclude<TaskTypeValue, 'SubTask'>
 
+/** ما تعرضه صفحة إضافة المهام: كل الأنواع عدا "مشكلة" (تُنشأ مع المشكلة نفسها) */
+export type ManualTaskType = Exclude<CreatableTaskType, 'Issue'>
+
 /**
  * أنواع العملاء: تحتاج مهمة حملة أم وعملاء محددين (مهام فرعية)،
  * لذلك لا تُنشأ إلا من صفحة العملاء بعد تحديد حملة وجهات اتصال.
@@ -31,15 +34,19 @@ function typesOfDepartments(departments: readonly string[]): CreatableTaskType[]
   return types
 }
 
+/** مهمة "مشكلة" تُنشأ تلقائياً مع المشكلة فقط (POST /api/issues)، والباك يرفض إنشاءها من المهام */
+const isManualType = (type: CreatableTaskType): type is ManualTaskType => type !== 'Issue'
+
 /**
- * الأنواع التي يحق للمستخدم إنشاؤها (CreateTaskCommandHandler.ValidateDepartmentPermissions):
+ * الأنواع التي يحق للمستخدم إنشاؤها من صفحة المهام (CreateTaskCommandHandler.ValidateDepartmentPermissions):
  * مدير الإدارة: الكل. مدير المبيعات: العادية + أنواع العملاء. مدير التسويق: العادية + الحملة.
- * مدير خدمة العملاء: العادية + المشكلة. مدير التوجيه: العادية فقط. الموظف: لا شيء.
+ * مدير خدمة العملاء ومدير التوجيه: العادية فقط. الموظف: لا شيء.
+ * "مشكلة" مستثناة دائماً: تُنشأ من صفحة تسجيل المشكلة.
  */
-export function creatableTaskTypes(access: Access): CreatableTaskType[] {
+export function creatableTaskTypes(access: Access): ManualTaskType[] {
   if (!access.isManager) return []
-  if (access.isAdmin) return [...ALL_TYPES]
-  return typesOfDepartments(access.managerDepartments)
+  const types = access.isAdmin ? [...ALL_TYPES] : typesOfDepartments(access.managerDepartments)
+  return types.filter(isManualType)
 }
 
 /**

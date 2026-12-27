@@ -29,7 +29,9 @@ public class CreateTaskCommandValidatorTests
         ParentTaskId: IsOperational(type) ? Guid.NewGuid() : null,
         CampaignId: type == TaskType.Campaign ? Guid.NewGuid() : null,
         IssueId: type == TaskType.Issue ? Guid.NewGuid() : null,
-        SubTasks: null);
+        SubTasks: null,
+        IsInternal: type == TaskType.Issue);
+
 
     private static CreateSubTaskItemCommand Item(int students = 1) =>
         new(Guid.NewGuid(), Enumerable.Range(0, students).Select(_ => Guid.NewGuid()).ToList());
@@ -47,7 +49,6 @@ public class CreateTaskCommandValidatorTests
 
     public static IEnumerable<object[]> TypesThatAllowSubTasks() => new[]
     {
-        new object[] { TaskType.Issue },
         new object[] { TaskType.Contact },
         new object[] { TaskType.FollowUp },
         new object[] { TaskType.Confirmation },
@@ -464,10 +465,14 @@ public class CreateTaskCommandValidatorTests
     [Fact]
     public void Issue_SubTask_WithOneStudent_Passes()
     {
-        var command = Valid(TaskType.Issue) with { SubTasks = new() { Item(students: 1) } };
+        var command = Valid(TaskType.Issue) with
+        {
+            SubTasks = new() { Item(students: 1) }
+        };
 
         _validator.TestValidate(command).ShouldNotHaveAnyValidationErrors();
     }
+
 
     [Fact]
     public void Issue_SubTask_WithTwoStudents_Fails()

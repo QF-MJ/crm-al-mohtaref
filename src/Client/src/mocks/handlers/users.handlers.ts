@@ -463,11 +463,13 @@ export const contactsHandlers = [
     const pageNumber = Math.max(1, Number(params.get('pageNumber')) || 1)
     const contactName = params.get('contactName')?.trim()
     const studentName = params.get('studentName')?.trim()
+    const phoneNumber = params.get('phoneNumber')?.trim()
 
     const filtered = contacts.filter(
       (contact) =>
         (!contactName || contact.name.includes(contactName)) &&
-        (!studentName || contact.students.some((student) => student.name.includes(studentName))),
+        (!studentName || contact.students.some((student) => student.name.includes(studentName))) &&
+        (!phoneNumber || contactPhone(contact.id).includes(phoneNumber)),
     )
 
     const { slice, page } = paginate(filtered, pageNumber)

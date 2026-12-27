@@ -21,10 +21,10 @@ public sealed class ContactsController(ISender sender)
         return await sender.Send(request.ToQuery(), ct);
     }
 
-    [HttpGet("by-student/{studentId:guid}")]
-    public async Task<ActionResult<ContactDetailDto>> GetContact([FromRoute] Guid studentId, [FromQuery] GetContactRequest request, CancellationToken ct)
+    [HttpGet("profile")]
+    public async Task<ActionResult<ContactDetailDto>> GetContact([FromQuery] GetContactRequest request, CancellationToken ct)
     {
-        return Ok(await sender.Send(request.ToQuery(studentId), ct));
+        return Ok(await sender.Send(request.ToQuery(), ct));
     }
 
     [HttpPost("{contactId:guid}/notes")]
