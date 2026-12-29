@@ -20,7 +20,7 @@ public sealed class CreateIssueCommandHandler(IIssueRepository issueRepository,I
 
         string taskTitle = $"معالجة مشكلة: {request.Title}";
         string taskDescription = $"""
-            تم إنشاء هذه المهمة تلقائياً لمتابعة المشكلة التالية:
+            تم إنشاء هذه المهمة تلقائياً لدفع المشكلة التالية:
             - عنوان المشكلة: {request.Title}
             - التفاصيل: {request.Description}
             """;

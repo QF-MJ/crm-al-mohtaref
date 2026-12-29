@@ -15,6 +15,8 @@ public record GetContactsQuery(
     Guid? CampaignId = null,
     Guid? TrackId = null,
     LeadStatus? LeadStatus = null,
+    ContactStatus? ContactStatus = null,
+    PaymentStatus? PaymentStatus = null,
     List<Guid>? TagIds = null,
     string? StudentName = null,
     string? ContactName = null,

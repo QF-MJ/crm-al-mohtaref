@@ -1,8 +1,11 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
+using CRM.AlMohtaref.Application.Common.Extensions;
+using CRM.AlMohtaref.Application.Common.Interfaces.Services;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Enums;
+using CRM.AlMohtaref.Domain.Extensions;
 using MediatR;
 using TaskEntity = CRM.AlMohtaref.Domain.Entities.Tasks.Task;
 
@@ -10,12 +13,12 @@ namespace CRM.AlMohtaref.Application.Features.Tasks.CreateTask;
 
 public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignRepository campaignRepository, IIssueRepository issueRepository,
     IContactRepository contactRepository, IUserRepository userRepository, ICampaignLeadRepository campaignLeadRepository, ICurrentUserService currentUser,
-    IUnitOfWork unitOfWork) 
+    IUnitOfWork unitOfWork, IStudentStatusUpdateService studentStatusUpdateService) 
     : IOwnershipChecker<Guid>, IRequestHandler<CreateTaskCommand, Guid>
 {
     public async Task<Guid> Handle(CreateTaskCommand command, CancellationToken ct)
     {
-        ValidateDepartmentPermissions(command.Type);
+        currentUser.EnsureCanManageTaskType(command.Type);
 
         if (!await userRepository.ExistsAsync(command.AssignedToUserId, ct))
         {
@@ -70,15 +73,18 @@ public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignR
                 throw new BadRequestException("بعض جهات الاتصال أو الطلاب غير موجودين أو غير مرتبطين ببعضهم");
             }
 
-            var newLeadStatus = MapTaskTypeToLeadStatus(command.Type);
+            var newLeadStatus = command.Type.ToLeadStatus();
             if (newLeadStatus.HasValue && command.ParentTaskId.HasValue)
             {
-                var studentIds = contactStudentsMap.Values
-                    .SelectMany(ids => ids)
-                    .Distinct()
-                    .ToList();
-
-                await campaignLeadRepository.UpdateLeadsStatusAsync(command.ParentTaskId.Value, studentIds, newLeadStatus.Value, ct);
+                if (command.ParentTaskId.HasValue)
+                {
+                    var studentIds = contactStudentsMap.Values.SelectMany(ids => ids).Distinct().ToList();
+                    await studentStatusUpdateService.UpdateStatusByTaskTypeAsync(
+                                command.ParentTaskId.Value,
+                                studentIds,
+                                command.Type,
+                                ct);
+                }
             }
 
 
@@ -117,37 +123,4 @@ public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignR
         return currentUser.IsAdministrationManager()
             || await userRepository.IsManagerOfUserAsync(userId, currentUser.Permissions, ct);
     }
-
-    private void ValidateDepartmentPermissions(TaskType taskType)
-    {
-        if (taskType == TaskType.Normal)
-            return;
-
-        if (currentUser.IsAdministrationManager())
-            return;
-
-        bool isAllowed = taskType switch
-        {
-            TaskType.Campaign => currentUser.IsDepartmentManager("التسويق"),
-            TaskType.Issue => currentUser.IsDepartmentMember("خدمة العملاء"),
-            TaskType.Contact or TaskType.FollowUp or TaskType.Confirmation or TaskType.Placement =>
-                currentUser.IsDepartmentManager("المبيعات"),
-            _ => false
-        };
-
-        if (!isAllowed)
-        {
-            throw new ForbiddenException("لا تملك الصلاحيات الكافية لإنشاء هذا النوع من المهام");
-        }
-    }
-
-
-    private static LeadStatus? MapTaskTypeToLeadStatus(TaskType taskType) => taskType switch
-    {
-        TaskType.Contact => LeadStatus.Contacting,      
-        TaskType.FollowUp => LeadStatus.FollowingUp,     
-        TaskType.Confirmation => LeadStatus.Confirming,  
-        TaskType.Placement => LeadStatus.Assigning,      
-        _ => null
-    };
 }

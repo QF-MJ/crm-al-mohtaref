@@ -30,7 +30,7 @@ public class UpdateLeadStatusCommandHandlerTests
 
     // ───────────── Helpers ─────────────
 
-    private UpdateLeadStatusCommand Command(LeadStatus status = LeadStatus.Contacting) => new(_leadId, status);
+    private UpdateLeadStatusCommand Command(LeadStatus status = LeadStatus.New) => new(_leadId, status);
 
     private void GivenLeadExists(bool exists, CancellationToken ct = default) =>
         _leads.Setup(r => r.ExistsAsync(_leadId, ct)).ReturnsAsync(exists);
@@ -114,9 +114,9 @@ public class UpdateLeadStatusCommandHandlerTests
         GivenLeadExists(true);
         GivenSalesManager();
 
-        await _handler.Handle(Command(LeadStatus.Responded), default);
+        await _handler.Handle(Command(LeadStatus.New), default);
 
-        _leads.Verify(r => r.UpdateStatusAsync(_leadId, LeadStatus.Responded, It.IsAny<CancellationToken>()), Times.Once);
+        _leads.Verify(r => r.UpdateStatusAsync(_leadId, LeadStatus.New, It.IsAny<CancellationToken>()), Times.Once);
         _tasks.Verify(r => r.IsLeadAssignedToUserAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -139,9 +139,9 @@ public class UpdateLeadStatusCommandHandlerTests
         GivenLeadExists(true);
         GivenAssigned(true);
 
-        await _handler.Handle(Command(LeadStatus.FollowingUp), default);
+        await _handler.Handle(Command(LeadStatus.New), default);
 
-        _leads.Verify(r => r.UpdateStatusAsync(_leadId, LeadStatus.FollowingUp, It.IsAny<CancellationToken>()), Times.Once);
+        _leads.Verify(r => r.UpdateStatusAsync(_leadId, LeadStatus.New, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

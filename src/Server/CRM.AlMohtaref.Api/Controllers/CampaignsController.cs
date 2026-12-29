@@ -60,6 +60,13 @@ public sealed class CampaignsController(ISender sender) : ControllerBase
         return NoContent();
     }
 
+    [HttpPatch("leads/{id:guid}/contact-status")]
+    public async Task<IActionResult> UpdateContactStatus([FromRoute] Guid id, [FromBody] UpdateContactStatusRequest request, CancellationToken ct)
+    {
+        await sender.Send(request.ToCommand(id), ct);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/sheets/sync")]
     public async Task<IActionResult> SyncSheets([FromRoute] Guid id, CancellationToken ct)
     {

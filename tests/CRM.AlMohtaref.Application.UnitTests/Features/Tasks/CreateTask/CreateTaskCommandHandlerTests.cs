@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
+using CRM.AlMohtaref.Application.Common.Interfaces.Services;
 using CRM.AlMohtaref.Application.Features.Tasks.CreateTask;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
@@ -28,6 +29,7 @@ public class CreateTaskCommandHandlerTests
     private readonly Mock<ICurrentUserService> _currentUser = new();
     private readonly Mock<IUnitOfWork> _uow = new();
     private readonly Mock<ICampaignLeadRepository> _lead = new();
+    private readonly Mock<IStudentStatusUpdateService> _studentStatus = new();
     private readonly CreateTaskCommandHandler _handler;
 
     private readonly Guid _callerId = Guid.NewGuid();
@@ -49,7 +51,7 @@ public class CreateTaskCommandHandlerTests
     {
         _handler = new CreateTaskCommandHandler(
             _tasks.Object, _campaigns.Object, _issues.Object,
-            _contacts.Object, _users.Object, _lead.Object, _currentUser.Object, _uow.Object);
+            _contacts.Object, _users.Object, _lead.Object, _currentUser.Object, _uow.Object, _studentStatus.Object);
 
         _currentUser.SetupGet(c => c.UserId).Returns(_callerId);
         _currentUser.SetupGet(c => c.Permissions).Returns(_permissions);
@@ -89,10 +91,10 @@ public class CreateTaskCommandHandlerTests
     // ---------- Helpers ----------
 
     private static bool IsOperational(TaskType t) =>
-        t is TaskType.Contact or TaskType.FollowUp or TaskType.Confirmation or TaskType.Placement;
+        t is TaskType.Contact or TaskType.Payment or TaskType.Placement;
 
     private CreateTaskCommand Cmd(TaskType type = TaskType.Normal, Guid? assignedTo = null) => new(
-        Title: "متابعة العملاء",
+        Title: "دفع العملاء",
         Description: "وصف المهمة",
         Type: type,
         TaskStatus: TaskStatus.InProgress,
@@ -121,8 +123,7 @@ public class CreateTaskCommandHandlerTests
         new object[] { TaskType.Campaign, "التسويق" },
         new object[] { TaskType.Issue, "خدمة العملاء" },
         new object[] { TaskType.Contact, "المبيعات" },
-        new object[] { TaskType.FollowUp, "المبيعات" },
-        new object[] { TaskType.Confirmation, "المبيعات" },
+        new object[] { TaskType.Payment, "المبيعات" },
         new object[] { TaskType.Placement, "المبيعات" },
     };
 

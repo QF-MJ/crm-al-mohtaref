@@ -72,23 +72,21 @@ internal static class TaskSeedRules
     public static readonly Dictionary<string, string> TaskTitles = new()
     {
         ["Contact"] = "تواصل أولي مع عملاء جدد",
-        ["FollowUp"] = "متابعة العملاء بعد الاستجابة",
-        ["Confirmation"] = "تثبيت العميل بالكورس",
+        ["Payment"] = "دفع العملاء بعد الاستجابة",
         ["Placement"] = "تسكين الطلاب في المجموعات المناسبة",
         ["Normal"] = "مراجعة تقارير الأداء الأسبوعية",
         ["Issue"] = "مشكلة في دخول الطالب للمنصة",
         ["Campaign"] = "إدارة الحملة: "
     };
 
-    // sub-task title = prefix + contact name (General = under Issue tasks)
     public static readonly Dictionary<string, string> SubTaskPrefix = new()
     {
         ["Contact"] = "تواصل مع: ",
-        ["FollowUp"] = "متابعة: ",
-        ["Confirmation"] = "تثبيت التسجيل: ",
+        ["Payment"] = "دفع: ",
         ["Placement"] = "تسكين طلاب: ",
         ["General"] = "متابعة فرعية لطلاب ولي الأمر: "
     };
+
 
     // status of the first 16 Normal / Issue tasks (then it repeats)
     public static readonly TaskState[] GeneralStatuses =
@@ -97,7 +95,7 @@ internal static class TaskSeedRules
         TaskState.Cancelled, TaskState.InProgress, TaskState.Completed, TaskState.Pending
     };
 
-    public static readonly TaskType[] Stages = { TaskType.Contact, TaskType.FollowUp, TaskType.Confirmation, TaskType.Placement };
+    public static readonly TaskType[] Stages = { TaskType.Contact, TaskType.Payment, TaskType.Placement };
     public static readonly TaskState[] States = { TaskState.Completed, TaskState.InProgress, TaskState.Pending };
 
     private static List<(TaskType Stage, TaskState Status)> L(params (TaskType, TaskState)[] steps)
@@ -108,23 +106,24 @@ internal static class TaskSeedRules
     // lead status number (LeadStatus enum) -> tasks that must exist for that student
     public static List<(TaskType Stage, TaskState Status)> Chain(int lead, int index)
     {
-        const TaskType C = TaskType.Contact, F = TaskType.FollowUp, K = TaskType.Confirmation, P = TaskType.Placement;
+        const TaskType C = TaskType.Contact, Pay = TaskType.Payment, P = TaskType.Placement;
         const TaskState pend = TaskState.Pending, prog = TaskState.InProgress, done = TaskState.Completed;
 
         return lead switch
         {
-            1 => index % 2 == 0 ? L() : L((C, pend)),                 // New
-            2 => L((C, prog)),                                        // Contacting
-            3 => L((C, done)),                                        // ContactFailed
-            4 => L((C, done), (F, pend)),                             // Responded
-            5 => L((C, done), (F, prog)),                             // FollowingUp
-            6 => L((C, done), (F, done)),                             // FollowUpFailed
-            7 => L((C, done), (F, done), (K, prog)),                  // Confirming
-            8 => L((C, done), (F, done), (K, done), (P, pend)),       // Confirmed
-            9 => L((C, done), (F, done), (K, done), (P, prog)),       // Assigning
-            10 => L((C, done), (F, done), (K, done), (P, done)),      // Assigned
+            1 => index % 2 == 0 ? L() : L((C, pend)),      // New
+            2 => L((C, prog)),                             // Contacting
+            3 => L((C, done)),                             // ContactFailed
+            4 => L((C, done), (Pay, pend)),                // Responded
+            5 => L((C, done), (Pay, prog)),                // Payment / FollowingUp
+            6 => L((C, done), (Pay, done)),                // Payment / FollowUpFailed
+            7 => L((C, done), (Pay, done)),                // Confirming
+            8 => L((C, done), (Pay, done), (P, pend)),     // Confirmed
+            9 => L((C, done), (Pay, done), (P, prog)),     // Assigning
+            10 => L((C, done), (Pay, done), (P, done)),    // Assigned
             _ => L()
         };
+
     }
 
     // Completed tasks sit in the past (earlier stage = earlier dates), in-progress around RefDate, pending in the future.

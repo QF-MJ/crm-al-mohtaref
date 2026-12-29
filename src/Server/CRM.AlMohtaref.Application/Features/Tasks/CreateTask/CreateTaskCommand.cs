@@ -7,6 +7,7 @@ namespace CRM.AlMohtaref.Application.Features.Tasks.CreateTask;
 
 [AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
 [AuthorizePermissions(Role = Role.Manager, Department = "المبيعات")]
+[AuthorizePermissions(Role = Role.Employee, Department = "المبيعات")]
 [AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]
 [AuthorizePermissions(Role = Role.Manager, Department = "التوجيه الأكاديمي")]
 [AuthorizePermissions(Role = Role.Manager, Department = "خدمة العملاء")]
