@@ -26,6 +26,8 @@ export interface ContactFilters {
   trackId?: string
   /** enum LeadStatus */
   leadStatus?: number
+  /** enum ContactStatus — حالة التواصل في الحملة */
+  contactStatus?: number
   /** Guids — الباك يطابق كل الوسوم المحددة (AND) */
   tagIds?: string[]
   studentName?: string
@@ -99,6 +101,8 @@ export interface StudentCampaignLead {
   id: string
   campaignTitle: string
   leadStatus: string
+  /** حالة التواصل إن أرسلها الباك ضمن كائن الحملة */
+  contactStatus?: string
 }
 
 /** StudentPaymentDto */

@@ -5,11 +5,13 @@ import {
   getCampaignTask,
   getTask,
   getTasks,
+  updateContactStatus,
   updateLeadStatus,
   updateTask,
   updateTaskStatus,
 } from './tasks.api'
 import type { LeadStatusValue } from '../leadStatuses'
+import { rememberContactStatus, type ContactStatusValue } from '../contactStatuses'
 import { TASK_STATUSES } from '../taskEnums'
 import type {
   TaskCreateInput,
@@ -130,6 +132,20 @@ export function useUpdateLeadStatus() {
         queryClient.invalidateQueries({ queryKey: tasksKey }),
         queryClient.invalidateQueries({ queryKey: ['contacts'] }),
       ])
+    },
+  })
+}
+
+/** تغيير حالة التواصل (ContactStatus) للعميل المحتمل من تفاصيل المهمة. */
+export function useUpdateContactStatus() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ leadId, status }: { leadId: string; status: ContactStatusValue }) =>
+      updateContactStatus(leadId, status),
+    onSuccess: (_, { leadId, status }) => {
+      rememberContactStatus(leadId, status)
+      void queryClient.invalidateQueries({ queryKey: tasksKey })
+      void queryClient.invalidateQueries({ queryKey: ['contacts'] })
     },
   })
 }

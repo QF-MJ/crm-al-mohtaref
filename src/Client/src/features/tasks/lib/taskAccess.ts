@@ -95,3 +95,13 @@ export function canChangeLeadStatus(
   // المهمة نفسها من الأنواع المعتمدة، أو مهمة فرعية تابعة لواحدة منها
   return isLeadOwnerType(task.typeName) || isLeadOwnerType(task.parentTask?.typeName)
 }
+
+/**
+ * تعديل حالة التواصل (PATCH /campaigns/leads/{id}/contact-status):
+ * [AuthorizePermissions] في UpdateContactStatusCommand تسمح لمدير الإدارة ومدير/موظف المبيعات،
+ * و UpdateContactStatusCommandHandler لا يطبّق فحص IsLeadAssignedToUserAsync،
+ * لذلك يكفي هنا access.can('leads.updateStatus') بغض النظر عن نوع المهمة أو منفذها.
+ */
+export function canChangeContactStatus(access: Access): boolean {
+  return access.can('leads.updateStatus')
+}

@@ -11,38 +11,26 @@ export type LeadStatusValue =
   | 10
   | 11
   | 12
-  | 13
-  | 14
-  | 15
-  | 16
-  | 17
-  | 18
 
 export interface LeadStatusOption {
   value: LeadStatusValue
   label: string
 }
 
-// حالات العميل ثابتة (enum) ولم تعد تُجلب من الـ API. القيم/التسميات تطابق الباك.
+// حالات العميل ثابتة (enum LeadStatus) ومطابقة للترقيم والتسميات الجديدة في الباك.
 export const LEAD_STATUSES: readonly LeadStatusOption[] = [
   { value: 1, label: 'جديد' },
-  { value: 2, label: 'جاري التواصل' },
-  { value: 3, label: 'فشل التواصل' },
-  { value: 4, label: 'تم الرد' },
-  { value: 5, label: 'جاري المتابعة' },
-  { value: 6, label: 'فشلت المتابعة' },
-  { value: 7, label: 'قيد التثبيت' },
-  { value: 8, label: 'مثبّت' },
-  { value: 9, label: 'قيد التسكين' },
-  { value: 10, label: 'تم التسكين' },
-  { value: 11, label: 'مهتم' },
-  { value: 12, label: 'بانتظار الدفع' },
-  { value: 13, label: 'تواصل لاحقاً' },
-  { value: 14, label: 'وقت للتفكير' },
-  { value: 15, label: 'اعتراض الوقت' },
-  { value: 16, label: 'يحتاج خصم' },
-  { value: 17, label: 'يحتاج تقسيط' },
-  { value: 18, label: 'دورة قادمة' },
+  { value: 2, label: 'مهتم' },
+  { value: 3, label: 'طلب وقت للتفكير' },
+  { value: 4, label: 'قيد التفاوض' },
+  { value: 5, label: 'أخذ تجربة' },
+  { value: 6, label: 'اعتذار مطلق' },
+  { value: 7, label: 'تم التثبيت' },
+  { value: 8, label: 'تم التسكين' },
+  { value: 9, label: 'تم الدفع' },
+  { value: 10, label: 'رقم خاطئ' },
+  { value: 11, label: 'دورة أخرى' },
+  { value: 12, label: 'تفاصيل واتس' },
 ] as const
 
 export const LEAD_STATUS_OPTIONS = LEAD_STATUSES.map((status) => ({
@@ -54,4 +42,31 @@ export function leadStatusLabel(value: number | string | undefined): string | un
   if (value === undefined) return undefined
   const numeric = typeof value === 'string' ? Number(value) : value
   return LEAD_STATUSES.find((status) => status.value === numeric)?.label
+}
+
+const LEAD_STATUS_EN_NAMES = [
+  'New',
+  'Interested',
+  'ThinkingTime',
+  'Negotiating',
+  'TrialTaken',
+  'Declined',
+  'Confirmed',
+  'Assigned',
+  'Paid',
+  'WrongNumber',
+  'NextCourse',
+  'WhatsAppDetails',
+] as const
+
+/** يحوّل النص القادم من ToLeadStatusString (أو "New" / اسم التعداد) إلى التسمية العربية المعروضة */
+export function leadStatusLabelFromBackend(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  const trimmed = value.trim()
+  return (
+    LEAD_STATUSES.find((status) => status.label === trimmed)?.label ??
+    LEAD_STATUSES[
+      LEAD_STATUS_EN_NAMES.findIndex((name) => name.toLowerCase() === trimmed.toLowerCase())
+    ]?.label
+  )
 }

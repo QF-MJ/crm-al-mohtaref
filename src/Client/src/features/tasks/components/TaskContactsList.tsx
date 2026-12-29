@@ -4,13 +4,16 @@ import { GraduationCap, Phone, UserRound } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { paths } from '@/app/router/paths'
 import { leadStatusBadgeVariant, leadStatusFromName } from '../leadStatuses'
+import { contactStatusBadgeVariant, contactStatusFromValue } from '../contactStatuses'
 import { ChangeLeadStatusDialog } from './ChangeLeadStatusDialog'
 import type { TaskContact } from '../types'
 
 interface TaskContactsListProps {
   contacts: TaskContact[]
-  /** يُحسب من تفاصيل المهمة؛ يظهر زر التغيير فقط لمن يملك الصلاحية */
+  /** يُحسب من تفاصيل المهمة؛ يظهر تعديل حالة العميل فقط لمن يملك الصلاحية */
   canChangeLeadStatus?: boolean
+  /** تعديل حالة التواصل (ContactStatus) حسب صلاحية المستخدم في الباك */
+  canChangeContactStatus?: boolean
 }
 
 const isValidLeadId = (id: string | undefined): id is string =>
@@ -21,6 +24,7 @@ const isValidLeadId = (id: string | undefined): id is string =>
 export function TaskContactsList({
   contacts,
   canChangeLeadStatus = false,
+  canChangeContactStatus = false,
 }: TaskContactsListProps) {
   const { t } = useTranslation()
   const location = useLocation()
@@ -66,6 +70,9 @@ export function TaskContactsList({
                 const leadStatus = student.lead
                   ? leadStatusFromName(student.lead.status)
                   : undefined
+                const contactStatusValue = contactStatusFromValue(
+                  student.lead?.contactStatus,
+                )
                 return (
                   <li
                     key={student.studentId}
@@ -87,20 +94,41 @@ export function TaskContactsList({
                       </span>
                     )}
                     {student.lead ? (
-                      <span className="flex flex-wrap items-center justify-end gap-2">
-                        <Badge variant={leadStatusBadgeVariant(student.lead.status)}>
-                          {leadStatus
-                            ? t(`tasks.leadStatus.${leadStatus}`)
-                            : student.lead.status || '—'}
-                        </Badge>
-                        {canChangeLeadStatus && isValidLeadId(student.lead.id) && (
-                          <ChangeLeadStatusDialog
-                            leadId={student.lead.id}
-                            studentName={student.studentName}
-                            currentStatus={student.lead.status}
-                          />
-                        )}
-                      </span>
+                      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+                        <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-1.5 text-xs">
+                          <span className="text-slate-500">{t('tasks.contactStatusShort')}</span>
+                          <span className="justify-self-start">
+                            {contactStatusValue ? (
+                              <Badge variant={contactStatusBadgeVariant(contactStatusValue)}>
+                                {t(`tasks.contactStatus.${contactStatusValue}`)}
+                              </Badge>
+                            ) : (
+                              <Badge variant="neutral" dot={false}>
+                                {t('tasks.contactStatusNotSet')}
+                              </Badge>
+                            )}
+                          </span>
+                          <span className="text-slate-500">{t('tasks.leadStatusShort')}</span>
+                          <span className="justify-self-start">
+                            <Badge variant={leadStatusBadgeVariant(student.lead.status)}>
+                              {leadStatus
+                                ? t(`tasks.leadStatus.${leadStatus}`)
+                                : student.lead.status || '—'}
+                            </Badge>
+                          </span>
+                        </div>
+                        {(canChangeLeadStatus || canChangeContactStatus) &&
+                          isValidLeadId(student.lead.id) && (
+                            <ChangeLeadStatusDialog
+                              leadId={student.lead.id}
+                              studentName={student.studentName}
+                              currentStatus={student.lead.status}
+                              currentContactStatus={contactStatusValue}
+                              canChangeLeadStatus={canChangeLeadStatus}
+                              canChangeContactStatus={canChangeContactStatus}
+                            />
+                          )}
+                      </div>
                     ) : (
                       <span className="text-slate-400">{t('tasks.noLeadStatus')}</span>
                     )}

@@ -129,8 +129,10 @@ export interface ParentTask {
 export interface TaskLead {
   /** معرّف CampaignLead المستخدم في PATCH /campaigns/leads/{id}/status */
   id: string
-  /** الاسم العربي للحالة كما يرسله الباك */
+  /** الاسم العربي لحالة العميل كما يرسله الباك (ToLeadStatusString) */
   status: string
+  /** حالة التواصل إن أرسلها الباك (نص عربي أو اسم التعداد أو رقمه) */
+  contactStatus?: string | number
 }
 
 /** TaskStudentDto */

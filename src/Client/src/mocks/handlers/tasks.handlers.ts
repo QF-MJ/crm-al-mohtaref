@@ -2,6 +2,7 @@ import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
 import type { TaskDetail, TaskListItem, TasksPage } from '@/features/tasks'
 import { LEAD_STATUSES, type LeadStatusValue } from '@/features/tasks/leadStatuses'
+import { CONTACT_STATUSES, type ContactStatusValue } from '@/features/tasks/contactStatuses'
 import { mockAccounts, mockSessionAccount, type MockAccount } from './auth.handlers'
 
 // محاكاة مطابقة لسلوك الباك (task/main + task/view-search):
@@ -54,6 +55,8 @@ interface MockStudent {
   /** معرّف CampaignLead كما يرسله الباك في LeadDto.Id */
   leadId: string
   leadStatus: LeadStatusValue
+  /** CampaignLead.ContactStatus — لا يُرسل حالياً في LeadDto، ويُحدَّث عبر PATCH contact-status */
+  leadContactStatus: ContactStatusValue
 }
 
 interface MockContact {
@@ -96,6 +99,7 @@ function relative(days: number, hour = 9): string {
 
 // تغييرات حالة العميل المحتمل تبقى بعد إعادة التحميل كما في الباك
 const LEAD_STATUS_STORAGE_KEY = 'crm-mock-lead-status-changes'
+const LEAD_CONTACT_STATUS_STORAGE_KEY = 'crm-mock-lead-contact-status-changes'
 
 function readLeadStatusChanges(): Record<string, LeadStatusValue> {
   try {
@@ -113,11 +117,28 @@ function saveLeadStatusChange(leadId: string, status: LeadStatusValue) {
   )
 }
 
+function readLeadContactStatusChanges(): Record<string, ContactStatusValue> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LEAD_CONTACT_STATUS_STORAGE_KEY) ?? 'null')
+    return saved && typeof saved === 'object' ? saved : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveLeadContactStatusChange(leadId: string, status: ContactStatusValue) {
+  localStorage.setItem(
+    LEAD_CONTACT_STATUS_STORAGE_KEY,
+    JSON.stringify({ ...readLeadContactStatusChanges(), [leadId]: status }),
+  )
+}
+
 const taskStudent = (suffix: number, name: string, leadNumber: number): MockStudent => ({
   id: profileGuid(suffix),
   name,
   leadId: guid(7003, leadNumber),
   leadStatus: LEAD_STATUSES[leadNumber % LEAD_STATUSES.length].value,
+  leadContactStatus: CONTACT_STATUSES[leadNumber % CONTACT_STATUSES.length].value,
 })
 
 const contacts: MockContact[] = [
@@ -155,10 +176,13 @@ const contacts: MockContact[] = [
 
 // طبّق الحالات المحفوظة في localStorage على البيانات الأولية
 const savedLeadStatuses = readLeadStatusChanges()
+const savedLeadContactStatuses = readLeadContactStatusChanges()
 for (const contact of contacts) {
   for (const student of contact.students) {
     const saved = savedLeadStatuses[student.leadId]
     if (saved) student.leadStatus = saved
+    const savedContact = savedLeadContactStatuses[student.leadId]
+    if (savedContact) student.leadContactStatus = savedContact
   }
 }
 
@@ -378,6 +402,14 @@ function canChangeLeadStatus(me: MockAccount, contactId: string) {
   )
 }
 
+/** UpdateContactStatusCommand [AuthorizePermissions]: مدير الإدارة، مدير المبيعات، أو موظف المبيعات */
+function canChangeContactStatus(me: MockAccount) {
+  return (
+    isAdminManager(me) ||
+    me.permissions.some((p) => p.departmentName === SALES_DEPARTMENT)
+  )
+}
+
 function findLead(leadId: string) {
   for (const contact of contacts) {
     const student = contact.students.find((item) => sameId(item.leadId, leadId))
@@ -392,8 +424,11 @@ const parseDate = (value: string | null) => {
   return Number.isNaN(time) ? undefined : time
 }
 
+// يطابق ToLeadStatusString في الباك: لا تشمل الحالة New فترجع بالإنجليزية "New"
 const leadStatusName = (value: LeadStatusValue) =>
-  LEAD_STATUSES.find((status) => status.value === value)?.backendName ?? value
+  value === 'New'
+    ? 'New'
+    : (LEAD_STATUSES.find((status) => status.value === value)?.backendName ?? value)
 
 const contactsOf = (task: MockTask, withStudents: boolean) =>
   task.contactIds
@@ -710,6 +745,30 @@ export const tasksHandlers = [
 
     found.student.leadStatus = body.status
     saveLeadStatusChange(found.student.leadId, body.status)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // CampaignsController.UpdateContactStatus: يحدّث CampaignLead.ContactStatus ويرجّع 204
+  http.patch(`${env.apiUrl}/campaigns/leads/:leadId/contact-status`, async ({ request, params }) => {
+    await delay(250)
+    const me = mockSessionAccount(request)
+    if (!me) return error(401, 'Unauthorized')
+
+    const body = (await request.json()) as { status?: ContactStatusValue }
+    if (!body.status || !CONTACT_STATUSES.some((item) => item.value === body.status)) {
+      return error(400, 'حالة التواصل غير صالحة')
+    }
+
+    const leadId = String(params.leadId)
+    const found = findLead(leadId)
+    if (!found) return error(404, `العميل بالمعرف ${leadId} غير موجود`)
+
+    if (!canChangeContactStatus(me)) {
+      return error(403, 'ليس لديك صلاحية لتعديل حالة التواصل')
+    }
+
+    found.student.leadContactStatus = body.status
+    saveLeadContactStatusChange(found.student.leadId, body.status)
     return new HttpResponse(null, { status: 204 })
   }),
 

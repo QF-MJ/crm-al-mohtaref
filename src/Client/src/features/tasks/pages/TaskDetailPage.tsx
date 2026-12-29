@@ -20,6 +20,7 @@ import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
 import { TaskContactsList } from '../components/TaskContactsList'
 import { DeleteTaskButton } from '../components/DeleteTaskDialog'
 import {
+  canChangeContactStatus,
   canChangeLeadStatus,
   canChangeTaskStatus,
   canEditTask,
@@ -86,6 +87,7 @@ export function TaskDetailPage() {
   const canChangeStatus = canChangeTaskStatus(task, access, userId, managedUsersQuery.data)
   const canDelete = access.can('tasks.delete')
   const canChangeLead = canChangeLeadStatus(task, access, userId)
+  const canChangeContact = canChangeContactStatus(access)
   const locale = i18n.language
   const userLink = (user: TaskUser | undefined) => (
     <UserName
@@ -171,7 +173,11 @@ export function TaskDetailPage() {
               title={t('tasks.contactsCard')}
               description={t('tasks.contactsCardHint')}
             >
-              <TaskContactsList contacts={task.contacts} canChangeLeadStatus={canChangeLead} />
+              <TaskContactsList
+                contacts={task.contacts}
+                canChangeLeadStatus={canChangeLead}
+                canChangeContactStatus={canChangeContact}
+              />
             </Card>
           )}
 
@@ -199,6 +205,7 @@ export function TaskDetailPage() {
                       <TaskContactsList
                         contacts={subTask.contacts}
                         canChangeLeadStatus={canChangeLead}
+                        canChangeContactStatus={canChangeContact}
                       />
                     </li>
                   ))}

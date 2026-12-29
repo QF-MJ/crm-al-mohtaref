@@ -9,6 +9,7 @@ import {
   ListPlus,
   Megaphone,
   Phone,
+  PhoneCall,
   Route,
   StickyNote,
   Tag,
@@ -38,12 +39,14 @@ import { useContactLookups } from '@/features/lookups'
 import type { TaskCreateState } from '@/features/tasks'
 import { useContacts } from '../api/contacts.queries'
 import { LEAD_STATUS_OPTIONS } from '../leadStatuses'
+import { CONTACT_STATUS_OPTIONS } from '../contactStatuses'
 import type { Contact, ContactFilters } from '../types'
 
 // الفلاتر المطبقة ورقم الصفحة تعيش في الرابط، فتبقى عند الرجوع من صفحة أخرى
 function filtersFromParams(params: URLSearchParams): ContactFilters {
   const page = Number(params.get('page'))
   const lead = params.get('lead')
+  const contactStatus = params.get('contactStatus')
   const tags = params.get('tags')?.split(',').filter(Boolean)
   return {
     pageNumber: Number.isInteger(page) && page > 1 ? page : 1,
@@ -53,6 +56,10 @@ function filtersFromParams(params: URLSearchParams): ContactFilters {
     campaignId: params.get('campaign') || undefined,
     trackId: params.get('track') || undefined,
     leadStatus: lead && !Number.isNaN(Number(lead)) ? Number(lead) : undefined,
+    contactStatus:
+      contactStatus && !Number.isNaN(Number(contactStatus))
+        ? Number(contactStatus)
+        : undefined,
     tagIds: tags?.length ? tags : undefined,
   }
 }
@@ -65,6 +72,7 @@ function paramsFromFilters(filters: ContactFilters) {
     campaign: filters.campaignId,
     track: filters.trackId,
     lead: filters.leadStatus,
+    contactStatus: filters.contactStatus,
     tags: filters.tagIds?.join(','),
     page: filters.pageNumber > 1 ? filters.pageNumber : undefined,
   })
@@ -157,6 +165,10 @@ export function ContactsPage() {
     value: String(option.value),
     label: option.label,
   }))
+  const contactStatusOptions: FilterOption[] = CONTACT_STATUS_OPTIONS.map((option) => ({
+    value: String(option.value),
+    label: option.label,
+  }))
 
   const patchFilters = (patch: Partial<ContactFilters>) => {
     setSelected(new Map())
@@ -175,6 +187,7 @@ export function ContactsPage() {
     filters.campaignId ||
     filters.trackId ||
     filters.leadStatus !== undefined ||
+    filters.contactStatus !== undefined ||
     filters.tagIds?.length,
   )
   const labelOf = (options: FilterOption[], value: string | undefined) =>
@@ -264,6 +277,31 @@ export function ContactsPage() {
                     value={filters.leadStatus === undefined ? '' : String(filters.leadStatus)}
                     onSelect={(leadStatus) => {
                       patchFilters({ leadStatus: Number(leadStatus) })
+                      close()
+                    }}
+                  />
+                )}
+              </FilterPill>
+              <FilterPill
+                icon={PhoneCall}
+                label={t('contacts.contactStatus')}
+                value={
+                  filters.contactStatus !== undefined
+                    ? labelOf(contactStatusOptions, String(filters.contactStatus))
+                    : undefined
+                }
+                onClear={() => patchFilters({ contactStatus: undefined })}
+              >
+                {(close) => (
+                  <OptionList
+                    options={contactStatusOptions}
+                    value={
+                      filters.contactStatus === undefined
+                        ? ''
+                        : String(filters.contactStatus)
+                    }
+                    onSelect={(contactStatus) => {
+                      patchFilters({ contactStatus: Number(contactStatus) })
                       close()
                     }}
                   />

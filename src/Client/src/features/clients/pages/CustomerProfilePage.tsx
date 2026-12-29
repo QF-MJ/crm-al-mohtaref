@@ -28,6 +28,8 @@ import type {
 import { contactProfileKey, useContactProfile } from '../api/contacts.profile.queries'
 import { getContactProfile } from '../api/contacts.profile.api'
 import { profileSectionsFor } from '../lib/profileSections'
+import { leadStatusLabelFromBackend } from '../leadStatuses'
+import { contactStatusLabelFromBackend } from '../contactStatuses'
 import { useCreateNote } from '../api/contacts.queries'
 import { useAccess } from '@/permissions/useAccess'
 import { NoteForm } from '../components/NoteForm'
@@ -77,10 +79,16 @@ function buildSections(profile: UnifiedProfile, t: TFunction): ContactProfileSec
   const studentTags = student?.tags
   const enrollments = student?.enrollments
 
-  const leadRows = (leads ?? []).map((lead) => ({
-    title: lead.campaignTitle,
-    meta: lead.leadStatus,
-  }))
+  const leadRows = (leads ?? []).map((lead) => {
+    const contactLabel = contactStatusLabelFromBackend(lead.contactStatus)
+    return {
+      title: lead.campaignTitle,
+      meta: leadStatusLabelFromBackend(lead.leadStatus) ?? lead.leadStatus,
+      description: contactLabel
+        ? `${t('contacts.contactStatus')}: ${contactLabel}`
+        : undefined,
+    }
+  })
 
   const noteRows = (notes ?? []).map((note) => ({
     title: note.text,

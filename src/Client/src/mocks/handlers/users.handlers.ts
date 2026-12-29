@@ -44,11 +44,19 @@ const tracks = [
 ]
 
 const leadStatuses = [
-  { id: guid(401), name: 'جديد' },
-  { id: guid(402), name: 'تم التواصل' },
-  { id: guid(403), name: 'مسجل' },
-  { id: guid(404), name: 'غير مهتم' },
-]
+  'New',
+  'مهتم',
+  'طلب وقت للتفكير',
+  'قيد التفاوض',
+  'أخذ تجربة',
+  'اعتذار مطلق',
+  'تم التثبيت',
+  'تم التسكين',
+  'تم الدفع',
+  'رقم خاطئ',
+  'دورة أخرى',
+  'تفاصيل واتس',
+].map((name, index) => ({ id: guid(401 + index), name }))
 
 const seededNames = [
   'مدير النظام',
@@ -415,7 +423,8 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
             {
               id: guid(9100 + studentIndex),
               campaignTitle: 'حملة العودة للمدرسة',
-              leadStatus: studentIndex === 0 ? 'قيد المتابعة' : 'تم التثبيت',
+              leadStatus: studentIndex === 0 ? 'مهتم' : 'تم التثبيت',
+              contactStatus: studentIndex === 0 ? 'لم يرد' : 'تم التواصل',
             },
             {
               id: guid(9200 + studentIndex),

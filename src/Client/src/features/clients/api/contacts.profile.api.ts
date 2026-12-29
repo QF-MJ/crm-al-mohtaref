@@ -109,6 +109,7 @@ function normalizeCampaignLead(lead: StudentCampaignLead): StudentCampaignLead {
     id: String(lead.id ?? ''),
     campaignTitle: text(lead.campaignTitle) ?? '',
     leadStatus: text(lead.leadStatus) ?? '',
+    ...(text(lead.contactStatus) ? { contactStatus: text(lead.contactStatus) } : {}),
   }
 }
 
