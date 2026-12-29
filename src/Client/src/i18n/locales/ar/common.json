@@ -1139,7 +1139,7 @@
     },
     "changeLeadStatus": "تغيير الحالة",
     "changeLeadStatusFor": "تغيير حالة {{student}}",
-    "changeLeadStatusTitle": "تغيير حالة العميل",
+    "changeLeadStatusTitle": "تغيير الحالة",
     "changeLeadStatusMessage": "اختر الحالة الجديدة للطالب «{{student}}».",
     "leadStatusField": "حالة العميل المحتمل",
     "contactStatusField": "حالة التواصل",

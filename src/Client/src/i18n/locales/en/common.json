@@ -1136,7 +1136,7 @@
     },
     "changeLeadStatus": "Change status",
     "changeLeadStatusFor": "Change status of {{student}}",
-    "changeLeadStatusTitle": "Change customer status",
+    "changeLeadStatusTitle": "Change status",
     "changeLeadStatusMessage": "Choose the new status for {{student}}.",
     "leadStatusField": "Lead status",
     "contactStatusField": "Contact status",

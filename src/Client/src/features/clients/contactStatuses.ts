@@ -15,10 +15,13 @@ export const CONTACT_STATUSES: readonly ContactStatusOption[] = [
   { value: 5, label: 'قيد التواصل' },
 ] as const
 
-export const CONTACT_STATUS_OPTIONS = CONTACT_STATUSES.map((status) => ({
-  value: String(status.value),
-  label: status.label,
-}))
+// «قيد التواصل» (5) غير متاحة للاختيار في القوائم، مع بقاء تسميتها للعرض إن وردت من الباك
+export const CONTACT_STATUS_OPTIONS = CONTACT_STATUSES.filter((status) => status.value !== 5).map(
+  (status) => ({
+    value: String(status.value),
+    label: status.label,
+  }),
+)
 
 export function contactStatusLabel(value: number | string | undefined): string | undefined {
   if (value === undefined) return undefined
@@ -26,7 +29,13 @@ export function contactStatusLabel(value: number | string | undefined): string |
   return CONTACT_STATUSES.find((status) => status.value === numeric)?.label
 }
 
-const CONTACT_STATUS_EN_NAMES = ['None', 'NoAnswer', 'Contacted', 'CallLater', 'Contacting'] as const
+const CONTACT_STATUS_EN_NAMES = [
+  'None',
+  'NoAnswer',
+  'Contacted',
+  'CallLater',
+  'Contacting',
+] as const
 
 /** يقبل النص العربي أو اسم التعداد الإنجليزي ويعيد التسمية العربية */
 export function contactStatusLabelFromBackend(value: string | undefined): string | undefined {

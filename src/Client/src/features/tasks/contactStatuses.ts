@@ -20,6 +20,11 @@ export const CONTACT_STATUSES: readonly ContactStatusOption[] = [
   { value: 'Contacting', code: 5, backendName: 'قيد التواصل' },
 ]
 
+// «قيد التواصل» (Contacting) لا تُعرض كخيار يدوي في القوائم، لكنها تبقى مقروءة للشارة إن كانت محفوظة في الباك.
+export const SELECTABLE_CONTACT_STATUSES: readonly ContactStatusOption[] = CONTACT_STATUSES.filter(
+  (status) => status.value !== 'Contacting',
+)
+
 export const CONTACT_STATUS_BADGE: Record<ContactStatusValue, BadgeVariant> = {
   None: 'neutral',
   NoAnswer: 'danger',
@@ -37,10 +42,7 @@ export function contactStatusFromValue(
   if (value === undefined || value === null || value === '') return undefined
   const raw = normalize(String(value))
   return CONTACT_STATUSES.find(
-    (status) =>
-      status.value === raw ||
-      status.backendName === raw ||
-      String(status.code) === raw,
+    (status) => status.value === raw || status.backendName === raw || String(status.code) === raw,
   )?.value
 }
 
