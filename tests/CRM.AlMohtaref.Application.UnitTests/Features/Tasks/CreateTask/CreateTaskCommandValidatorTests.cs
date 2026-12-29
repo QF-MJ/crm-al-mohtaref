@@ -50,6 +50,7 @@ public class CreateTaskCommandValidatorTests
     {
         new object[] { TaskType.Contact },
         new object[] { TaskType.Payment },
+        new object[] { TaskType.Issue },
         new object[] { TaskType.Placement },
     };
 

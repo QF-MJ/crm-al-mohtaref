@@ -1,4 +1,5 @@
-﻿using CRM.AlMohtaref.Domain.Entities.Users;
+﻿using CRM.AlMohtaref.Domain.Entities.Campaigns;
+using CRM.AlMohtaref.Domain.Entities.Users;
 
 namespace CRM.AlMohtaref.Domain.Entities.Students;
 
@@ -8,7 +9,7 @@ public class Course
 
     public string Name { get; private set; }
 
-    public DateOnly StartTime { get; private set; }
+    public DateTime StartTime { get; private set; }
 
     public DateOnly EndTime { get; private set; }
 
@@ -21,6 +22,10 @@ public class Course
 
     public Track Track { get; private set; }
 
+    public Guid CampaignId { get; private set; }
+
+    public Campaign Campaign { get; set; }
+
     public ICollection<Enrollment> Enrollments { get; private set; }
 
     private Course()
@@ -30,7 +35,7 @@ public class Course
         Enrollments = new List<Enrollment>();
     }
 
-    public Course(string name, DateOnly startTime, DateOnly endTime, decimal fees, Guid trackId, int maxCapacity)
+    public Course(string name, DateTime startTime, DateOnly endTime, decimal fees, Guid trackId, int maxCapacity)
         : this()
     {
         Name = name;
@@ -41,7 +46,7 @@ public class Course
         MaxCapacity = maxCapacity;
     }
 
-    public void UpdateDetails(string name, DateOnly startTime, DateOnly endTime, decimal fees, Guid trackId, int maxCapacity)
+    public void UpdateDetails(string name, DateTime startTime, DateOnly endTime, decimal fees, Guid trackId, int maxCapacity)
     {
         Name = name;
         StartTime = startTime;

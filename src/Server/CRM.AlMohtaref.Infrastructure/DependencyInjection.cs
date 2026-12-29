@@ -1,4 +1,6 @@
-﻿using CRM.AlMohtaref.Application.Interfaces.Common;
+﻿using CRM.AlMohtaref.Application.Common.Interfaces.Services;
+using CRM.AlMohtaref.Application.Common.Services;
+using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Application.Interfaces.Services;
 //using CRM.AlMohtaref.Infrastructure.Services.BackgroundServices;
@@ -62,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
         services.AddScoped<IIssueRepository, IssueRepository>();
         services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
+        services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
 
         return services;
     }
@@ -76,6 +79,7 @@ public static class DependencyInjection
         services.AddSingleton<IFieldBinder, FieldBinder>();
         services.AddScoped<ISheetRowParser, SheetRowParser>();
         services.AddScoped<IContactResolver, ContactResolver>();
+        services.AddScoped<IStudentStatusUpdateService, StudentStatusUpdateService>();
         // Disabled for now until the notification system is implemented.
         // Once notifications are ready, this job will be enabled and linked to fetch data and notify the Sales Manager for lead distribution.
         //services.AddHostedService<AutoImportContactsJob>();

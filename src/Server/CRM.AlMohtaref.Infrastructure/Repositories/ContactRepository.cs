@@ -46,6 +46,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                 || query.TrackId != null
                 || query.LeadStatus != null
                 || query.ContactStatus != null
+                || query.PaymentStatus != null
                 || (query.TagIds != null && query.TagIds.Any())
                 || query.StudentName != null;
 
@@ -66,6 +67,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                         && (query.LeadStatus == null || cl.Status == query.LeadStatus)
                         && (query.ContactStatus == null || cl.ContactStatus == query.ContactStatus))
                 )
+                && (query.PaymentStatus == null || s.Enrollments.Any( p => p.PaymentStatus == query.PaymentStatus))
             );
 
             var items = await db.Contacts

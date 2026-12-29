@@ -1,5 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Common.Extensions;
+using CRM.AlMohtaref.Application.Common.Interfaces.Services;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Application.Interfaces.Services;
@@ -12,7 +13,7 @@ namespace CRM.AlMohtaref.Application.Features.Tasks.CreateTask;
 
 public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignRepository campaignRepository, IIssueRepository issueRepository,
     IContactRepository contactRepository, IUserRepository userRepository, ICampaignLeadRepository campaignLeadRepository, ICurrentUserService currentUser,
-    IUnitOfWork unitOfWork) 
+    IUnitOfWork unitOfWork, IStudentStatusUpdateService studentStatusUpdateService) 
     : IOwnershipChecker<Guid>, IRequestHandler<CreateTaskCommand, Guid>
 {
     public async Task<Guid> Handle(CreateTaskCommand command, CancellationToken ct)
@@ -75,12 +76,15 @@ public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignR
             var newLeadStatus = command.Type.ToLeadStatus();
             if (newLeadStatus.HasValue && command.ParentTaskId.HasValue)
             {
-                var studentIds = contactStudentsMap.Values
-                    .SelectMany(ids => ids)
-                    .Distinct()
-                    .ToList();
-
-                await campaignLeadRepository.UpdateLeadsStatusAsync(command.ParentTaskId.Value, studentIds, newLeadStatus.Value, ct);
+                if (command.ParentTaskId.HasValue)
+                {
+                    var studentIds = contactStudentsMap.Values.SelectMany(ids => ids).Distinct().ToList();
+                    await studentStatusUpdateService.UpdateStatusByTaskTypeAsync(
+                                command.ParentTaskId.Value,
+                                studentIds,
+                                command.Type,
+                                ct);
+                }
             }
 
 
