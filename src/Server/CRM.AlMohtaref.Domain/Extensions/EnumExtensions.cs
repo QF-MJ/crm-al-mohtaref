@@ -26,7 +26,6 @@ namespace CRM.AlMohtaref.Domain.Extensions
                 LeadStatus.Declined => "اعتذار مطلق",
                 LeadStatus.Confirmed => "تم التثبيت",
                 LeadStatus.Assigned => "تم التسكين",
-                LeadStatus.Paid => "تم الدفع",
                 LeadStatus.WrongNumber => "رقم خاطئ",
                 LeadStatus.NextCourse => "دورة أخرى",
                 LeadStatus.WhatsAppDetails => "تفاصيل واتس",
