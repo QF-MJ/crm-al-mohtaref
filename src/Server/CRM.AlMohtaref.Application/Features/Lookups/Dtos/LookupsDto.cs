@@ -23,5 +23,8 @@ public class LookupsDto {
 
     public IEnumerable<LookupFieldDto>? Fields { get; set; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IEnumerable<LookupFieldDto>? Courses { get; set; }
+
 
 }

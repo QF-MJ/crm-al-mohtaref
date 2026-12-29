@@ -94,5 +94,21 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                 .Select(p => new LookupFieldDto(p.Id, p.DisplayName, p.Configuration.Target))
                 .ToListAsync(ct);
         }
+
+        public async Task<IEnumerable<LookupCourseDto>> GetCoursesAsync(
+           Guid campaignId,
+           CancellationToken ct = default)
+        {
+            return await db.Courses
+                .AsNoTracking()
+                .Where(c =>
+                    c.TrackId == db.Campaigns
+                        .Where(ca => ca.Id == campaignId)
+                        .Select(ca => ca.TrackId)
+                        .FirstOrDefault()
+                    && c.StartTime >  DateOnly.FromDateTime(DateTime.Now))
+                .Select(c => new LookupCourseDto(c.Id, c.Name, c.StartTime))
+                .ToListAsync(ct);
+        }
     }
 }

@@ -25,4 +25,11 @@ public sealed class LookupsController(ISender sender)
     {
         return Ok(await sender.Send(new GetUsersQuery(managerId), ct));
     }
+
+    [HttpGet("campaigns/{campaignId:guid}/courses")]
+    public async Task<ActionResult<IEnumerable<LookupCourseDto>>> GetCourses([FromRoute] Guid campaignId, CancellationToken ct)
+    {
+        return Ok(await sender.Send(new GetCoursesQuery(campaignId), ct));
+    }
+
 }

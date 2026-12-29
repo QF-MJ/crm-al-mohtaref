@@ -22,4 +22,7 @@ public interface ILookupRepository
 
 
     Task<IEnumerable<LookupItemDto>> GetUsersByManagerIdAsync(Guid managerId, CancellationToken ct = default);
+
+    Task<IEnumerable<LookupCourseDto>> GetCoursesByCampaignIdAsync(Guid campaignId, CancellationToken ct = default);
+
 }
