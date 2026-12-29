@@ -95,7 +95,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                 .ToListAsync(ct);
         }
 
-        public async Task<IEnumerable<LookupCourseDto>> GetCoursesAsync(
+        public async Task<IEnumerable<LookupCourseDto>> GetCoursesByCampaignIdAsync(
            Guid campaignId,
            CancellationToken ct = default)
         {
@@ -106,7 +106,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                         .Where(ca => ca.Id == campaignId)
                         .Select(ca => ca.TrackId)
                         .FirstOrDefault()
-                    && c.StartTime >  DateOnly.FromDateTime(DateTime.Now))
+                    && c.StartTime >  DateTime.Now)
                 .Select(c => new LookupCourseDto(c.Id, c.Name, c.StartTime))
                 .ToListAsync(ct);
         }

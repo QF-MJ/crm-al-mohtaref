@@ -48,4 +48,11 @@ public class Enrollment
         Payments.Add(new Payment(createdByUserId, Id, amountPaid, receiptUrl));
         TotalPayment += amountPaid;
     }
+
+
+    public Enrollment(Guid enrolmentId, Guid createdByUserId, Guid courseId, Guid studentId, decimal totalPayment = 0)
+      : this(createdByUserId , courseId , studentId , totalPayment)
+    {
+        this.Id = enrolmentId;
+    }
 }

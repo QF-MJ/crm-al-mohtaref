@@ -2,4 +2,4 @@
 
 namespace CRM.AlMohtaref.Application.Features.Lookups.Dtos;
 
-public sealed record LookupCourseDto(Guid courseId, String courseName , DateOnly startTime);
+public sealed record LookupCourseDto(Guid courseId, String courseName , DateTime startTime);
