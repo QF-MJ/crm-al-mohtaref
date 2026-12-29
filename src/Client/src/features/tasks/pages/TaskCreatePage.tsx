@@ -18,7 +18,12 @@ import { useLookups, useManagedUsers } from '@/features/lookups'
 import { useCampaignTask, useCreateTask } from '../api/tasks.queries'
 import { TASK_STATUSES } from '../taskEnums'
 import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from '../schemas/task.schema'
-import { creatableTaskTypes, OPERATIONAL_TYPES, type CreatableTaskType } from '../lib/taskTypes'
+import {
+  creatableTaskTypes,
+  OPERATIONAL_TYPES,
+  type CreatableTaskType,
+  type ManualTaskType,
+} from '../lib/taskTypes'
 import { inputToApiDate, parseApiDate } from '../lib/dates'
 import type { TaskStatusValue } from '../types'
 
@@ -38,7 +43,6 @@ export interface TaskCreateState {
 const STATUS_VALUES = ['Pending', 'InProgress', 'Completed', 'Cancelled', 'OnHold'] as const
 const TYPE_VALUES = [
   'Normal',
-  'Issue',
   'Campaign',
   'Contact',
   'FollowUp',
@@ -66,7 +70,6 @@ const createSchema = z
     endTime: dateTimeField,
     assignedToUserId: z.string().min(1, 'validation.required'),
     campaignId: z.string(),
-    issueId: z.string(),
   })
   .refine(
     (values) => {
@@ -79,10 +82,6 @@ const createSchema = z
   )
   .refine((values) => values.type !== 'Campaign' || values.campaignId, {
     path: ['campaignId'],
-    message: 'validation.required',
-  })
-  .refine((values) => values.type !== 'Issue' || values.issueId, {
-    path: ['issueId'],
     message: 'validation.required',
   })
 
@@ -114,7 +113,7 @@ export function TaskCreatePage() {
     return types.filter((type) => OPERATIONAL_TYPES.includes(type) === withCustomers)
   }, [access, withCustomers])
 
-  const defaultType: CreatableTaskType =
+  const defaultType: ManualTaskType =
     withCustomers && allowedTypes.includes('Confirmation')
       ? 'Confirmation'
       : (allowedTypes[0] ?? 'Normal')
@@ -135,14 +134,13 @@ export function TaskCreatePage() {
       endTime: '',
       assignedToUserId: sessionUser?.id ?? '',
       campaignId: '',
-      issueId: '',
     },
   })
   const type = useWatch({ control, name: 'type' })
   const needsParent = OPERATIONAL_TYPES.includes(type as CreatableTaskType)
 
   const managedUsersQuery = useManagedUsers(sessionUser?.id, access.isManager)
-  const lookupsQuery = useLookups(['Campaigns', 'Issues'], type === 'Campaign' || type === 'Issue')
+  const lookupsQuery = useLookups(['Campaigns'], type === 'Campaign')
   // المهمة الأم = مهمة الحملة المختارة في صفحة العملاء (طلب واحد، بلا قائمة اختيار)
   const campaignTaskQuery = useCampaignTask(campaign?.id, needsParent)
   const campaignTask = campaignTaskQuery.data
@@ -223,7 +221,6 @@ export function TaskCreatePage() {
         endTime: inputToApiDate(values.endTime),
         assignedToUserId: values.assignedToUserId,
         campaignId: values.type === 'Campaign' ? values.campaignId : undefined,
-        issueId: values.type === 'Issue' ? values.issueId : undefined,
         parentTaskId: needsParent ? campaignTask?.id : undefined,
         subTasks:
           needsParent && customers.length > 0
@@ -316,29 +313,6 @@ export function TaskCreatePage() {
                     onValueChange={field.onChange}
                     disabled={lookupsQuery.isLoading}
                     options={toOptions(lookupsQuery.data?.campaigns, t('tasks.chooseCampaign'))}
-                  />
-                )}
-              />
-            </Field>
-          )}
-
-          {type === 'Issue' && (
-            <Field
-              label={t('tasks.issue')}
-              htmlFor="issueId"
-              error={message(errors.issueId?.message)}
-            >
-              <Controller
-                name="issueId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    id="issueId"
-                    ref={field.ref}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={lookupsQuery.isLoading}
-                    options={toOptions(lookupsQuery.data?.issues, t('tasks.chooseIssue'))}
                   />
                 )}
               />

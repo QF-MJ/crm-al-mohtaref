@@ -50,6 +50,9 @@ export type Capability =
     | 'campaigns.create'
     | 'campaigns.manage'
     | 'campaigns.changeStatus'
+    | 'issues.view'
+    | 'issues.create'
+    | 'issues.manageAll'
     | 'courses.view'
     | 'students.view'
     | 'reports.view'
@@ -172,6 +175,22 @@ export function buildAccess(
 
             case 'campaigns.changeStatus':
                 return isAdmin
+
+            // المشاكل (IssuesController): مدير الإدارة + قسم خدمة العملاء (موظف/مدير).
+            // الموظف يرى ما أُسند إليه أو ما أنشأه فقط؛ الباك يرجع 403 لغير ذلك.
+            case 'issues.view':
+            case 'issues.create':
+                return (
+                    isAdmin ||
+                    departments.includes(DEPARTMENT.customerService)
+                )
+
+            // عرض كل المشاكل وتعديل أي مشكلة: مدير الإدارة أو مدير خدمة العملاء (IsOwnerAsync في الباك).
+            case 'issues.manageAll':
+                return (
+                    isAdmin ||
+                    managerDepartments.includes(DEPARTMENT.customerService)
+                )
 
             // الكورسات: إدارة الكتالوج الأكاديمي + المبيعات المشترِكة إليها + الإدارة.
             case 'courses.view':

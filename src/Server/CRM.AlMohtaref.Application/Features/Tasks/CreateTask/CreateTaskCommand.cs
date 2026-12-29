@@ -10,6 +10,7 @@ namespace CRM.AlMohtaref.Application.Features.Tasks.CreateTask;
 [AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]
 [AuthorizePermissions(Role = Role.Manager, Department = "التوجيه الأكاديمي")]
 [AuthorizePermissions(Role = Role.Manager, Department = "خدمة العملاء")]
+[AuthorizePermissions(Role = Role.Employee, Department = "خدمة العملاء")]
 public record CreateTaskCommand(
     string Title,
     string? Description,
@@ -21,5 +22,6 @@ public record CreateTaskCommand(
     Guid? ParentTaskId,
     Guid? CampaignId,
     Guid? IssueId,
-    List<CreateSubTaskItemCommand>? SubTasks
+    List<CreateSubTaskItemCommand>? SubTasks,
+    bool IsInternal = false
 ) : IRequest<Guid>;

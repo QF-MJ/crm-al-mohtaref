@@ -81,5 +81,40 @@ namespace CRM.AlMohtaref.Domain.Extensions
             CampaignStatus.Rejected => "مرفوضة",
             _ => "غير معروف"
         };
+
+        public static string ToIssueEscalationLevelString(this IssueEscalationLevel level)
+        {
+            return level switch
+            {
+                IssueEscalationLevel.None => "غير مصعّدة",
+                IssueEscalationLevel.CustomerServiceManager => "مصعّدة لمدير خدمة العملاء",
+                IssueEscalationLevel.Administration => "مصعّدة للإدارة",
+                _ => level.ToString()
+            };
+        }
+
+        public static string ToIssueTypeString(this IssueType issueType) => issueType switch
+        {
+            IssueType.Course => "دورة",
+            IssueType.Group => "مجموعة",
+            IssueType.Instructor => "مدرب",
+            IssueType.Session => "جلسة",
+            IssueType.Subscription => "اشتراك",
+            IssueType.Payment => "دفعة مالية",
+            IssueType.Student => "طالب",
+            _ => "غير معروف"
+        };
+
+        public static string ToIssueStatusString(this IssueStatus status)
+        {
+            return status switch
+            {
+                IssueStatus.Open => "مفتوحة",
+                IssueStatus.InProgress => "قيد المعالجة",
+                IssueStatus.Resolved => "تم الحل",
+                IssueStatus.Closed => "مغلقة",
+                _ => status.ToString()
+            };
+        }
     }
 }

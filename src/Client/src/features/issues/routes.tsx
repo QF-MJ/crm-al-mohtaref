@@ -1,35 +1,30 @@
 import type { AppRoute } from '@/types/router'
-import { UnavailableRoute } from '@/components/common/UnavailableRoute'
+import { IssuesPage } from './pages/IssuesPage'
+import { IssueCreatePage } from './pages/IssueCreatePage'
+import { IssueDetailPage } from './pages/IssueDetailPage'
+import { IssueEditPage } from './pages/IssueEditPage'
 
+// صلاحية التعديل لكل مشكلة (المنشئ أو المدير) تُفحص داخل IssueEditPage
 export const issuesRoutes: AppRoute[] = [
   {
     path: 'issues',
-    element: (
-      <UnavailableRoute
-        titleKey="features.unavailable.issuesTitle"
-        descriptionKey="features.unavailable.issuesDescription"
-      />
-    ),
-    handle: { capability: 'modules.preview' },
+    element: <IssuesPage />,
+    handle: { capability: 'issues.view' },
   },
   {
+    // مسار ثابت: React Router يقدّمه على issues/:issueId
     path: 'issues/new',
-    element: (
-      <UnavailableRoute
-        titleKey="features.unavailable.issueCreateTitle"
-        descriptionKey="features.unavailable.issueCreateDescription"
-      />
-    ),
-    handle: { capability: 'modules.preview' },
+    element: <IssueCreatePage />,
+    handle: { capability: 'issues.create' },
   },
   {
     path: 'issues/:issueId',
-    element: (
-      <UnavailableRoute
-        titleKey="features.unavailable.issueDetailsTitle"
-        descriptionKey="features.unavailable.issueDetailsDescription"
-      />
-    ),
-    handle: { capability: 'modules.preview' },
+    element: <IssueDetailPage />,
+    handle: { capability: 'issues.view' },
+  },
+  {
+    path: 'issues/:issueId/edit',
+    element: <IssueEditPage />,
+    handle: { capability: 'issues.view' },
   },
 ]
