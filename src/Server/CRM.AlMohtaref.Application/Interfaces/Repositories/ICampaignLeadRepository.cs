@@ -9,4 +9,7 @@ public interface ICampaignLeadRepository :
     IUpdateStatusRepository<CampaignLead, Guid, LeadStatus>
 {
     Task UpdateLeadsStatusAsync(Guid campaignTaskId, IEnumerable<Guid> studentIds, LeadStatus status, CancellationToken ct = default);
+
+    Task UpdateContactStatusAsync(Guid id, ContactStatus status, CancellationToken cancellationToken = default);
+
 }

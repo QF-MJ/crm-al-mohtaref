@@ -144,10 +144,8 @@ public class CreateTaskCommandHandler(ITaskRepository taskRepository, ICampaignR
 
     private static LeadStatus? MapTaskTypeToLeadStatus(TaskType taskType) => taskType switch
     {
-        TaskType.Contact => LeadStatus.Contacting,      
-        TaskType.FollowUp => LeadStatus.FollowingUp,     
-        TaskType.Confirmation => LeadStatus.Confirming,  
-        TaskType.Placement => LeadStatus.Assigning,      
+        TaskType.Placement => LeadStatus.Assigned,
         _ => null
     };
+
 }

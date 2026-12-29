@@ -19,6 +19,8 @@ public class CampaignLead
 
     public LeadStatus Status { get; private set; }
 
+    public ContactStatus ContactStatus {  get; set; }
+
     public Student Student { get; private set; }
 
     private CampaignLead()

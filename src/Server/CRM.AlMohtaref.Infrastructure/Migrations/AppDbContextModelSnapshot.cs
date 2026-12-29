@@ -82,6 +82,9 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Property<Guid>("CampaignId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("ContactStatus")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("PlatformCampaignId")
                         .HasColumnType("uniqueidentifier");
 

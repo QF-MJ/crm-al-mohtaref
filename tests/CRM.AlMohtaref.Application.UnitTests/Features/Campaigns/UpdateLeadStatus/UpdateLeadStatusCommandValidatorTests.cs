@@ -19,7 +19,7 @@ public class UpdateLeadStatusCommandValidatorTests
     [Fact]
     public void ValidCommand_HasNoErrors()
     {
-        _validator.TestValidate(new UpdateLeadStatusCommand(Guid.NewGuid(), LeadStatus.Contacting))
+        _validator.TestValidate(new UpdateLeadStatusCommand(Guid.NewGuid(), LeadStatus.New))
             .ShouldNotHaveAnyValidationErrors();
     }
 

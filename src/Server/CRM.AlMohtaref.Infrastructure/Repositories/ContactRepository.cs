@@ -45,6 +45,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
             bool hasStudentFilters = query.CampaignId != null
                 || query.TrackId != null
                 || query.LeadStatus != null
+                || query.ContactStatus != null
                 || (query.TagIds != null && query.TagIds.Any())
                 || query.StudentName != null;
 
@@ -58,11 +59,12 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                         || s.StudentTags.Any(st => st.TagId == tagId))
                 )
                 && (
-                    (query.CampaignId == null && query.TrackId == null && query.LeadStatus == null)
+                    (query.CampaignId == null && query.TrackId == null && query.LeadStatus == null && query.ContactStatus == null)
                     || s.CampaignLeads.Any(cl =>
                         (query.CampaignId == null || cl.Campaign.Id == query.CampaignId)
                         && (query.TrackId == null || cl.Campaign.TrackId == query.TrackId)
-                        && (query.LeadStatus == null || cl.Status == query.LeadStatus))
+                        && (query.LeadStatus == null || cl.Status == query.LeadStatus)
+                        && (query.ContactStatus == null || cl.ContactStatus == query.ContactStatus))
                 )
             );
 

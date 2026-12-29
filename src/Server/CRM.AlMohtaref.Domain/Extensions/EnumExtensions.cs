@@ -19,27 +19,21 @@ namespace CRM.AlMohtaref.Domain.Extensions
         {
             return status switch
             {
-                LeadStatus.New => "جديد",
-                LeadStatus.Contacting => "جاري التواصل",
-                LeadStatus.ContactFailed => "فشل التواصل",
-                LeadStatus.Responded => "تم الرد",
-                LeadStatus.FollowingUp => "جاري المتابعة",
-                LeadStatus.FollowUpFailed => "فشلت المتابعة",
-                LeadStatus.Confirming => "قيد التثبيت",
-                LeadStatus.Confirmed => "مثبّت",
-                LeadStatus.Assigning => "قيد التسكين",
-                LeadStatus.Assigned => "تم التسكين",
                 LeadStatus.Interested => "مهتم",
-                LeadStatus.WaitingForPayment => "بانتظار الدفع",
-                LeadStatus.ContactLater => "تواصل لاحقاً",
-                LeadStatus.ThinkingTime => "وقت للتفكير",
-                LeadStatus.TimeObjection => "اعتراض الوقت",
-                LeadStatus.NeedsDiscount => "يحتاج خصم",
-                LeadStatus.NeedsInstallment => "يحتاج تقسيط",
-                LeadStatus.NextCourse => "دورة قادمة",
+                LeadStatus.ThinkingTime => "طلب وقت للتفكير",
+                LeadStatus.Negotiating => "قيد التفاوض",
+                LeadStatus.TrialTaken => "أخذ تجربة",
+                LeadStatus.Declined => "اعتذار مطلق",
+                LeadStatus.Confirmed => "تم التثبيت",
+                LeadStatus.Assigned => "تم التسكين",
+                LeadStatus.Paid => "تم الدفع",
+                LeadStatus.WrongNumber => "رقم خاطئ",
+                LeadStatus.NextCourse => "دورة أخرى",
+                LeadStatus.WhatsAppDetails => "تفاصيل واتس",
                 _ => status.ToString()
             };
         }
+
 
         public static string ToTaskTypeString(this TaskType taskType)
         {
@@ -104,6 +98,20 @@ namespace CRM.AlMohtaref.Domain.Extensions
             IssueType.Student => "طالب",
             _ => "غير معروف"
         };
+
+        public static string ToContactStatusString(this ContactStatus status)
+        {
+            return status switch
+            {
+                ContactStatus.None => "لا يوجد",
+                ContactStatus.NoAnswer => "لم يرد",
+                ContactStatus.Contacted => "تم التواصل",
+                ContactStatus.CallLater => "اتصال لاحقاً",
+                ContactStatus.Contacting => "قيد التواصل",
+                _ => status.ToString()
+            };
+        }
+
 
         public static string ToIssueStatusString(this IssueStatus status)
         {
