@@ -59,13 +59,15 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
             return new ContactsPageDto(items, page);
         }
 
-        public async Task<List<ContactItemDto>> GetContactsForDistributionAsync(Guid? campaignId, Guid? trackId, LeadStatus? leadStatus, IReadOnlyCollection<Guid>? tagIds,
+        public async Task<List<ContactItemDto>> GetContactsForDistributionAsync(Guid? campaignId, Guid? trackId, LeadStatus? leadStatus, ContactStatus? contactStatus, PaymentStatus? paymentStatus, IReadOnlyCollection<Guid>? tagIds,
             int maxCount, CancellationToken ct = default)
         {
             var query = new GetContactsQuery(
                 CampaignId: campaignId,
                 TrackId: trackId,
                 LeadStatus: leadStatus,
+                ContactStatus: contactStatus,
+                PaymentStatus: paymentStatus,
                 TagIds: tagIds?.ToList()
             );
 
@@ -276,5 +278,6 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
 
         public Task<bool> PhoneExistsAsync(Guid id, string phoneNumber, CancellationToken ct) =>
             db.Contacts.AnyAsync(c => c.PhoneNumber == phoneNumber && c.Id != id, ct);
+
     }
 }

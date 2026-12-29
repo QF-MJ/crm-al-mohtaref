@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Domain.Enums;
+using CRM.AlMohtaref.Domain.Extensions;
 using FluentValidation;
 
 namespace CRM.AlMohtaref.Application.Features.Tasks.DistributeContacts;
@@ -16,8 +17,8 @@ public class DistributeContactsCommandValidator : AbstractValidator<DistributeCo
 
         RuleFor(x => x.Type)
             .IsInEnum().WithMessage("نوع المهمة غير صالح")
-            .Must(IsOperationalTask)
-            .WithMessage("نوع المهمة يجب أن يكون: تواصل، متابعة، تثبيت، أو تسكين");
+            .Must(t => t.IsOperationalTask())
+            .WithMessage("نوع المهمة يجب أن يكون: تواصل، دفع، أو تسكين");
 
 
         RuleFor(x => x.ContactsPerTask)
@@ -60,10 +61,4 @@ public class DistributeContactsCommandValidator : AbstractValidator<DistributeCo
             .Must(ids => ids is null || ids.Distinct().Count() == ids.Count)
             .WithMessage("لا يمكن تكرار نفس الوسم في الفلاتر");
     }
-
-    private static bool IsOperationalTask(TaskType type) =>
-        type is TaskType.Contact
-            or TaskType.FollowUp
-            or TaskType.Confirmation
-            or TaskType.Placement;
 }

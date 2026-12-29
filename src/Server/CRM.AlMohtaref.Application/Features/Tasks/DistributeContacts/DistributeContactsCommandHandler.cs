@@ -1,4 +1,6 @@
 ﻿using CRM.AlMohtaref.Application.Common.Exceptions;
+using CRM.AlMohtaref.Application.Common.Extensions;
+using CRM.AlMohtaref.Application.Common.Interfaces.Services;
 using CRM.AlMohtaref.Application.Features.Tasks.Dtos;
 using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
@@ -10,12 +12,14 @@ namespace CRM.AlMohtaref.Application.Features.Tasks.DistributeContacts;
 
 public class DistributeContactsCommandHandler(ITaskRepository taskRepository, IContactRepository contactRepository,
     IUserRepository userRepository, ICampaignLeadRepository campaignLeadRepository,
-    ITaskDistributionService distributionService,
-    ICurrentUserService currentUser, IUnitOfWork unitOfWork)
+    ITaskDistributionService distributionService, ICurrentUserService currentUser, 
+    IUnitOfWork unitOfWork, IStudentStatusUpdateService studentStatusUpdateService)
     : IRequestHandler<DistributeContactsCommand, DistributeContactsResult>
 {
     public async Task<DistributeContactsResult> Handle(DistributeContactsCommand command, CancellationToken ct)
     {
+        command.Type.EnsureAllowedForCustomerStatus(command.ContactStatus, command.PaymentStatus);
+
         var parentTask = await taskRepository.GetByCampaignIdAsync(command.CampaignId, ct)
             ?? throw new BadRequestException("المهمة الأب غير موجودة أو ليست من نوع حملة");
 
@@ -30,6 +34,8 @@ public class DistributeContactsCommandHandler(ITaskRepository taskRepository, IC
             command.CampaignId,
             command.TrackId,
             command.LeadStatus,
+            command.ContactStatus,
+            command.PaymentStatus,
             command.TagIds,
             totalCapacity,
             ct
@@ -58,13 +64,13 @@ public class DistributeContactsCommandHandler(ITaskRepository taskRepository, IC
 
         taskRepository.AddRange(tasks);
 
-        var newLeadStatus = MapTaskTypeToLeadStatus(command.Type);
+       
         var studentIds = contacts.SelectMany(c => c.Students).Select(s => s.Id).Distinct().ToList();
-
-        if (newLeadStatus.HasValue && studentIds.Count > 0)
-        {
-            await campaignLeadRepository.UpdateLeadsStatusAsync(parentTask.Id, studentIds, newLeadStatus.Value, ct);
-        }
+        await studentStatusUpdateService.UpdateStatusByTaskTypeAsync(
+             parentTask.Id,
+             studentIds,
+             command.Type,
+             ct);
 
         await unitOfWork.SaveChangesAsync(ct);
 
@@ -77,13 +83,4 @@ public class DistributeContactsCommandHandler(ITaskRepository taskRepository, IC
             Math.Max(0, totalCapacity - contacts.Count)
         );
     }
-
-    private static LeadStatus? MapTaskTypeToLeadStatus(TaskType taskType) => taskType switch
-    {
-        TaskType.Contact => LeadStatus.Contacting,
-        TaskType.FollowUp => LeadStatus.FollowingUp,
-        TaskType.Confirmation => LeadStatus.Confirming,
-        TaskType.Placement => LeadStatus.Assigning,
-        _ => null
-    };
 }

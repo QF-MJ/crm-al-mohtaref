@@ -3,9 +3,19 @@ using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Tasks;
 
-public sealed record DistributeContactsRequest(string Title, string? Description, TaskType Type,
-    int ContactsPerTask, List<Guid> AssignedToUserIds, List<TaskTimeSlotRequestItem> TimeSlots,
-    Guid CampaignId, Guid? TrackId = null, LeadStatus? LeadStatus = null, List<Guid>? TagIds = null
+public sealed record DistributeContactsRequest(
+    string Title,
+    string? Description,
+    TaskType Type,
+    int ContactsPerTask,
+    List<Guid> AssignedToUserIds,
+    List<TaskTimeSlotRequestItem> TimeSlots,
+    Guid CampaignId,
+    Guid? TrackId = null,
+    LeadStatus? LeadStatus = null,
+    ContactStatus? ContactStatus = null,
+    PaymentStatus? PaymentStatus = null,
+    List<Guid>? TagIds = null
 )
 {
     public DistributeContactsCommand ToCommand() => new(
@@ -18,6 +28,8 @@ public sealed record DistributeContactsRequest(string Title, string? Description
         CampaignId,
         TrackId,
         LeadStatus,
+        ContactStatus,
+        PaymentStatus,
         TagIds
     );
 }

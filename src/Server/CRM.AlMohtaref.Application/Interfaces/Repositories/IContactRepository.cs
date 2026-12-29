@@ -18,7 +18,7 @@ public interface IContactRepository :
 
     Task<List<Contact>> GetMatchingAsync(IReadOnlyCollection<string> phones, IReadOnlyCollection<string> names, CancellationToken ct = default);
 
-    Task<List<ContactItemDto>> GetContactsForDistributionAsync(Guid? campaignId, Guid? trackId, LeadStatus? leadStatus, IReadOnlyCollection<Guid>? tagIds, int maxCount, CancellationToken ct = default);
+    Task<List<ContactItemDto>> GetContactsForDistributionAsync(Guid? campaignId, Guid? trackId, LeadStatus? leadStatus, ContactStatus? contactStatus, PaymentStatus? paymentStatus, IReadOnlyCollection<Guid>? tagIds, int maxCount, CancellationToken ct = default);
 
     void Add(Contact contact);
 

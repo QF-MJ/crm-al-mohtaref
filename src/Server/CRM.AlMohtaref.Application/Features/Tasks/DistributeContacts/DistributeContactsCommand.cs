@@ -17,5 +17,7 @@ public record DistributeContactsCommand(
     Guid CampaignId,
     Guid? TrackId = null,
     LeadStatus? LeadStatus = null,
+    ContactStatus? ContactStatus = null,
+    PaymentStatus? PaymentStatus = null,
     List<Guid>? TagIds = null
 ) : IRequest<DistributeContactsResult>;
