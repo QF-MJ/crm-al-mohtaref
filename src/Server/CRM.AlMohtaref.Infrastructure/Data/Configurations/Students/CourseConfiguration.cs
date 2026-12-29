@@ -36,5 +36,11 @@ public sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
             .WithMany(t => t.Courses)
             .HasForeignKey(c => c.TrackId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(c => c.Campaign)
+          .WithMany()
+          .HasForeignKey(c => c.CampaignId)
+          .IsRequired()
+          .OnDelete(DeleteBehavior.Restrict);
     }
 }

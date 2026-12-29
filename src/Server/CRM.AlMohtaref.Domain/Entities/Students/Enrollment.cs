@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Domain.Entities.Users;
+using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Domain.Entities.Students;
 
@@ -22,11 +23,14 @@ public class Enrollment
 
     public ICollection<Payment> Payments { get; private set; }
 
+    public PaymentStatus PaymentStatus { get; private set; }
+
     private Enrollment()
     {
         CreatedByUser = null!;
         Course = null!;
         Student = null!;
+        PaymentStatus = PaymentStatus.Unpaid;
         Payments = new List<Payment>();
     }
 

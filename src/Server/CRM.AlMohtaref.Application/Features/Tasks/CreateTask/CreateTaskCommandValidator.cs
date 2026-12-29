@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Domain.Enums;
+using CRM.AlMohtaref.Domain.Extensions;
 using FluentValidation;
 
 namespace CRM.AlMohtaref.Application.Features.Tasks.CreateTask;
@@ -72,6 +73,10 @@ public class CreateTaskCommandValidator : AbstractValidator<CreateTaskCommand>
 
         When(x => x.Type == TaskType.Issue, () =>
         {
+            RuleFor(x => x.IsInternal)
+                .Equal(true)
+                .WithMessage("لا يمكن إنشاء مهمة من نوع مشكلة بشكل مباشر؛ يتم إنشاؤها تلقائياً عند تسجيل مشكلة جديدة");
+
             RuleFor(x => x.IssueId)
                 .NotEmpty().WithMessage("يجب تحديد المشكلة لمهمة من نوع مشكلة");
 
@@ -82,7 +87,15 @@ public class CreateTaskCommandValidator : AbstractValidator<CreateTaskCommand>
                 .Null().WithMessage("مهمة المشكلة لا ترتبط بحملة");
         });
 
-        When(x => IsOperationalTask(x.Type), () =>
+        When(x => x.Type == TaskType.Placement, () =>
+        {
+            RuleFor(x => x.IsInternal)
+                .Equal(true)
+                .WithMessage("لا يمكن إنشاء مهمة من نوع تسكين بشكل مباشر؛ يتم إنشاؤها تلقائياً عند إنشاء تسجيل");
+        });
+
+
+        When(x => x.Type.IsOperationalTask(), () =>
         {
             RuleFor(x => x.ParentTaskId)
                 .NotEmpty().WithMessage("يجب تحديد مهمة الحملة الرئيسية لهذا النوع من المهام");
@@ -97,8 +110,8 @@ public class CreateTaskCommandValidator : AbstractValidator<CreateTaskCommand>
         When(x => x.SubTasks is { Count: > 0 }, () =>
         {
             RuleFor(x => x.Type)
-                .Must(CanHaveSubTasks)
-                .WithMessage("المهام الفرعية مسموحة فقط لمهام: مشكلة، تواصل، متابعة، تثبيت، أو تسكين");
+                .Must(type => type.CanHaveSubTasks())
+                .WithMessage("المهام الفرعية مسموحة فقط لمهام: مشكلة، تواصل، دفع، أو تسكين");
 
             RuleForEach(x => x.SubTasks).ChildRules(subTask =>
             {
@@ -125,17 +138,4 @@ public class CreateTaskCommandValidator : AbstractValidator<CreateTaskCommand>
             });
         });
     }
-
-    private static bool IsOperationalTask(TaskType type) =>
-        type is TaskType.Contact
-            or TaskType.FollowUp
-            or TaskType.Confirmation
-            or TaskType.Placement;
-
-    private static bool CanHaveSubTasks(TaskType type) =>
-        type is TaskType.Issue
-            or TaskType.Contact
-            or TaskType.FollowUp
-            or TaskType.Confirmation
-            or TaskType.Placement;
 }

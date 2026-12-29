@@ -4,9 +4,13 @@ using CRM.AlMohtaref.Domain.Enums;
 
 namespace CRM.AlMohtaref.Application.Interfaces.Repositories;
 
-public interface ICampaignLeadRepository : 
+public interface ICampaignLeadRepository :
     IExistsRepository<CampaignLead, Guid>,
     IUpdateStatusRepository<CampaignLead, Guid, LeadStatus>
 {
-    Task UpdateLeadsStatusAsync(Guid campaignTaskId, IEnumerable<Guid> studentIds, LeadStatus status, CancellationToken ct = default);
+    Task UpdateLeadsStatusAsync(Guid campaignTaskId, IEnumerable<Guid> studentIds, LeadStatus status, CancellationToken cancellationToken = default);
+    
+    Task UpdateContactStatusAsync(Guid campaignTaskId, IEnumerable<Guid> studentIds, ContactStatus status, CancellationToken cancellationToken = default);
+
+    Task UpdateContactStatusAsync(Guid id, ContactStatus status, CancellationToken cancellationToken = default);
 }

@@ -82,6 +82,9 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Property<Guid>("CampaignId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("ContactStatus")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("PlatformCampaignId")
                         .HasColumnType("uniqueidentifier");
 
@@ -439,10 +442,20 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<int>("EscalationLevel")
+                        .HasColumnType("int");
+
                     b.Property<int>("IssueStatus")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TaskId")
+                    b.Property<int>("IssueType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid?>("TaskId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("TaskType")
@@ -462,10 +475,12 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.HasIndex("IssueStatus");
 
                     b.HasIndex("TaskId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[TaskId] IS NOT NULL");
 
                     b.HasIndex("TaskId", "TaskType")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[TaskId] IS NOT NULL");
 
                     b.ToTable("Issues", null, t =>
                         {
@@ -477,6 +492,9 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CampaignId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateOnly>("EndTime")
@@ -494,13 +512,15 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<DateOnly>("StartTime")
-                        .HasColumnType("date");
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("datetime2");
 
                     b.Property<Guid>("TrackId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
 
                     b.HasIndex("Name")
                         .IsUnique();
@@ -521,6 +541,9 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
 
                     b.Property<Guid>("CreatedByUserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("PaymentStatus")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("StudentId")
                         .HasColumnType("uniqueidentifier");
@@ -1090,8 +1113,7 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                         .WithOne("Issue")
                         .HasForeignKey("CRM.AlMohtaref.Domain.Entities.Issues.Issue", "TaskId", "TaskType")
                         .HasPrincipalKey("CRM.AlMohtaref.Domain.Entities.Tasks.Task", "Id", "TaskType")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CreatedByUser");
 
@@ -1100,11 +1122,19 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
 
             modelBuilder.Entity("CRM.AlMohtaref.Domain.Entities.Students.Course", b =>
                 {
+                    b.HasOne("CRM.AlMohtaref.Domain.Entities.Campaigns.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("CRM.AlMohtaref.Domain.Entities.Students.Track", "Track")
                         .WithMany("Courses")
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Campaign");
 
                     b.Navigation("Track");
                 });

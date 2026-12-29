@@ -3,21 +3,14 @@
 public enum LeadStatus
 {
     New = 1,
-    Contacting = 2,
-    ContactFailed = 3,
-    Responded = 4,
-    FollowingUp = 5,
-    FollowUpFailed = 6,
-    Confirming = 7,
-    Confirmed = 8,
-    Assigning = 9,
-    Assigned = 10,
-    Interested = 11,
-    WaitingForPayment = 12,
-    ContactLater = 13,
-    ThinkingTime = 14,
-    TimeObjection = 15,
-    NeedsDiscount = 16,
-    NeedsInstallment = 17,
-    NextCourse = 18
+    Interested = 2,
+    ThinkingTime = 3,
+    Negotiating = 4,
+    TrialTaken = 5,
+    Declined = 6,
+    Confirmed = 7,
+    Assigned = 8,
+    WrongNumber = 9,
+    NextCourse = 10,
+    WhatsAppDetails = 11
 }

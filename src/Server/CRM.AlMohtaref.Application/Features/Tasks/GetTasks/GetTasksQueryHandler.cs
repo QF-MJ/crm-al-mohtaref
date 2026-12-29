@@ -68,7 +68,7 @@ public class GetTasksQueryHandler(ITaskRepository taskRepository, IUserRepositor
         {
             TaskType.Campaign => currentUser.IsDepartmentMember("التسويق"),
             TaskType.Issue => currentUser.IsDepartmentMember("خدمة العملاء"),
-            TaskType.Contact or TaskType.FollowUp or TaskType.Confirmation or TaskType.Placement =>
+            TaskType.Contact or TaskType.Payment or TaskType.Placement =>
                 currentUser.IsDepartmentMember("المبيعات"),
             _ => false
         };
