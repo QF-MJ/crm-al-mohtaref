@@ -89,10 +89,10 @@ public class CreateTaskCommandHandlerTests
     // ---------- Helpers ----------
 
     private static bool IsOperational(TaskType t) =>
-        t is TaskType.Contact or TaskType.FollowUp or TaskType.Confirmation or TaskType.Placement;
+        t is TaskType.Contact or TaskType.Payment or TaskType.Confirmation or TaskType.Placement;
 
     private CreateTaskCommand Cmd(TaskType type = TaskType.Normal, Guid? assignedTo = null) => new(
-        Title: "متابعة العملاء",
+        Title: "دفع العملاء",
         Description: "وصف المهمة",
         Type: type,
         TaskStatus: TaskStatus.InProgress,
@@ -121,7 +121,7 @@ public class CreateTaskCommandHandlerTests
         new object[] { TaskType.Campaign, "التسويق" },
         new object[] { TaskType.Issue, "خدمة العملاء" },
         new object[] { TaskType.Contact, "المبيعات" },
-        new object[] { TaskType.FollowUp, "المبيعات" },
+        new object[] { TaskType.Payment, "المبيعات" },
         new object[] { TaskType.Confirmation, "المبيعات" },
         new object[] { TaskType.Placement, "المبيعات" },
     };

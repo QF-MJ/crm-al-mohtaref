@@ -43,8 +43,7 @@ namespace CRM.AlMohtaref.Domain.Extensions
                 TaskType.Issue => "مشكلة",
                 TaskType.Campaign => "حملة",
                 TaskType.Contact => "تواصل",
-                TaskType.FollowUp => "متابعة",
-                TaskType.Confirmation => "تثبيت",
+                TaskType.Payment => "دفع",
                 TaskType.Placement => "تسكين",
                 TaskType.SubTask => "مهمة فرعية",
                 _ => taskType.ToString()
