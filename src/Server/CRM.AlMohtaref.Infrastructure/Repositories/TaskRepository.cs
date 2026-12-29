@@ -25,7 +25,8 @@ public class TaskRepository(AppDbContext db)
         Guid StudentId,
         string? StudentName,
         Guid? LeadId,
-        LeadStatus? LeadStatus
+        LeadStatus? LeadStatus,
+        ContactStatus? ContactStatus
     );
 
     public void Add(TaskEntity task)
@@ -97,7 +98,8 @@ public class TaskRepository(AppDbContext db)
                             .Select(l => new
                             {
                                 l.Id,
-                                Status = (LeadStatus?)l.Status
+                                Status = (LeadStatus?)l.Status,
+                                ContactStatus = (ContactStatus?)l.ContactStatus
                             })
                             .FirstOrDefault()
                     })
@@ -108,7 +110,8 @@ public class TaskRepository(AppDbContext db)
                         x.StudentId,
                         x.StudentName,
                         x.Lead != null ? x.Lead.Id : Guid.Empty,
-                        x.Lead != null ? x.Lead.Status : null))
+                        x.Lead != null ? x.Lead.Status : null,
+                        x.Lead != null ? x.Lead.ContactStatus : null))
                     .ToList(),
 
                 Subs = db.Tasks
@@ -132,7 +135,8 @@ public class TaskRepository(AppDbContext db)
                                     .Select(l => new
                                     {
                                         l.Id,
-                                        Status = (LeadStatus?)l.Status
+                                        Status = (LeadStatus?)l.Status,
+                                        ContactStatus = (ContactStatus?)l.ContactStatus
                                     })
                                     .FirstOrDefault()
                             })
@@ -143,7 +147,8 @@ public class TaskRepository(AppDbContext db)
                                 x.StudentId,
                                 x.StudentName,
                                 x.Lead != null ? x.Lead.Id : Guid.Empty,
-                                x.Lead != null ? x.Lead.Status : null))
+                                x.Lead != null ? x.Lead.Status : null,
+                                x.Lead != null ? x.Lead.ContactStatus : null))
                             .ToList()
                     })
                     .ToList()
@@ -165,8 +170,8 @@ public class TaskRepository(AppDbContext db)
                 hideStudents ? null : g.Select(r => new TaskStudentDto(
                     r.StudentId,
                     r.StudentName!,
-                    r.LeadStatus.HasValue
-                        ? new LeadDto(r.LeadId!.Value, r.LeadStatus.Value.ToLeadStatusString())
+                    r.LeadStatus.HasValue && r.LeadStatus.HasValue
+                        ? new LeadDto(r.LeadId!.Value, r.LeadStatus.Value.ToLeadStatusString(), r.ContactStatus.Value.ToContactStatusString())
                         : null!
                 )).ToList()))
             .ToList();
