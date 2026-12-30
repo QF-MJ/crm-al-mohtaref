@@ -48,6 +48,12 @@ export interface CreateNoteInput {
   source: NoteSource
 }
 
+/** Body of POST /api/enrollment/{enrollmentId}/payments */
+export interface CreatePaymentInput {
+  amountPaid: number
+  receiptUrl?: string
+}
+
 /** جسم PUT /api/students/{studentId} */
 export interface UpdateStudentInput {
   fullName: string

@@ -1,6 +1,12 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
-import type { Contact, ContactNote, ContactsPage, UnifiedProfile } from '@/features/clients'
+import type {
+  Contact,
+  ContactNote,
+  ContactsPage,
+  StudentPayment,
+  UnifiedProfile,
+} from '@/features/clients'
 import type { LookupsResponse } from '@/features/lookups'
 import { campaignLookupItems, campaignStatuses, platforms } from './campaigns.handlers'
 import { registerMockPasswordChange } from './auth.handlers'
@@ -368,6 +374,8 @@ function seededContactNotes(contactId: string, contactName: string): ContactNote
   return notes
 }
 
+const addedPayments = new Map<string, StudentPayment[]>()
+
 function buildUnifiedProfile(studentId: string, requested: Set<string>): UnifiedProfile | null {
   const contact = contacts.find((item) =>
     item.students.some((student) => student.id === studentId),
@@ -432,7 +440,10 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
                 courseId: guid(9400 + studentIndex),
                 courseName: 'البرمجة للأطفال — المستوى الأول',
                 createdByUserName: 'مدير النظام',
-                totalPayment: 1200,
+                totalPayment: (addedPayments.get(guid(9300 + studentIndex)) ?? []).reduce(
+                  (sum, payment) => sum + payment.amount,
+                  750,
+                ),
                 payments: wants('StudentPayments')
                   ? [
                       {
@@ -447,6 +458,7 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
                         createdByUserName: 'سارة محمد العلي',
                         receiptUrl: '',
                       },
+                      ...(addedPayments.get(guid(9300 + studentIndex)) ?? []),
                     ]
                   : undefined,
               },
@@ -457,6 +469,30 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
 }
 
 export const contactsHandlers = [
+  // Assumed contract: the backend has no payment endpoint yet
+  http.post(`${env.apiUrl}/enrollment/:enrollmentId/payments`, async ({ params, request }) => {
+    await delay(250)
+    const enrollmentId = String(params.enrollmentId)
+    const body = (await request.json()) as { amountPaid?: number; receiptUrl?: string }
+    if (!body.amountPaid || body.amountPaid <= 0) {
+      return HttpResponse.json(
+        { status: 400, message: 'يجب أن يكون المبلغ أكبر من صفر' },
+        { status: 400 },
+      )
+    }
+    const id = crypto.randomUUID()
+    addedPayments.set(enrollmentId, [
+      ...(addedPayments.get(enrollmentId) ?? []),
+      {
+        id,
+        amount: body.amountPaid,
+        createdByUserName: 'مدير النظام',
+        receiptUrl: body.receiptUrl ?? '',
+      },
+    ])
+    return HttpResponse.json(id, { status: 201 })
+  }),
+
   http.get(`${env.apiUrl}/contacts`, async ({ request }) => {
     await delay(200)
     const params = new URL(request.url).searchParams

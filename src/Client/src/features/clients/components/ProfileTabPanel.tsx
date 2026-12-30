@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { ExternalLink, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { describeApiError } from '@/api/errors'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,7 @@ import type {
   ContactSalesOverview,
   UnifiedProfile,
 } from '../types'
+import { EnrollmentPayments } from './EnrollmentPayments'
 import { NoteForm } from './NoteForm'
 import type { NoteFormValues } from '../schemas/note.schema'
 
@@ -162,54 +163,7 @@ export function ProfileTabPanel({
     case 'payments': {
       const enrollments = student?.enrollments ?? []
       if (enrollments.length === 0) return <Empty />
-      return (
-        <div className="divide-y divide-border">
-          {enrollments.map((enrollment) => (
-            <section key={enrollment.id} className="space-y-2 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold" dir="auto">
-                  {enrollment.courseName || t('contacts.profile.unknownCourse')}
-                </h3>
-                {enrollment.totalPayment !== undefined && (
-                  <Badge variant="success">
-                    {t('contacts.profile.totalPayment', { amount: enrollment.totalPayment })}
-                  </Badge>
-                )}
-              </div>
-              {enrollment.payments?.length ? (
-                <ul className="space-y-1.5">
-                  {enrollment.payments.map((payment) => (
-                    <li
-                      key={payment.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm"
-                    >
-                      <span className="tabular-nums font-medium">{payment.amount}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {payment.createdByUserName
-                          ? t('contacts.profile.addedBy', { name: payment.createdByUserName })
-                          : ''}
-                      </span>
-                      {payment.receiptUrl && (
-                        <a
-                          href={payment.receiptUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                        >
-                          <ExternalLink aria-hidden="true" className="size-3.5" />
-                          {t('contacts.profile.receipt')}
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-xs text-muted-foreground">{t('contacts.profile.noPayments')}</p>
-              )}
-            </section>
-          ))}
-        </div>
-      )
+      return <EnrollmentPayments enrollments={enrollments} />
     }
   }
 }

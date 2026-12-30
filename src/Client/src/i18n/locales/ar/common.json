@@ -252,6 +252,18 @@
     "searchPlaceholder": "ابحث بالاسم"
   },
   "contacts": {
+    "payment": {
+      "action": "تسجيل دفعة",
+      "formLabel": "تسجيل دفعة على {{course}}",
+      "amount": "المبلغ",
+      "receiptUrl": "رابط الإيصال",
+      "optional": "(اختياري)",
+      "save": "حفظ الدفعة",
+      "saving": "جارٍ الحفظ...",
+      "saved": "تم تسجيل الدفعة",
+      "amountInvalid": "أدخل مبلغاً أكبر من صفر، برقمين كحد أقصى بعد الفاصلة",
+      "receiptInvalid": "أدخل رابطاً كاملاً يبدأ بـ http:// أو https://"
+    },
     "createTaskForSelected": "إنشاء مهمة للمحددين",
     "breadcrumb": "العملاء / جهات الاتصال",
     "title": "العملاء وجهات الاتصال",

@@ -4,6 +4,7 @@ import type {
   ContactsPage,
   ContactFilters,
   CreateNoteInput,
+  CreatePaymentInput,
   UpdateContactInput,
   UpdateStudentInput,
 } from '../types'
@@ -57,6 +58,13 @@ function normalizeContact(contact: Contact): Contact {
 export function createNote(contactId: string, body: CreateNoteInput, signal?: AbortSignal) {
   return api
     .post<string>(`/contacts/${encodeURIComponent(contactId)}/notes`, body, { signal })
+    .then((response) => String(response.data))
+}
+
+// Assumed contract: the backend has no payment endpoint yet
+export function createPayment(enrollmentId: string, body: CreatePaymentInput) {
+  return api
+    .post<string>(`/enrollment/${encodeURIComponent(enrollmentId)}/payments`, body)
     .then((response) => String(response.data))
 }
 

@@ -252,6 +252,18 @@
     "searchPlaceholder": "Search by name"
   },
   "contacts": {
+    "payment": {
+      "action": "Record payment",
+      "formLabel": "Record a payment for {{course}}",
+      "amount": "Amount",
+      "receiptUrl": "Receipt link",
+      "optional": "(optional)",
+      "save": "Save payment",
+      "saving": "Saving...",
+      "saved": "Payment recorded",
+      "amountInvalid": "Enter an amount above zero with up to two decimals",
+      "receiptInvalid": "Enter a full link starting with http:// or https://"
+    },
     "createTaskForSelected": "Create task for selected",
     "breadcrumb": "Clients / Contacts",
     "title": "Clients & contacts",

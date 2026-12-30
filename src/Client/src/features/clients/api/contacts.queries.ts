@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createNote, getContacts, updateContact, updateNote, updateStudent } from './contacts.api'
+import { createNote, createPayment, getContacts, updateContact, updateNote, updateStudent } from './contacts.api'
 import type {
   ContactFilters,
   ContactsPage,
   CreateNoteInput,
+  CreatePaymentInput,
   ProfileTag,
   UnifiedProfile,
   UpdateContactInput,
@@ -25,6 +26,15 @@ export function useUpdateNote() {
   return useMutation({
     mutationFn: ({ noteId, input }: { noteId: string; input: CreateNoteInput }) =>
       updateNote(noteId, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKey }),
+  })
+}
+
+export function useCreatePayment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ enrollmentId, input }: { enrollmentId: string; input: CreatePaymentInput }) =>
+      createPayment(enrollmentId, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKey }),
   })
 }
