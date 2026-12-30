@@ -350,7 +350,21 @@
       "backToList": "رجوع للعملاء",
       "familyTitle": "العائلة",
       "familyHint": "اختر طالباً لعرض بياناته",
-      "viewing": "معروض الآن"
+      "viewing": "معروض الآن",
+      "sectionsLabel": "أقسام الملف",
+      "noTabs": "لا توجد أقسام إضافية متاحة لك في هذا الملف.",
+      "receipt": "الإيصال",
+      "noPayments": "لا توجد دفعات.",
+      "tabs": {
+        "overview": "الإحصائيات",
+        "notes": "الملاحظات",
+        "tags": "الوسوم",
+        "tasks": "المهام",
+        "issues": "المشاكل",
+        "campaigns": "الحملات",
+        "enrollments": "التسجيلات",
+        "payments": "المدفوعات"
+      }
     },
     "edit": {
       "breadcrumbClients": "العملاء",
@@ -672,6 +686,50 @@
       "noStudents": "لا يوجد طلاب لهذا العميل.",
       "loadFailed": "تعذّر تحميل العملاء.",
       "page": "صفحة {{page}}"
+    },
+    "noteSource": {
+      "label": "مصدر الملاحظة",
+      "User": "ملاحظة الموظف",
+      "Contact": "من العميل"
+    },
+    "noteEdit": "تعديل الملاحظة",
+    "noteEditTitle": "تعديل الملاحظة",
+    "noteUpdated": "تم تعديل الملاحظة.",
+    "studentEdit": {
+      "action": "تعديل بيانات {{name}}",
+      "title": "تعديل بيانات الطالب",
+      "name": "الاسم الكامل",
+      "save": "حفظ",
+      "saved": "تم حفظ بيانات الطالب.",
+      "loadingTags": "جارٍ تحميل الوسوم الحالية..."
+    },
+    "overview": {
+      "salesTitle": "لمحة المبيعات",
+      "customerServiceTitle": "لمحة خدمة العملاء",
+      "students": "الطلاب",
+      "enrolledStudents": "الطلاب المسجلون",
+      "campaignLeads": "الاهتمام بالحملات",
+      "enrollments": "التسجيلات",
+      "payments": "عمليات الدفع",
+      "totalPaid": "إجمالي المدفوع",
+      "completedTasks": "المهام المكتملة",
+      "overdueTasks": "المهام المتأخرة",
+      "tasksTitle": "المهام ({{count}})",
+      "pending": "قيد الانتظار",
+      "inProgress": "قيد التنفيذ",
+      "completed": "مكتملة",
+      "overdue": "متأخرة",
+      "issues": "المشاكل",
+      "openIssues": "مشاكل مفتوحة",
+      "resolvedIssues": "محلولة أو مغلقة",
+      "escalated": "مصعّدة",
+      "issuesByStatus": "المشاكل حسب الحالة",
+      "open": "مفتوحة",
+      "resolved": "تم الحل",
+      "closed": "مغلقة",
+      "escalations": "التصعيد",
+      "escalatedToCsManager": "لمدير خدمة العملاء",
+      "escalatedToAdministration": "للإدارة"
     }
   },
   "validation": {

@@ -5,6 +5,7 @@ import type {
   ContactFilters,
   CreateNoteInput,
   UpdateContactInput,
+  UpdateStudentInput,
 } from '../types'
 
 // الاستجابة الفعلية: { items: [{ id, name, students: [{ id, name }] }], page: { pageNumber, hasNextPage } }
@@ -55,6 +56,16 @@ export function createNote(contactId: string, body: CreateNoteInput, signal?: Ab
   return api
     .post<string>(`/contacts/${encodeURIComponent(contactId)}/notes`, body, { signal })
     .then((response) => String(response.data))
+}
+
+// PUT /api/contacts/notes/{noteId} { text, source } → 204. لصاحب الملاحظة أو مدير الإدارة (الباك يرجع 403 لغيرهما)
+export function updateNote(noteId: string, body: CreateNoteInput) {
+  return api.put<void>(`/contacts/notes/${encodeURIComponent(noteId)}`, body).then(() => undefined)
+}
+
+// PUT /api/students/{studentId} { fullName, tagIds? } → 204. الإدارة أو المبيعات
+export function updateStudent(studentId: string, body: UpdateStudentInput) {
+  return api.put<void>(`/students/${encodeURIComponent(studentId)}`, body).then(() => undefined)
 }
 
 // PUT /api/contacts/{contactId} — تعديل بيانات جهة التواصل

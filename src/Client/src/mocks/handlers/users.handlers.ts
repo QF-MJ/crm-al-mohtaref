@@ -477,10 +477,12 @@ export const contactsHandlers = [
     return HttpResponse.json(body)
   }),
 
-  http.get(`${env.apiUrl}/contacts/by-student/:studentId`, async ({ params, request }) => {
+  // GET /api/contacts/profile?StudentId=...&Sections=... (المحاكاة تدعم الفتح بمعرّف الطالب فقط)
+  http.get(`${env.apiUrl}/contacts/profile`, async ({ request }) => {
     await delay(200)
-    const studentId = String(params.studentId ?? '')
-    const requested = new Set(new URL(request.url).searchParams.getAll('sections'))
+    const query = new URL(request.url).searchParams
+    const studentId = query.get('StudentId') ?? ''
+    const requested = new Set(query.getAll('Sections'))
     const body = buildUnifiedProfile(studentId, requested)
     if (!body) {
       return HttpResponse.json({ status: 404, message: 'Student not found' }, { status: 404 })
