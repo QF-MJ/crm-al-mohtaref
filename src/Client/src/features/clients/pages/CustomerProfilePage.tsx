@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { toast } from 'sonner'
-import { useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
   ArrowRight,
+  BookPlus,
   Copy,
   Info,
   LockKeyhole,
@@ -25,8 +25,7 @@ import type {
   ProfileSectionKey,
   UnifiedProfile,
 } from '../types'
-import { contactProfileKey, useContactProfile } from '../api/contacts.profile.queries'
-import { getContactProfile } from '../api/contacts.profile.api'
+import { useContactProfile, usePrefetchSiblingProfiles } from '../api/contacts.profile.queries'
 import { profileSectionsFor } from '../lib/profileSections'
 import { useCreateNote } from '../api/contacts.queries'
 import { useAccess } from '@/permissions/useAccess'
@@ -35,7 +34,6 @@ import type { NoteFormValues } from '../schemas/note.schema'
 
 const SECTION_ORDER = ['campaigns', 'notes', 'tags', 'enrollments'] as const
 type SectionKey = (typeof SECTION_ORDER)[number]
-const PROFILE_STALE_TIME = 5 * 60_000
 
 // يحوّل عقد الباك الجديد (contact + student لكل طالب) إلى نموذج العرض القديم
 // حتى تبقى نفس واجهة «سجل الأقسام» وتُغذّى ببيانات حقيقية.
@@ -152,29 +150,12 @@ export function CustomerProfilePage() {
   const { studentId } = useParams<{ studentId: string }>()
   const access = useAccess()
   const canEdit = access.can('contacts.edit')
+  const canSubscribe = access.can('enrollments.create')
   const profileSections = useMemo(() => profileSectionsFor(access), [access])
   const [searchParams, setSearchParams] = useSearchParams()
-  const queryClient = useQueryClient()
   const profileQuery = useContactProfile(studentId, profileSections)
 
-  // بعد أول فتح لملف ولي الأمر، نحمّل ملفات جميع أبنائه بالخلفية.
-  // كل طالب له queryKey مستقل، لذلك يصبح التبديل بين الطلاب قراءة فورية من الكاش.
-  useEffect(() => {
-    const siblingIds = profileQuery.data?.contact?.students?.map((student) => student.id) ?? []
-    if (siblingIds.length < 2) return
-
-    void Promise.all(
-      siblingIds
-        .filter((id) => id && id !== studentId)
-        .map((id) =>
-          queryClient.prefetchQuery({
-            queryKey: contactProfileKey(id, profileSections),
-            queryFn: ({ signal }) => getContactProfile(id, profileSections, signal),
-            staleTime: PROFILE_STALE_TIME,
-          }),
-        ),
-    )
-  }, [profileQuery.data?.contact?.students, queryClient, studentId, profileSections])
+  usePrefetchSiblingProfiles(studentId, profileQuery.data, profileSections)
   const profile = useMemo(
     () => (profileQuery.data ? buildProfileView(profileQuery.data, t) : undefined),
     [profileQuery.data, t],
@@ -183,7 +164,9 @@ export function CustomerProfilePage() {
   // القادم من زر «إضافة ملاحظة» في الجدول يصل بـ ?note=1 فيفتح النموذج مباشرة
   const [noteOpen, setNoteOpen] = useState(() => searchParams.get('note') === '1')
   const [noteError, setNoteError] = useState('')
-  const [activeSection, setActiveSection] = useState<SectionKey>(SECTION_ORDER[0])
+  const [activeSection, setActiveSection] = useState<SectionKey>(
+    () => SECTION_ORDER.find((key) => key === searchParams.get('section')) ?? SECTION_ORDER[0],
+  )
   const backTarget = (location.state as ProfileLocationState | null)?.from
   const backLabel =
     (location.state as ProfileLocationState | null)?.fromLabel ?? t('contacts.profile.backToList')
@@ -475,18 +458,30 @@ export function CustomerProfilePage() {
                 )
               })}
             </div>
-            <Button
-              type="button"
-              variant={noteOpen ? 'outline' : 'default'}
-              size="sm"
-              onClick={() => (noteOpen ? closeNoteForm() : setNoteOpen(true))}
-              aria-expanded={noteOpen}
-              aria-controls={noteOpen ? 'customer-note-form' : undefined}
-              className="my-2"
-            >
-              <StickyNote aria-hidden="true" />
-              {noteOpen ? t('contacts.hideNote') : t('contacts.addNote')}
-            </Button>
+            <div className="my-2 flex flex-wrap gap-2">
+              {canSubscribe && activeStudent && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate(paths.studentSubscribe(activeStudent.id))}
+                >
+                  <BookPlus aria-hidden="true" />
+                  {t('enrollments.title')}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={noteOpen ? 'outline' : 'default'}
+                size="sm"
+                onClick={() => (noteOpen ? closeNoteForm() : setNoteOpen(true))}
+                aria-expanded={noteOpen}
+                aria-controls={noteOpen ? 'customer-note-form' : undefined}
+              >
+                <StickyNote aria-hidden="true" />
+                {noteOpen ? t('contacts.hideNote') : t('contacts.addNote')}
+              </Button>
+            </div>
           </div>
 
           {noteOpen && (

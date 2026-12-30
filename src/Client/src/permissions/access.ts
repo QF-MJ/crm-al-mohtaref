@@ -46,6 +46,7 @@ export type Capability =
     | 'tasks.changeStatus'
     | 'tasks.delete'
     | 'leads.updateStatus'
+    | 'enrollments.create'
     | 'campaigns.view'
     | 'campaigns.create'
     | 'campaigns.manage'
@@ -160,6 +161,7 @@ export function buildAccess(
                 return isAdmin
 
             case 'leads.updateStatus':
+            case 'enrollments.create':
                 return (
                     isAdmin ||
                     departments.includes(DEPARTMENT.sales)

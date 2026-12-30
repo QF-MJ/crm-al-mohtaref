@@ -21,6 +21,8 @@ export const paths = {
   studentProfile: (studentId: string) => `/clients/students/${encodeURIComponent(studentId)}`,
   studentProfileEdit: (studentId: string) =>
     `/clients/students/${encodeURIComponent(studentId)}/edit`,
+  studentSubscribe: (studentId: string) =>
+    `/clients/students/${encodeURIComponent(studentId)}/subscribe`,
   clientCommunications: (id: string) => `/clients/${id}/communications`,
   campaigns: '/campaigns',
   campaignsNew: '/campaigns/new',

@@ -1,6 +1,6 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
-import type { Contact, ContactNote, ContactsPage, UnifiedProfile } from '@/features/clients'
+import type { Contact, ContactNote, ContactsPage, StudentEnrollment, UnifiedProfile } from '@/features/clients'
 import type { LookupsResponse } from '@/features/lookups'
 import { campaignLookupItems, campaignStatuses, platforms } from './campaigns.handlers'
 import { registerMockPasswordChange } from './auth.handlers'
@@ -368,6 +368,34 @@ function seededContactNotes(contactId: string, contactName: string): ContactNote
   return notes
 }
 
+// Enrollments created during the session, by student id
+const addedEnrollments = new Map<string, StudentEnrollment[]>()
+
+const studentIndexOf = (studentId: string) =>
+  Math.max(
+    0,
+    contacts
+      .find((contact) => contact.students.some((student) => student.id === studentId))
+      ?.students.findIndex((student) => student.id === studentId) ?? 0,
+  )
+
+export const isMockStudentEnrolled = (studentId: string, courseId: string) =>
+  courseId === guid(9400 + studentIndexOf(studentId)) ||
+  (addedEnrollments.get(studentId) ?? []).some((item) => item.courseId === courseId)
+
+export function addMockEnrollment(
+  studentId: string,
+  course: { courseId: string; courseName: string },
+  payment: number,
+) {
+  const id = crypto.randomUUID()
+  addedEnrollments.set(studentId, [
+    ...(addedEnrollments.get(studentId) ?? []),
+    { ...course, id, totalPayment: payment, payments: [], createdByUserName: 'مدير النظام' },
+  ])
+  return id
+}
+
 function buildUnifiedProfile(studentId: string, requested: Set<string>): UnifiedProfile | null {
   const contact = contacts.find((item) =>
     item.students.some((student) => student.id === studentId),
@@ -414,12 +442,12 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
         ? [
             {
               id: guid(9100 + studentIndex),
-              campaignTitle: 'حملة العودة للمدرسة',
+              campaignTitle: campaignLookupItems()[0].name,
               leadStatus: studentIndex === 0 ? 'قيد المتابعة' : 'تم التثبيت',
             },
             {
               id: guid(9200 + studentIndex),
-              campaignTitle: 'حملة الصيف',
+              campaignTitle: campaignLookupItems()[1].name,
               leadStatus: 'جديد',
             },
           ]
@@ -450,6 +478,7 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
                     ]
                   : undefined,
               },
+              ...(addedEnrollments.get(student.id) ?? []),
             ]
           : undefined,
     },

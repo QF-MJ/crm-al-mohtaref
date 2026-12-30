@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getContactProfile } from './contacts.profile.api'
-import type { UnifiedProfileSection } from '../types'
+import type { UnifiedProfile, UnifiedProfileSection } from '../types'
 
 // الملف للقراءة فقط ولا يتغير أثناء التنقل بين الطلاب؛
 // نعتبره طازجاً مدة كافية حتى لا يعاد جلبه مع كل تبديل أو رجوع.
@@ -22,4 +23,25 @@ export function useContactProfile(
     refetchOnWindowFocus: false,
     retry: false,
   })
+}
+
+/** Loads the other students of the same contact so switching between them is instant */
+export function usePrefetchSiblingProfiles(
+  studentId: string | undefined,
+  profile: UnifiedProfile | undefined,
+  sections: readonly UnifiedProfileSection[],
+) {
+  const queryClient = useQueryClient()
+  const students = profile?.contact?.students
+
+  useEffect(() => {
+    for (const { id } of students ?? []) {
+      if (!id || id === studentId) continue
+      void queryClient.prefetchQuery({
+        queryKey: contactProfileKey(id, sections),
+        queryFn: ({ signal }) => getContactProfile(id, sections, signal),
+        staleTime: PROFILE_STALE_TIME,
+      })
+    }
+  }, [students, queryClient, studentId, sections])
 }

@@ -6,6 +6,7 @@ import type { AppRoute } from '@/types/router'
 import { authRoutes, LoginPage } from '@/features/auth'
 import { usersRoutes } from '@/features/users'
 import { clientsPreviewRoutes, clientsRoutes } from '@/features/clients'
+import { enrollmentsRoutes } from '@/features/enrollments'
 import { communicationsRoutes } from '@/features/communications'
 import { campaignsRoutes } from '@/features/campaigns'
 import { sheetsRoutes } from '@/features/sheets'
@@ -33,6 +34,7 @@ const previewRoutes: AppRoute[] = [
 const featureRoutes: AppRoute[] = [
   ...usersRoutes,
   ...clientsRoutes,
+  ...enrollmentsRoutes,
   ...tasksRoutes,
   ...campaignsRoutes,
   ...sheetsRoutes,
