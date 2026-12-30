@@ -675,7 +675,9 @@
     },
     "contactStatus": "Contact status",
     "paymentStatus": "Payment status",
-    "createTaskNeedsStatus": "For a contact task choose contact status \"None\" or \"Call later\"; for a payment task choose payment status \"Not paid\" or \"Partially paid\"."
+    "createTaskNeedsStatus": "For a contact task choose contact status \"None\" or \"Call later\"; for a payment task choose payment status \"Not paid\" or \"Partially paid\".",
+    "autoDistribute": "Auto distribute",
+    "distributeNeedsCampaign": "Please choose the campaign first"
   },
   "validation": {
     "required": "This field is required",
@@ -1174,6 +1176,41 @@
       "save": "Save status",
       "same": "This is the current status; choose a different one.",
       "placementHint": "\"Confirmed\" makes the student eligible for placement."
+    },
+    "distribute": {
+      "title": "Automatic customer distribution",
+      "subtitle": "All customers matching the filters will be distributed to the employees and time slots you choose.",
+      "forbidden": "Automatic distribution is available to the sales manager or the administration manager only.",
+      "needsCampaign": "Open automatic distribution from the customers page after choosing the campaign and the customer status.",
+      "filtersTitle": "Target customers (customers page filters)",
+      "filtersHint": "To change the filters, go back to the customers page.",
+      "perTask": "Customers per task",
+      "perTaskHint": "A number greater than zero.",
+      "perTaskInvalid": "Enter a whole number greater than zero.",
+      "assignees": "Employees ({{count}} selected)",
+      "assigneesRequired": "Choose at least one employee.",
+      "loadingUsers": "Loading employees...",
+      "noUsers": "No employees available for distribution.",
+      "slots": "Time slots",
+      "slotsHint": "Each employee gets one task per slot. Add one or more slots.",
+      "slotNumber": "Slot {{number}}",
+      "addSlot": "Add slot",
+      "removeSlot": "Remove slot {{number}}",
+      "submit": "Distribute",
+      "running": "Distributing...",
+      "failed": "Could not distribute the customers.",
+      "resultTitle": "Distribution done",
+      "viewTasks": "View tasks",
+      "result": {
+        "distributed": "Customers distributed",
+        "tasks": "Tasks created",
+        "subTasks": "Sub-tasks",
+        "remaining": "Free places",
+        "capacityUsed": "Task capacity used",
+        "remainingHint": "{{count}} free places are left in the tasks because fewer customers matched than the capacity.",
+        "fullHint": "All tasks are full. Some matching customers may not be distributed yet; you can run it again."
+      },
+      "close": "Close"
     }
   },
   "sheets": {

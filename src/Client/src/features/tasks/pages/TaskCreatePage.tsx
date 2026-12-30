@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { AlertCircle, ArrowRight, Users, X } from 'lucide-react'
@@ -27,6 +27,7 @@ import {
   type ManualTaskType,
 } from '../lib/taskTypes'
 import { inputToApiDate, parseApiDate } from '../lib/dates'
+import { DistributeTasksForm } from '../components/DistributeTasksForm'
 import type { TaskStatusValue } from '../types'
 
 /** العملاء الممرّرون من صفحة العملاء (navigate state) لإنشاء مهام فرعية لهم */
@@ -84,7 +85,19 @@ const createSchema = z
 
 type CreateValues = z.infer<typeof createSchema>
 
+/** وضع التوزيع التلقائي يُفتح من صفحة العملاء: /tasks/new?mode=auto-distribute */
+export const AUTO_DISTRIBUTE_MODE = 'auto-distribute'
+
 export function TaskCreatePage() {
+  const [searchParams] = useSearchParams()
+  return searchParams.get('mode') === AUTO_DISTRIBUTE_MODE ? (
+    <DistributeTasksForm />
+  ) : (
+    <ManualTaskCreate />
+  )
+}
+
+function ManualTaskCreate() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()

@@ -99,6 +99,41 @@ export interface TaskCreateInput {
   subTasks?: CreateSubTaskInput[]
 }
 
+/** TaskTimeSlotRequestItem: فترة زمنية للتوزيع (الباك يقارن التاريخ فقط) */
+export interface DistributeTimeSlot {
+  startTime: string
+  endTime: string
+}
+
+/**
+ * DistributeContactsRequest (POST /api/tasks/distribute).
+ * يستهدف كل العملاء المطابقين للفلاتر، ولا يرسل معرّفات العملاء.
+ */
+export interface DistributeContactsInput {
+  title: string
+  description?: string
+  /** تواصل أو دفع فقط في الواجهة (التسكين غير متاح للتوزيع) */
+  type: 'Contact' | 'Payment'
+  contactsPerTask: number
+  assignedToUserIds: string[]
+  timeSlots: DistributeTimeSlot[]
+  campaignId: string
+  trackId?: string
+  leadStatus?: string
+  contactStatus?: string
+  paymentStatus?: string
+  tagIds?: string[]
+}
+
+/** DistributeContactsResult */
+export interface DistributeContactsResult {
+  totalDistributedContacts: number
+  totalCreatedTasks: number
+  totalCreatedSubTasks: number
+  /** في الباك: السعة غير المستخدمة (موظفون × فترات × عملاء لكل مهمة − الموزَّعون) */
+  remainingContactsCount: number
+}
+
 /** TaskSummaryDto: رد GET /tasks/by-campaign/{campaignId} */
 export interface TaskSummary {
   id: TaskId

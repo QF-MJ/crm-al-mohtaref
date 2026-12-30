@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Info,
   ListPlus,
+  Shuffle,
   Megaphone,
   Phone,
   PhoneCall,
@@ -38,8 +39,10 @@ import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useContactLookups } from '@/features/lookups'
 import {
+  AUTO_DISTRIBUTE_MODE,
   canCreateCustomerTasks,
   customerTaskTypesFor,
+  type DistributeState,
   type TaskCreateState,
 } from '@/features/tasks'
 import {
@@ -169,6 +172,24 @@ export function ContactsPage() {
     navigate(paths.taskNew, { state })
   }
 
+  // التوزيع التلقائي: لا يعتمد على التحديد، بل على كل العملاء المطابقين للفلاتر (مدير الإدارة/المبيعات)
+  const startDistribution = () => {
+    if (!appliedCampaign || createBlockedReason) return
+    const state: DistributeState = {
+      campaign: { id: String(appliedCampaign.id), name: appliedCampaign.name },
+      filters: {
+        trackId: filters.trackId,
+        trackName: filters.trackId ? labelOf(trackOptions, filters.trackId) : undefined,
+        leadStatus: filters.leadStatus,
+        contactStatus: filters.contactStatus,
+        paymentStatus: filters.paymentStatus,
+        tagIds: filters.tagIds,
+        tagNames: filters.tagIds?.map((id) => labelOf(tagOptions, id)),
+      },
+    }
+    navigate({ pathname: paths.taskNew, search: `?mode=${AUTO_DISTRIBUTE_MODE}` }, { state })
+  }
+
   const openNoteFor = (studentId: string) => {
     void navigate({ pathname: paths.studentProfile(studentId), search: '?note=1' })
   }
@@ -236,12 +257,35 @@ export function ContactsPage() {
         title={t('contacts.title')}
         description={t('contacts.subtitle')}
         actions={
-          access.can('contacts.import') ? (
-            <Link to={paths.clientsImport} className={buttonVariants()}>
-              <Upload aria-hidden="true" />
-              {t('contacts.importAction')}
-            </Link>
-          ) : null
+          <>
+            {canCreateTasks && (
+              <span className="flex flex-col items-end gap-1">
+                <span title={createBlockedReason || undefined}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={startDistribution}
+                    disabled={Boolean(createBlockedReason)}
+                    aria-describedby={createBlockedReason ? 'distribute-blocked' : undefined}
+                  >
+                    <Shuffle aria-hidden="true" />
+                    {t('contacts.autoDistribute')}
+                  </Button>
+                </span>
+                {createBlockedReason && (
+                  <span id="distribute-blocked" className="max-w-xs text-xs text-amber-700">
+                    {!appliedCampaign ? t('contacts.distributeNeedsCampaign') : createBlockedReason}
+                  </span>
+                )}
+              </span>
+            )}
+            {access.can('contacts.import') ? (
+              <Link to={paths.clientsImport} className={buttonVariants()}>
+                <Upload aria-hidden="true" />
+                {t('contacts.importAction')}
+              </Link>
+            ) : null}
+          </>
         }
       />
 

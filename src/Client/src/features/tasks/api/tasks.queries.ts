@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   createTask,
   deleteTask,
+  distributeContacts,
   getCampaignTask,
   getTask,
   getTasks,
@@ -13,6 +14,7 @@ import {
 import type { ContactStatusValue, LeadStatusValue } from '../leadStatuses'
 import { TASK_STATUSES } from '../taskEnums'
 import type {
+  DistributeContactsInput,
   TaskCreateInput,
   TaskFilters,
   TaskId,
@@ -69,6 +71,20 @@ export function useCreateTask() {
   return useMutation({
     mutationFn: (body: TaskCreateInput) => createTask(body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKey }),
+  })
+}
+
+export function useDistributeContacts() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: DistributeContactsInput) => distributeContacts(body),
+    // مهام جديدة، وقد تتغير حالات العملاء
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: tasksKey }),
+        queryClient.invalidateQueries({ queryKey: ['contacts'] }),
+      ])
+    },
   })
 }
 

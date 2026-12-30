@@ -1,6 +1,8 @@
 import { api } from '@/api/client'
 import type { ContactStatusValue, LeadStatusValue } from '../leadStatuses'
 import type {
+  DistributeContactsInput,
+  DistributeContactsResult,
   TaskCreateInput,
   TaskDetail,
   TaskFilters,
@@ -45,6 +47,11 @@ export const getCampaignTask = (campaignId: string, signal?: AbortSignal) =>
 // POST /api/tasks → 201 + معرّف المهمة. مدير قسم فقط، والنوع حسب القسم (CreateTaskCommandHandler)
 export const createTask = (body: TaskCreateInput) =>
   api.post<string>('/tasks', body).then((response) => String(response.data))
+
+// POST /api/tasks/distribute → DistributeContactsResult. مدير الإدارة أو مدير المبيعات.
+// الباك يختار العملاء المطابقين للفلاتر بنفسه ويوزعهم على الموظفين والفترات.
+export const distributeContacts = (body: DistributeContactsInput) =>
+  api.post<DistributeContactsResult>('/tasks/distribute', body).then((response) => response.data)
 
 // الباك يستبدل كل الحقول (PUT) ويرجّع 204
 export const updateTask = (id: TaskId, body: TaskUpdateInput) =>
