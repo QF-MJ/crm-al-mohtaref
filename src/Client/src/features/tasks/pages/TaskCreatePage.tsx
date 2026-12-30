@@ -19,9 +19,11 @@ import { useCampaignTask, useCreateTask } from '../api/tasks.queries'
 import { TASK_STATUSES } from '../taskEnums'
 import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from '../schemas/task.schema'
 import {
+  canCreateCustomerTasks,
   creatableTaskTypes,
-  OPERATIONAL_TYPES,
-  type CreatableTaskType,
+  customerTaskTypesFor,
+  isCustomerTaskType,
+  type CustomerStatusFilter,
   type ManualTaskType,
 } from '../lib/taskTypes'
 import { inputToApiDate, parseApiDate } from '../lib/dates'
@@ -38,17 +40,12 @@ export interface TaskCreateState {
   customers?: SelectedCustomer[]
   /** الحملة المختارة في فلتر صفحة العملاء: حالة العميل مرتبطة بها، ومنها نجلب مهمة الحملة الأم */
   campaign?: { id: string; name: string }
+  /** فلاتر حالة التواصل/الدفع المطبقة في صفحة العملاء: تحدد نوع المهمة المسموح (تواصل/دفع) */
+  statusFilter?: CustomerStatusFilter
 }
 
 const STATUS_VALUES = ['Pending', 'InProgress', 'Completed', 'Cancelled', 'OnHold'] as const
-const TYPE_VALUES = [
-  'Normal',
-  'Campaign',
-  'Contact',
-  'FollowUp',
-  'Confirmation',
-  'Placement',
-] as const
+const TYPE_VALUES = ['Normal', 'Campaign', 'Contact', 'Payment'] as const
 
 const dateTimeField = z
   .string()
@@ -105,18 +102,17 @@ export function TaskCreatePage() {
   )
   const skippedCount = passed.length - passed.filter((c) => c.students.length > 0).length
   const withCustomers = passed.length > 0
+  const statusFilter = createState?.statusFilter
+  const customerTasksAllowed = canCreateCustomerTasks(access)
 
-  // مع العملاء: أنواع العملاء فقط (تواصل/متابعة/تثبيت/تسكين) لأنها وحدها تقبل مهاماً فرعية.
-  // بدون العملاء (فتح الصفحة مباشرة): تُخفى أنواع العملاء لأنها تحتاج حملة وجهات اتصال محددة
-  const allowedTypes = useMemo(() => {
-    const types = creatableTaskTypes(access)
-    return types.filter((type) => OPERATIONAL_TYPES.includes(type) === withCustomers)
-  }, [access, withCustomers])
+  // مع العملاء: تواصل/دفع فقط، وكل نوع مشروط بفلتر الحالة المطبق في صفحة العملاء.
+  // بدون العملاء (فتح الصفحة مباشرة): عادية/حملة حسب القسم.
+  const allowedTypes = useMemo<ManualTaskType[]>(() => {
+    if (!withCustomers) return creatableTaskTypes(access)
+    return customerTasksAllowed ? customerTaskTypesFor(statusFilter ?? {}) : []
+  }, [access, withCustomers, customerTasksAllowed, statusFilter])
 
-  const defaultType: ManualTaskType =
-    withCustomers && allowedTypes.includes('Confirmation')
-      ? 'Confirmation'
-      : (allowedTypes[0] ?? 'Normal')
+  const defaultType: ManualTaskType = allowedTypes[0] ?? 'Normal'
 
   const {
     register,
@@ -137,7 +133,7 @@ export function TaskCreatePage() {
     },
   })
   const type = useWatch({ control, name: 'type' })
-  const needsParent = OPERATIONAL_TYPES.includes(type as CreatableTaskType)
+  const needsParent = isCustomerTaskType(type)
 
   const managedUsersQuery = useManagedUsers(sessionUser?.id, access.isManager)
   const lookupsQuery = useLookups(['Campaigns'], type === 'Campaign')
@@ -178,14 +174,17 @@ export function TaskCreatePage() {
           : describeApiError(campaignTaskQuery.error, t)
 
   // بلا حملة لا نعرف حالة العملاء ولا المهمة الأم، فنعيد المستخدم لاختيارها أولاً
-  const blockedReason =
-    allowedTypes.length === 0
-      ? withCustomers
-        ? t('tasks.createCustomersForbidden')
-        : t('tasks.createForbidden')
-      : withCustomers && !campaign
+  const blockedReason = !withCustomers
+    ? allowedTypes.length === 0
+      ? t('tasks.createForbidden')
+      : ''
+    : !customerTasksAllowed
+      ? t('tasks.createCustomersForbidden')
+      : !campaign
         ? t('tasks.createNeedsCampaign')
-        : ''
+        : allowedTypes.length === 0
+          ? t('tasks.createNeedsStatus')
+          : ''
 
   if (blockedReason) {
     return (
@@ -276,7 +275,12 @@ export function TaskCreatePage() {
             <Input id="title" dir="auto" maxLength={TASK_TITLE_MAX} {...register('title')} />
           </Field>
 
-          <Field label={t('tasks.typeLabel')} htmlFor="type" error={message(errors.type?.message)}>
+          <Field
+            label={t('tasks.typeLabel')}
+            htmlFor="type"
+            error={message(errors.type?.message)}
+            hint={withCustomers ? t('tasks.customerTypeHint') : undefined}
+          >
             <Controller
               name="type"
               control={control}

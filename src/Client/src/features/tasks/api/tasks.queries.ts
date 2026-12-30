@@ -5,11 +5,12 @@ import {
   getCampaignTask,
   getTask,
   getTasks,
+  updateContactStatus,
   updateLeadStatus,
   updateTask,
   updateTaskStatus,
 } from './tasks.api'
-import type { LeadStatusValue } from '../leadStatuses'
+import type { ContactStatusValue, LeadStatusValue } from '../leadStatuses'
 import { TASK_STATUSES } from '../taskEnums'
 import type {
   TaskCreateInput,
@@ -125,6 +126,21 @@ export function useUpdateLeadStatus() {
     mutationFn: ({ leadId, status }: { leadId: string; status: LeadStatusValue }) =>
       updateLeadStatus(leadId, status),
     // الحالة تظهر داخل تفاصيل المهمة (TaskStudentDto.Lead) وفي شاشة العملاء.
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: tasksKey }),
+        queryClient.invalidateQueries({ queryKey: ['contacts'] }),
+      ])
+    },
+  })
+}
+
+export function useUpdateContactStatus() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ leadId, status }: { leadId: string; status: ContactStatusValue }) =>
+      updateContactStatus(leadId, status),
+    // حالة التواصل تظهر في تفاصيل المهمة، وتؤثر على نتائج فلتر صفحة العملاء
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: tasksKey }),

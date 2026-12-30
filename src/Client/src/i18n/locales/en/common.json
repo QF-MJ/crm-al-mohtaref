@@ -265,7 +265,7 @@
     "allCampaigns": "All campaigns",
     "track": "Track",
     "allTracks": "All tracks",
-    "leadStatus": "Lead status",
+    "leadStatus": "Customer status",
     "allLeadStatuses": "All statuses",
     "tags": "Tags",
     "tagsSelected": "{{count}} tags selected",
@@ -672,7 +672,10 @@
       "noStudents": "This customer has no students.",
       "loadFailed": "Could not load customers.",
       "page": "Page {{page}}"
-    }
+    },
+    "contactStatus": "Contact status",
+    "paymentStatus": "Payment status",
+    "createTaskNeedsStatus": "For a contact task choose contact status \"None\" or \"Call later\"; for a payment task choose payment status \"Not paid\" or \"Partially paid\"."
   },
   "validation": {
     "required": "This field is required",
@@ -1014,7 +1017,7 @@
     "createSubtitle": "Fill in the task details, then save.",
     "createFromCustomers": "A task will be created for each selected customer and their students.",
     "createForbidden": "Only department managers can add tasks.",
-    "createCustomersForbidden": "Only the sales manager or the administration manager can create confirmation or placement tasks for customers.",
+    "createCustomersForbidden": "Only the sales manager or the administration manager can create contact or payment tasks for customers.",
     "createNoCustomers": "Choose at least one customer.",
     "createSuccess": "Task added.",
     "createFailed": "Could not add the task.",
@@ -1111,44 +1114,12 @@
       "Cancelled": "Cancelled",
       "OnHold": "On hold"
     },
-    "leadStatus": {
-      "New": "New",
-      "Contacting": "Contacting",
-      "ContactFailed": "Contact failed",
-      "Responded": "Responded",
-      "FollowingUp": "Following up",
-      "FollowUpFailed": "Follow-up failed",
-      "Confirming": "Confirming",
-      "Confirmed": "Confirmed",
-      "Assigning": "Assigning",
-      "Assigned": "Assigned",
-      "Interested": "Interested",
-      "WaitingForPayment": "Waiting for payment",
-      "ContactLater": "Contact later",
-      "ThinkingTime": "Thinking time",
-      "TimeObjection": "Time objection",
-      "NeedsDiscount": "Needs discount",
-      "NeedsInstallment": "Needs installment",
-      "NextCourse": "Next course"
-    },
-    "changeLeadStatus": "Change status",
-    "changeLeadStatusFor": "Change status of {{student}}",
-    "changeLeadStatusTitle": "Change customer status",
-    "changeLeadStatusMessage": "Choose the new status for {{student}}.",
-    "leadStatusCurrent": "Current status",
-    "leadStatusNew": "New status",
-    "saveLeadStatus": "Save status",
-    "leadStatusUpdated": "Customer status updated.",
-    "leadStatusUpdateFailed": "Could not update the customer status.",
-    "leadStatusPlacementHint": "\"Confirmed\" makes the student eligible for placement.",
-    "leadStatusSame": "This is the current status; choose a different one.",
     "type": {
-      "Normal": "Normal",
+      "Normal": "Normal task",
       "Issue": "Issue",
       "Campaign": "Campaign",
       "Contact": "Contact",
-      "FollowUp": "Follow-up",
-      "Confirmation": "Confirmation",
+      "Payment": "Payment",
       "Placement": "Placement",
       "SubTask": "Sub-task"
     },
@@ -1177,7 +1148,33 @@
     "allDepartments": "All departments",
     "createdByMeOnly": "Only tasks I created",
     "period": "Period",
-    "searchPlaceholder": "Search task title"
+    "searchPlaceholder": "Search task title",
+    "createNeedsStatus": "The task type depends on the customers' status: a contact task needs contact status \"None\" or \"Call later\", a payment task needs payment status \"Not paid\" or \"Partially paid\". Choose the status in the customers page filters, then select the customers.",
+    "customerTypeHint": "Available types depend on the customer status you chose on the customers page.",
+    "customerStatus": {
+      "lead": {
+        "label": "Customer status",
+        "change": "Change",
+        "changeFor": "Change the customer status of {{student}}",
+        "title": "Change customer status",
+        "updated": "Customer status updated.",
+        "updateFailed": "Could not update the customer status."
+      },
+      "contact": {
+        "label": "Contact status",
+        "change": "Change",
+        "changeFor": "Change the contact status of {{student}}",
+        "title": "Change contact status",
+        "updated": "Contact status updated.",
+        "updateFailed": "Could not update the contact status."
+      },
+      "message": "Choose the new status for \"{{student}}\".",
+      "current": "Current status",
+      "new": "New status",
+      "save": "Save status",
+      "same": "This is the current status; choose a different one.",
+      "placementHint": "\"Confirmed\" makes the student eligible for placement."
+    }
   },
   "sheets": {
     "title": "Sheet",
@@ -1283,5 +1280,33 @@
     "backToTop": "Back to top",
     "searchShortcut": "Press / to search",
     "newIssue": "Log issue"
+  },
+  "customerStatus": {
+    "lead": {
+      "New": "New",
+      "Interested": "Interested",
+      "ThinkingTime": "Asked for time to think",
+      "Negotiating": "Negotiating",
+      "TrialTaken": "Took a trial",
+      "Declined": "Declined",
+      "Confirmed": "Confirmed",
+      "Assigned": "Placed",
+      "WrongNumber": "Wrong number",
+      "NextCourse": "Another course",
+      "WhatsAppDetails": "WhatsApp details"
+    },
+    "contact": {
+      "None": "None",
+      "NoAnswer": "No answer",
+      "Contacted": "Contacted",
+      "CallLater": "Call later",
+      "Contacting": "Contacting"
+    },
+    "payment": {
+      "Unpaid": "Not paid",
+      "PartiallyPaid": "Partially paid",
+      "PendingRemainingPayment": "Waiting for the rest",
+      "Paid": "Fully paid"
+    }
   }
 }

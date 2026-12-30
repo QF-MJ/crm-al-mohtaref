@@ -152,7 +152,17 @@ export function buildAccess(
             case 'tasks.changeStatus':
                 return true
 
+            // CreateTaskCommand: مدير الإدارة، مدير/موظف المبيعات، مدير التسويق،
+            // مدير التوجيه الأكاديمي، مدير/موظف خدمة العملاء. الموظف يسند لنفسه فقط.
             case 'tasks.create':
+                return (
+                    isAdmin ||
+                    departments.includes(DEPARTMENT.sales) ||
+                    departments.includes(DEPARTMENT.customerService) ||
+                    managerDepartments.includes(DEPARTMENT.marketing) ||
+                    managerDepartments.includes(DEPARTMENT.academic)
+                )
+
             case 'tasks.update':
                 return isManager
 

@@ -1,4 +1,9 @@
 import type { PageInfo } from '@/types/common'
+import type {
+  ContactStatusValue,
+  LeadStatusValue,
+  PaymentStatusValue,
+} from '@/lib/customerStatuses'
 
 /** عنصر StudentDto: معرّف Guid واسم الطالب */
 export interface ContactStudent {
@@ -24,8 +29,12 @@ export interface ContactFilters {
   campaignId?: string
   /** Guid */
   trackId?: string
-  /** enum LeadStatus */
-  leadStatus?: number
+  /** enum LeadStatus (بالاسم الإنجليزي) */
+  leadStatus?: LeadStatusValue
+  /** enum ContactStatus */
+  contactStatus?: ContactStatusValue
+  /** enum PaymentStatus */
+  paymentStatus?: PaymentStatusValue
   /** Guids — الباك يطابق كل الوسوم المحددة (AND) */
   tagIds?: string[]
   studentName?: string

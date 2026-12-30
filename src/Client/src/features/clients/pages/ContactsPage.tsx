@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next'
 import {
   BriefcaseBusiness,
   CircleDot,
+  CreditCard,
   GraduationCap,
   Info,
   ListPlus,
   Megaphone,
   Phone,
+  PhoneCall,
   Route,
   StickyNote,
   Tag,
@@ -35,15 +37,25 @@ import { usePersistedSearchParams, toSearchParams } from '@/hooks/usePersistedSe
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useContactLookups } from '@/features/lookups'
-import type { TaskCreateState } from '@/features/tasks'
+import {
+  canCreateCustomerTasks,
+  customerTaskTypesFor,
+  type TaskCreateState,
+} from '@/features/tasks'
+import {
+  CONTACT_STATUSES,
+  LEAD_STATUSES,
+  PAYMENT_STATUSES,
+  parseContactStatus,
+  parseLeadStatus,
+  parsePaymentStatus,
+} from '@/lib/customerStatuses'
 import { useContacts } from '../api/contacts.queries'
-import { LEAD_STATUS_OPTIONS } from '../leadStatuses'
 import type { Contact, ContactFilters } from '../types'
 
 // الفلاتر المطبقة ورقم الصفحة تعيش في الرابط، فتبقى عند الرجوع من صفحة أخرى
 function filtersFromParams(params: URLSearchParams): ContactFilters {
   const page = Number(params.get('page'))
-  const lead = params.get('lead')
   const tags = params.get('tags')?.split(',').filter(Boolean)
   return {
     pageNumber: Number.isInteger(page) && page > 1 ? page : 1,
@@ -52,7 +64,10 @@ function filtersFromParams(params: URLSearchParams): ContactFilters {
     phoneNumber: params.get('phone') || undefined,
     campaignId: params.get('campaign') || undefined,
     trackId: params.get('track') || undefined,
-    leadStatus: lead && !Number.isNaN(Number(lead)) ? Number(lead) : undefined,
+    // القيم بالاسم الإنجليزي؛ أي قيمة قديمة (أرقام التعداد السابق) تُتجاهل
+    leadStatus: parseLeadStatus(params.get('lead')),
+    contactStatus: parseContactStatus(params.get('contactStatus')),
+    paymentStatus: parsePaymentStatus(params.get('payment')),
     tagIds: tags?.length ? tags : undefined,
   }
 }
@@ -65,6 +80,8 @@ function paramsFromFilters(filters: ContactFilters) {
     campaign: filters.campaignId,
     track: filters.trackId,
     lead: filters.leadStatus,
+    contactStatus: filters.contactStatus,
+    payment: filters.paymentStatus,
     tags: filters.tagIds?.join(','),
     page: filters.pageNumber > 1 ? filters.pageNumber : undefined,
   })
@@ -123,11 +140,26 @@ export function ContactsPage() {
     ? lookupsQuery.data?.campaigns?.find((campaign) => String(campaign.id) === filters.campaignId)
     : undefined
 
-  // تواصل/متابعة/تثبيت/تسكين: ننقل الحملة والعملاء المحددين وطلابهم إلى صفحة إنشاء المهمة
+  // مهام التواصل والدفع: مدير الإدارة أو مدير المبيعات فقط (EnsureCanManageTaskType)
+  const canCreateTasks = canCreateCustomerTasks(access)
+  // الحملة إلزامية، وفلتر حالة التواصل/الدفع هو ما يحدد نوع المهمة المسموح
+  const hasAllowedStatus =
+    customerTaskTypesFor({
+      contactStatus: filters.contactStatus,
+      paymentStatus: filters.paymentStatus,
+    }).length > 0
+  const createBlockedReason = !appliedCampaign
+    ? t('contacts.createTaskNeedsCampaign')
+    : !hasAllowedStatus
+      ? t('contacts.createTaskNeedsStatus')
+      : ''
+
+  // تواصل/دفع: ننقل الحملة وفلاتر الحالة والعملاء المحددين وطلابهم إلى صفحة إنشاء المهمة
   const createTaskForSelected = () => {
-    if (!appliedCampaign) return
+    if (!appliedCampaign || createBlockedReason) return
     const state: TaskCreateState = {
       campaign: { id: String(appliedCampaign.id), name: appliedCampaign.name },
+      statusFilter: { contactStatus: filters.contactStatus, paymentStatus: filters.paymentStatus },
       customers: [...selected.values()].map((contact) => ({
         id: contact.id,
         name: contact.name,
@@ -152,10 +184,18 @@ export function ContactsPage() {
   }))
   const tagOptions: FilterOption[] = tags.map((tag) => ({ value: String(tag.id), label: tag.name }))
 
-  // حالات العميل enum ثابتة (لا تُجلب من الـ API)
-  const leadStatusOptions: FilterOption[] = LEAD_STATUS_OPTIONS.map((option) => ({
-    value: String(option.value),
-    label: option.label,
+  // الحالات تعدادات ثابتة في الباك (لا تُجلب من الـ API)
+  const leadStatusOptions: FilterOption[] = LEAD_STATUSES.map(({ value }) => ({
+    value,
+    label: t(`customerStatus.lead.${value}`),
+  }))
+  const contactStatusOptions: FilterOption[] = CONTACT_STATUSES.map(({ value }) => ({
+    value,
+    label: t(`customerStatus.contact.${value}`),
+  }))
+  const paymentStatusOptions: FilterOption[] = PAYMENT_STATUSES.map(({ value }) => ({
+    value,
+    label: t(`customerStatus.payment.${value}`),
   }))
 
   const patchFilters = (patch: Partial<ContactFilters>) => {
@@ -174,7 +214,9 @@ export function ContactsPage() {
     filters.phoneNumber ||
     filters.campaignId ||
     filters.trackId ||
-    filters.leadStatus !== undefined ||
+    filters.leadStatus ||
+    filters.contactStatus ||
+    filters.paymentStatus ||
     filters.tagIds?.length,
   )
   const labelOf = (options: FilterOption[], value: string | undefined) =>
@@ -252,18 +294,58 @@ export function ContactsPage() {
                 icon={CircleDot}
                 label={t('contacts.leadStatus')}
                 value={
-                  filters.leadStatus !== undefined
-                    ? labelOf(leadStatusOptions, String(filters.leadStatus))
-                    : undefined
+                  filters.leadStatus ? labelOf(leadStatusOptions, filters.leadStatus) : undefined
                 }
                 onClear={() => patchFilters({ leadStatus: undefined })}
               >
                 {(close) => (
                   <OptionList
                     options={leadStatusOptions}
-                    value={filters.leadStatus === undefined ? '' : String(filters.leadStatus)}
+                    value={filters.leadStatus ?? ''}
                     onSelect={(leadStatus) => {
-                      patchFilters({ leadStatus: Number(leadStatus) })
+                      patchFilters({ leadStatus: parseLeadStatus(leadStatus) })
+                      close()
+                    }}
+                  />
+                )}
+              </FilterPill>
+              <FilterPill
+                icon={PhoneCall}
+                label={t('contacts.contactStatus')}
+                value={
+                  filters.contactStatus
+                    ? labelOf(contactStatusOptions, filters.contactStatus)
+                    : undefined
+                }
+                onClear={() => patchFilters({ contactStatus: undefined })}
+              >
+                {(close) => (
+                  <OptionList
+                    options={contactStatusOptions}
+                    value={filters.contactStatus ?? ''}
+                    onSelect={(contactStatus) => {
+                      patchFilters({ contactStatus: parseContactStatus(contactStatus) })
+                      close()
+                    }}
+                  />
+                )}
+              </FilterPill>
+              <FilterPill
+                icon={CreditCard}
+                label={t('contacts.paymentStatus')}
+                value={
+                  filters.paymentStatus
+                    ? labelOf(paymentStatusOptions, filters.paymentStatus)
+                    : undefined
+                }
+                onClear={() => patchFilters({ paymentStatus: undefined })}
+              >
+                {(close) => (
+                  <OptionList
+                    options={paymentStatusOptions}
+                    value={filters.paymentStatus ?? ''}
+                    onSelect={(paymentStatus) => {
+                      patchFilters({ paymentStatus: parsePaymentStatus(paymentStatus) })
                       close()
                     }}
                   />
@@ -354,19 +436,19 @@ export function ContactsPage() {
 
         {selected.size > 0 && (
           <SelectionBar count={t('contacts.selectedCount', { count: selected.size })}>
-            {access.isManager && !appliedCampaign && (
-              <span id="create-task-needs-campaign" className="text-xs text-amber-700">
-                {t('contacts.createTaskNeedsCampaign')}
+            {canCreateTasks && createBlockedReason && (
+              <span id="create-task-blocked" className="text-xs text-amber-700">
+                {createBlockedReason}
               </span>
             )}
-            {access.isManager && (
-              <span title={appliedCampaign ? undefined : t('contacts.createTaskNeedsCampaign')}>
+            {canCreateTasks && (
+              <span title={createBlockedReason || undefined}>
                 <Button
                   type="button"
                   size="sm"
                   onClick={createTaskForSelected}
-                  disabled={!appliedCampaign}
-                  aria-describedby={appliedCampaign ? undefined : 'create-task-needs-campaign'}
+                  disabled={Boolean(createBlockedReason)}
+                  aria-describedby={createBlockedReason ? 'create-task-blocked' : undefined}
                 >
                   <ListPlus aria-hidden="true" />
                   {t('contacts.createTaskForSelected')}

@@ -1,7 +1,12 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
 import type { TaskDetail, TaskListItem, TasksPage } from '@/features/tasks'
-import { LEAD_STATUSES, type LeadStatusValue } from '@/features/tasks/leadStatuses'
+import {
+  CONTACT_STATUSES,
+  LEAD_STATUSES,
+  type ContactStatusValue,
+  type LeadStatusValue,
+} from '@/lib/customerStatuses'
 import { mockAccounts, mockSessionAccount, type MockAccount } from './auth.handlers'
 
 // محاكاة مطابقة لسلوك الباك (task/main + task/view-search):
@@ -19,15 +24,7 @@ const ADMIN_DEPARTMENT = 'الإدارة'
 const MANAGER = 'مدير'
 
 type Status = 'Pending' | 'InProgress' | 'Completed' | 'Cancelled' | 'OnHold'
-type Type =
-  | 'Normal'
-  | 'Issue'
-  | 'Campaign'
-  | 'Contact'
-  | 'FollowUp'
-  | 'Confirmation'
-  | 'Placement'
-  | 'SubTask'
+type Type = 'Normal' | 'Issue' | 'Campaign' | 'Contact' | 'Payment' | 'Placement' | 'SubTask'
 
 const STATUS_NAMES: Record<Status, string> = {
   Pending: 'قيد الانتظار',
@@ -42,8 +39,7 @@ const TYPE_NAMES: Record<Type, string> = {
   Issue: 'مشكلة',
   Campaign: 'حملة',
   Contact: 'تواصل',
-  FollowUp: 'متابعة',
-  Confirmation: 'تثبيت',
+  Payment: 'دفع',
   Placement: 'تسكين',
   SubTask: 'مهمة فرعية',
 }
@@ -54,6 +50,7 @@ interface MockStudent {
   /** معرّف CampaignLead كما يرسله الباك في LeadDto.Id */
   leadId: string
   leadStatus: LeadStatusValue
+  contactStatus: ContactStatusValue
 }
 
 interface MockContact {
@@ -118,6 +115,7 @@ const taskStudent = (suffix: number, name: string, leadNumber: number): MockStud
   name,
   leadId: guid(7003, leadNumber),
   leadStatus: LEAD_STATUSES[leadNumber % LEAD_STATUSES.length].value,
+  contactStatus: CONTACT_STATUSES[leadNumber % CONTACT_STATUSES.length].value,
 })
 
 const contacts: MockContact[] = [
@@ -159,6 +157,8 @@ for (const contact of contacts) {
   for (const student of contact.students) {
     const saved = savedLeadStatuses[student.leadId]
     if (saved) student.leadStatus = saved
+    const savedContact = savedLeadStatuses[`${student.leadId}:contact`]
+    if (savedContact) student.contactStatus = savedContact as unknown as ContactStatusValue
   }
 }
 
@@ -247,7 +247,7 @@ function buildTasks(): MockTask[] {
       title: 'متابعة بيانات العملاء المرتبطين بالحملة',
       description:
         'مراجعة بيانات جهات التواصل المرتبطة بالحملة وتسجيل أي حاجة للمتابعة في سجل العميل.',
-      type: 'FollowUp',
+      type: 'Payment',
       status: 'OnHold',
       startTime: relative(-3),
       endTime: relative(4, 17),
@@ -355,7 +355,7 @@ const SALES_DEPARTMENT = 'المبيعات'
 const EMPLOYEE = 'موظف'
 
 /** TaskRepository.IsLeadAssignedToUserAsync: أنواع المهام التي تمنح الموظف ملكية الـ lead */
-const LEAD_OWNER_TASK_TYPES = new Set<Type>(['Contact', 'FollowUp', 'Confirmation', 'Placement'])
+const LEAD_OWNER_TASK_TYPES = new Set<Type>(['Contact', 'Payment', 'Placement'])
 
 /** UpdateLeadStatusCommandHandler.IsOwnerAsync */
 function canChangeLeadStatus(me: MockAccount, contactId: string) {
@@ -394,6 +394,8 @@ const parseDate = (value: string | null) => {
 
 const leadStatusName = (value: LeadStatusValue) =>
   LEAD_STATUSES.find((status) => status.value === value)?.backendName ?? value
+const contactStatusName = (value: ContactStatusValue) =>
+  CONTACT_STATUSES.find((status) => status.value === value)?.backendName ?? value
 
 const contactsOf = (task: MockTask, withStudents: boolean) =>
   task.contactIds
@@ -410,7 +412,8 @@ const contactsOf = (task: MockTask, withStudents: boolean) =>
               studentName: student.name,
               lead: {
                 id: student.leadId,
-                status: leadStatusName(student.leadStatus),
+                leadStatus: leadStatusName(student.leadStatus),
+                contactStatus: contactStatusName(student.contactStatus),
               },
             })),
           }
@@ -712,6 +715,34 @@ export const tasksHandlers = [
     saveLeadStatusChange(found.student.leadId, body.status)
     return new HttpResponse(null, { status: 204 })
   }),
+
+  // CampaignsController.UpdateContactStatus: مدير الإدارة أو مدير/موظف المبيعات، بلا شرط إسناد
+  http.patch(
+    `${env.apiUrl}/campaigns/leads/:leadId/contact-status`,
+    async ({ request, params }) => {
+      await delay(250)
+      const me = mockSessionAccount(request)
+      if (!me) return error(401, 'Unauthorized')
+      const allowed =
+        isAdminManager(me) || me.permissions.some((p) => p.departmentName === SALES_DEPARTMENT)
+      if (!allowed) return error(403, 'ليس لديك صلاحية لتنفيذ هذا الإجراء')
+
+      const body = (await request.json()) as { status?: ContactStatusValue }
+      if (!body.status || !CONTACT_STATUSES.some((item) => item.value === body.status)) {
+        return error(400, 'حالة التواصل غير صالحة')
+      }
+      const leadId = String(params.leadId)
+      const found = findLead(leadId)
+      if (!found) return error(404, `العميل بالمعرف ${leadId} غير موجود`)
+
+      found.student.contactStatus = body.status
+      saveLeadStatusChange(
+        `${found.student.leadId}:contact`,
+        body.status as unknown as LeadStatusValue,
+      )
+      return new HttpResponse(null, { status: 204 })
+    },
+  ),
 
   http.get(`${env.apiUrl}/lookups/managers/:managerId/users`, async ({ request, params }) => {
     await delay(150)
