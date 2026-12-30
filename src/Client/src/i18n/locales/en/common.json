@@ -350,7 +350,21 @@
       "backToList": "Back to clients",
       "familyTitle": "Family",
       "familyHint": "Pick a student to see their records",
-      "viewing": "Viewing"
+      "viewing": "Viewing",
+      "sectionsLabel": "Profile sections",
+      "noTabs": "No other sections are available to you in this profile.",
+      "receipt": "Receipt",
+      "noPayments": "No payments.",
+      "tabs": {
+        "overview": "Statistics",
+        "notes": "Notes",
+        "tags": "Tags",
+        "tasks": "Tasks",
+        "issues": "Issues",
+        "campaigns": "Campaigns",
+        "enrollments": "Enrollments",
+        "payments": "Payments"
+      }
     },
     "edit": {
       "breadcrumbClients": "Clients",
@@ -678,6 +692,50 @@
     "createTaskNeedsStatus": "For a contact task choose contact status \"None\" or \"Call later\"; for a payment task choose payment status \"Not paid\" or \"Partially paid\".",
     "autoDistribute": "Auto distribute",
     "distributeNeedsCampaign": "Please choose the campaign first"
+  },
+  "noteSource": {
+    "label": "Note source",
+    "User": "Employee note",
+    "Contact": "From the customer"
+  },
+  "noteEdit": "Edit note",
+  "noteEditTitle": "Edit note",
+  "noteUpdated": "Note updated.",
+  "studentEdit": {
+    "action": "Edit {{name}}",
+    "title": "Edit student",
+    "name": "Full name",
+    "save": "Save",
+    "saved": "Student saved.",
+    "loadingTags": "Loading current tags..."
+  },
+  "overview": {
+    "salesTitle": "Sales overview",
+    "customerServiceTitle": "Customer service overview",
+    "students": "Students",
+    "enrolledStudents": "Enrolled students",
+    "campaignLeads": "Campaign interest",
+    "enrollments": "Enrollments",
+    "payments": "Payments",
+    "totalPaid": "Total paid",
+    "completedTasks": "Completed tasks",
+    "overdueTasks": "Overdue tasks",
+    "tasksTitle": "Tasks ({{count}})",
+    "pending": "Pending",
+    "inProgress": "In progress",
+    "completed": "Completed",
+    "overdue": "Overdue",
+    "issues": "Issues",
+    "openIssues": "Open issues",
+    "resolvedIssues": "Resolved or closed",
+    "escalated": "Escalated",
+    "issuesByStatus": "Issues by status",
+    "open": "Open",
+    "resolved": "Resolved",
+    "closed": "Closed",
+    "escalations": "Escalations",
+    "escalatedToCsManager": "To customer service manager",
+    "escalatedToAdministration": "To administration"
   },
   "validation": {
     "required": "This field is required",

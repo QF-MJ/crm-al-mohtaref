@@ -1,24 +1,27 @@
 import { useQuery } from '@tanstack/react-query'
-import { getContactProfile } from './contacts.profile.api'
+import { getContactProfile, type ProfileTarget } from './contacts.profile.api'
 import type { UnifiedProfileSection } from '../types'
 
-// الملف للقراءة فقط ولا يتغير أثناء التنقل بين الطلاب؛
-// نعتبره طازجاً مدة كافية حتى لا يعاد جلبه مع كل تبديل أو رجوع.
+// كل تبويب يطلب أقسامه فقط عند فتحه؛ النتيجة تبقى في الكاش فلا يُعاد جلبها مع كل تبديل.
 const PROFILE_STALE_TIME = 5 * 60_000
 
-export const contactProfileKey = (id?: string, sections: readonly UnifiedProfileSection[] = []) =>
-  ['contacts', 'profile', id, sections] as const
+export const contactProfileKey = (
+  target: Partial<ProfileTarget> | undefined,
+  sections: readonly UnifiedProfileSection[] = [],
+) =>
+  ['contacts', 'profile', target?.contactId ?? null, target?.studentId ?? null, sections] as const
 
 export function useContactProfile(
-  id: string | undefined,
+  target: ProfileTarget | undefined,
   sections: readonly UnifiedProfileSection[],
+  enabled = true,
 ) {
   return useQuery({
-    queryKey: contactProfileKey(id, sections),
-    queryFn: ({ signal }) => getContactProfile(id as string, sections, signal),
-    enabled: Boolean(id),
+    queryKey: contactProfileKey(target, sections),
+    queryFn: ({ signal }) => getContactProfile(target as ProfileTarget, sections, signal),
+    enabled:
+      Boolean(target && (target.contactId || target.studentId)) && sections.length > 0 && enabled,
     staleTime: PROFILE_STALE_TIME,
-    // البيانات للقراءة فقط؛ إعادة الجلب عند التركيز لا تضيف قيمة وتسبب وميضاً
     refetchOnWindowFocus: false,
     retry: false,
   })

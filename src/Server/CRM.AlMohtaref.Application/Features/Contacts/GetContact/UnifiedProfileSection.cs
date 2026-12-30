@@ -6,11 +6,17 @@ namespace CRM.AlMohtaref.Application.Features.Contacts.GetContact;
 public enum UnifiedProfileSection
 {
     ContactMainInfo,
+    ContactSalesOverview,
+    ContactCustomerServiceOverview,
     ContactNotes,
     ContactTags,
     ContactStudents,
+    ContactCustomerService,
+    ContactTasks,
     StudentTags,
     StudentCampaignLeads,
     StudentEnrollments,
     StudentPayments
 }
+
+

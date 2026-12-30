@@ -74,6 +74,17 @@ namespace CRM.AlMohtaref.Domain.Extensions
             _ => "غير معروف"
         };
 
+        public static string ToNoteSourceString(this NoteSource source)
+        {
+            return source switch
+            {
+                NoteSource.User => "ملاحظة موظف",
+                NoteSource.Contact => "على لسان العميل",
+                _ => "غير محدد"
+            };
+        }
+
+
         public static string ToIssueEscalationLevelString(this IssueEscalationLevel level)
         {
             return level switch
