@@ -16,6 +16,7 @@ import { useManagedUsers } from '@/features/lookups'
 import { useChangeTaskStatus, useTask } from '../api/tasks.queries'
 import { TASK_STATUSES, statusFromName } from '../taskEnums'
 import { TaskStatusBadge } from '../components/TaskLabels'
+import { TaskStatusSelect } from '../components/TaskStatusSelect'
 import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
 import { TaskContactsList } from '../components/TaskContactsList'
 import { DeleteTaskButton } from '../components/DeleteTaskDialog'
@@ -200,7 +201,16 @@ export function TaskDetailPage() {
                         >
                           {t('tasks.subTaskNumber', { number: index + 1 })}
                         </Link>
-                        <TaskStatusBadge statusName={subTask.statusName} />
+                        {/* حالة كل مهمة فرعية تتغير من هنا مباشرة؛ الفرعية تتبع منفذ المهمة الأم */}
+                        {canChangeStatus ? (
+                          <TaskStatusSelect
+                            taskId={subTask.id}
+                            taskTitle={t('tasks.subTaskNumber', { number: index + 1 })}
+                            statusName={subTask.statusName}
+                          />
+                        ) : (
+                          <TaskStatusBadge statusName={subTask.statusName} />
+                        )}
                       </div>
                       <TaskContactsList
                         contacts={subTask.contacts}
