@@ -16,6 +16,7 @@ import { useManagedUsers } from '@/features/lookups'
 import { useChangeTaskStatus, useTask } from '../api/tasks.queries'
 import { TASK_STATUSES, statusFromName } from '../taskEnums'
 import { TaskStatusBadge } from '../components/TaskLabels'
+import { TaskStatusSelect } from '../components/TaskStatusSelect'
 import { useTaskTypeLabel } from '../hooks/useTaskTypeLabel'
 import { TaskContactsList } from '../components/TaskContactsList'
 import { DeleteTaskButton } from '../components/DeleteTaskDialog'
@@ -86,6 +87,8 @@ export function TaskDetailPage() {
   const canChangeStatus = canChangeTaskStatus(task, access, userId, managedUsersQuery.data)
   const canDelete = access.can('tasks.delete')
   const canChangeLead = canChangeLeadStatus(task, access, userId)
+  // حالة التواصل: مدير الإدارة ومدير/موظف المبيعات، بلا شرط إسناد في الباك
+  const canChangeContact = access.can('leads.updateStatus')
   const locale = i18n.language
   const userLink = (user: TaskUser | undefined) => (
     <UserName
@@ -171,7 +174,11 @@ export function TaskDetailPage() {
               title={t('tasks.contactsCard')}
               description={t('tasks.contactsCardHint')}
             >
-              <TaskContactsList contacts={task.contacts} canChangeLeadStatus={canChangeLead} />
+              <TaskContactsList
+                contacts={task.contacts}
+                canChangeLeadStatus={canChangeLead}
+                canChangeContactStatus={canChangeContact}
+              />
             </Card>
           )}
 
@@ -194,11 +201,21 @@ export function TaskDetailPage() {
                         >
                           {t('tasks.subTaskNumber', { number: index + 1 })}
                         </Link>
-                        <TaskStatusBadge statusName={subTask.statusName} />
+                        {/* حالة كل مهمة فرعية تتغير من هنا مباشرة؛ الفرعية تتبع منفذ المهمة الأم */}
+                        {canChangeStatus ? (
+                          <TaskStatusSelect
+                            taskId={subTask.id}
+                            taskTitle={t('tasks.subTaskNumber', { number: index + 1 })}
+                            statusName={subTask.statusName}
+                          />
+                        ) : (
+                          <TaskStatusBadge statusName={subTask.statusName} />
+                        )}
                       </div>
                       <TaskContactsList
                         contacts={subTask.contacts}
                         canChangeLeadStatus={canChangeLead}
+                        canChangeContactStatus={canChangeContact}
                       />
                     </li>
                   ))}

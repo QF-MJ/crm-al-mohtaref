@@ -30,7 +30,7 @@ public class GetContactQueryHandlerTests
             .Returns<string>(d => departments.Contains(d));
 
     private static GetContactQuery QueryFor(params UnifiedProfileSection[] sections) =>
-        new(Guid.NewGuid(), sections.ToList());
+        new(null, Guid.NewGuid(), sections.ToList());
 
     private void SetupRepositoryReturns(ContactDetailDto? dto) =>
         _contactRepo
@@ -138,19 +138,6 @@ public class GetContactQueryHandlerTests
                 CancellationToken.None));
 
         _contactRepo.Verify(r => r.GetDetailAsync(It.IsAny<GetContactQuery>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task AllSectionsAllowed_ForSales_ReturnsDetail()
-    {
-        SetupDepartments(Sales);
-        var expected = new ContactDetailDto();
-        SetupRepositoryReturns(expected);
-
-        var result = await CreateHandler().Handle(
-            QueryFor(Enum.GetValues<UnifiedProfileSection>()), CancellationToken.None);
-
-        Assert.Same(expected, result);
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using CRM.AlMohtaref.Application.Interfaces.Common;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Domain.Entities.Contacts;
+using CRM.AlMohtaref.Domain.Enums;
 using Moq;
 using Xunit;
 
@@ -17,7 +18,7 @@ public class CreateNoteCommandHandlerTests
     private readonly Mock<ICurrentUserService> _currentUser = new();
 
     private readonly Guid _userId = Guid.NewGuid();
-    private readonly CreateNoteCommand _command = new(Guid.NewGuid(), "ولي الأمر طلب اتصال مساءً");
+    private readonly CreateNoteCommand _command = new(Guid.NewGuid(), "ولي الأمر طلب اتصال مساءً", NoteSource.User);
 
     private CreateNoteCommandHandler CreateHandler() =>
         new(_noteRepo.Object, _contactRepo.Object, _unitOfWork.Object, _currentUser.Object);

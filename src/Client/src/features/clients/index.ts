@@ -1,4 +1,5 @@
 export { clientsRoutes, clientsPreviewRoutes } from './routes'
+export { ContactPicker, type PickedContact } from './components/ContactPicker'
 export type {
   Contact,
   ContactsPage,
@@ -8,13 +9,7 @@ export type {
   UpdateContactInput,
   ContactMainInfo,
   ContactNote,
-  ContactProfile,
-  ContactProfileSection,
-  ContactProfileStudent,
   ContactSection,
-  ProfileSectionKey,
-  ProfileSectionRow,
-  ProfileSectionState,
   ProfileTag,
   StudentCampaignLead,
   StudentEnrollment,

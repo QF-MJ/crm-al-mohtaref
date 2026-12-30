@@ -26,6 +26,15 @@ public sealed class UserRepository(AppDbContext db)
                                 && (u.Email == email || u.AccountName == accountName));
     }
 
+    public async Task<bool> AllExistAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
+    {
+        var distinctIds = userIds.Distinct().ToList();
+
+        var existingCount = await db.Users.CountAsync(u => distinctIds.Contains(u.Id), ct);
+
+        return existingCount == distinctIds.Count;
+    }
+
     public async Task<bool> ExistsAsync(Guid userId, CancellationToken ct)
     {
         return await db.Users.AnyAsync(u => u.Id == userId, ct);

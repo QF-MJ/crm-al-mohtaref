@@ -21,10 +21,10 @@ public sealed class ContactsController(ISender sender)
         return await sender.Send(request.ToQuery(), ct);
     }
 
-    [HttpGet("by-student/{studentId:guid}")]
-    public async Task<ActionResult<ContactDetailDto>> GetContact([FromRoute] Guid studentId, [FromQuery] GetContactRequest request, CancellationToken ct)
+    [HttpGet("profile")]
+    public async Task<ActionResult<ContactDetailDto>> GetContact([FromQuery] GetContactRequest request, CancellationToken ct)
     {
-        return Ok(await sender.Send(request.ToQuery(studentId), ct));
+        return Ok(await sender.Send(request.ToQuery(), ct));
     }
 
     [HttpPost("{contactId:guid}/notes")]
@@ -33,6 +33,14 @@ public sealed class ContactsController(ISender sender)
         var noteId = await sender.Send(request.ToCommand(contactId), ct);
         return Ok(noteId);
     }
+
+    [HttpPut("notes/{noteId:guid}")]
+    public async Task<IActionResult> UpdateNote([FromRoute] Guid noteId, [FromBody] UpdateNoteRequest request, CancellationToken ct)
+    {
+        await sender.Send(request.ToCommand(noteId), ct);
+        return NoContent();
+    }
+
 
     [HttpPut("{contactId:guid}")]
     public async Task<ActionResult> UpdateContact([FromRoute] Guid contactId, [FromBody] UpdateContactRequest request, CancellationToken ct)

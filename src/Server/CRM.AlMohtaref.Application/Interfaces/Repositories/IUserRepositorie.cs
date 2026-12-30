@@ -17,4 +17,6 @@ public interface IUserRepository :
     Task<User?> GetByAccountNameAsync(string accountName, CancellationToken ct = default);
 
     Task<bool> IsManagerOfUserAsync(Guid userId, IEnumerable<UserPermission> permissions, CancellationToken ct = default);
+
+    Task<bool> AllExistAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 }

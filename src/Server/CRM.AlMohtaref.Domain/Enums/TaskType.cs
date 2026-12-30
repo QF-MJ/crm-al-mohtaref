@@ -6,8 +6,7 @@ public enum TaskType
     Issue = 2,       
     Campaign = 3,     
     Contact = 4,      
-    FollowUp = 5,     
-    Confirmation = 6, 
+    Payment = 5,     
     Placement = 7,    
     SubTask = 8       
 }

@@ -11,7 +11,7 @@
     "students": "Students",
     "reports": "Reports",
     "academic": "Academic guidance",
-    "issues": "Issues",
+    "issues": "Customer service",
     "notifications": "Notifications"
   },
   "actions": {
@@ -265,7 +265,7 @@
     "allCampaigns": "All campaigns",
     "track": "Track",
     "allTracks": "All tracks",
-    "leadStatus": "Lead status",
+    "leadStatus": "Customer status",
     "allLeadStatuses": "All statuses",
     "tags": "Tags",
     "tagsSelected": "{{count}} tags selected",
@@ -350,7 +350,21 @@
       "backToList": "Back to clients",
       "familyTitle": "Family",
       "familyHint": "Pick a student to see their records",
-      "viewing": "Viewing"
+      "viewing": "Viewing",
+      "sectionsLabel": "Profile sections",
+      "noTabs": "No other sections are available to you in this profile.",
+      "receipt": "Receipt",
+      "noPayments": "No payments.",
+      "tabs": {
+        "overview": "Statistics",
+        "notes": "Notes",
+        "tags": "Tags",
+        "tasks": "Tasks",
+        "issues": "Issues",
+        "campaigns": "Campaigns",
+        "enrollments": "Enrollments",
+        "payments": "Payments"
+      }
     },
     "edit": {
       "breadcrumbClients": "Clients",
@@ -651,7 +665,77 @@
       }
     },
     "createTaskNeedsCampaign": "To create a task for the selection, pick a campaign from the campaigns list first.",
-    "searchPlaceholder": "Search contact name"
+    "searchPlaceholder": "Search contact name",
+    "picker": {
+      "selected": "Selected customers ({{count}})",
+      "noneSelected": "No customers selected yet.",
+      "remove": "Remove {{name}}",
+      "searchBy": "Search by",
+      "fields": {
+        "contactName": "Contact name",
+        "studentName": "Student name",
+        "phoneNumber": "Phone number"
+      },
+      "placeholders": {
+        "contactName": "Search by contact name",
+        "studentName": "Search by student name",
+        "phoneNumber": "Search by phone number"
+      },
+      "hint": "Click a student name to pick it.",
+      "empty": "No matching customers.",
+      "noStudents": "This customer has no students.",
+      "loadFailed": "Could not load customers.",
+      "page": "Page {{page}}"
+    },
+    "contactStatus": "Contact status",
+    "paymentStatus": "Payment status",
+    "createTaskNeedsStatus": "For a contact task choose contact status \"None\" or \"Call later\"; for a payment task choose payment status \"Not paid\" or \"Partially paid\".",
+    "autoDistribute": "Auto distribute",
+    "distributeNeedsCampaign": "Please choose the campaign first"
+  },
+  "noteSource": {
+    "label": "Note source",
+    "User": "Employee note",
+    "Contact": "From the customer"
+  },
+  "noteEdit": "Edit note",
+  "noteEditTitle": "Edit note",
+  "noteUpdated": "Note updated.",
+  "studentEdit": {
+    "action": "Edit {{name}}",
+    "title": "Edit student",
+    "name": "Full name",
+    "save": "Save",
+    "saved": "Student saved.",
+    "loadingTags": "Loading current tags..."
+  },
+  "overview": {
+    "salesTitle": "Sales overview",
+    "customerServiceTitle": "Customer service overview",
+    "students": "Students",
+    "enrolledStudents": "Enrolled students",
+    "campaignLeads": "Campaign interest",
+    "enrollments": "Enrollments",
+    "payments": "Payments",
+    "totalPaid": "Total paid",
+    "completedTasks": "Completed tasks",
+    "overdueTasks": "Overdue tasks",
+    "tasksTitle": "Tasks ({{count}})",
+    "pending": "Pending",
+    "inProgress": "In progress",
+    "completed": "Completed",
+    "overdue": "Overdue",
+    "issues": "Issues",
+    "openIssues": "Open issues",
+    "resolvedIssues": "Resolved or closed",
+    "escalated": "Escalated",
+    "issuesByStatus": "Issues by status",
+    "open": "Open",
+    "resolved": "Resolved",
+    "closed": "Closed",
+    "escalations": "Escalations",
+    "escalatedToCsManager": "To customer service manager",
+    "escalatedToAdministration": "To administration"
   },
   "validation": {
     "required": "This field is required",
@@ -833,6 +917,159 @@
     },
     "searchPlaceholder": "Search campaign title"
   },
+  "issues": {
+    "breadcrumb": "Customer service / Issues",
+    "title": "Customer service issues",
+    "subtitle": "Follow customer issues within your access",
+    "create": "Log an issue",
+    "scope": {
+      "label": "Issues scope",
+      "all": "All issues",
+      "assigned": "Assigned to me",
+      "created": "Logged by me"
+    },
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "statuses": {
+      "Open": "Open",
+      "InProgress": "In progress",
+      "Resolved": "Resolved",
+      "Closed": "Closed"
+    },
+    "unknownStatus": "Unknown status",
+    "pageCount": "{{count}} issues on this page",
+    "searchPlaceholder": "Search by issue title",
+    "dateRange": {
+      "label": "Task dates",
+      "hint": "Issues are filtered by the dates of their linked task.",
+      "from": "From",
+      "to": "To"
+    },
+    "columns": {
+      "issue": "Issue",
+      "taskEnd": "Task end"
+    },
+    "assignedTo": "Assignee",
+    "unassigned": "Not assigned yet",
+    "openDetails": "Open details →",
+    "untitled": "Untitled issue",
+    "empty": {
+      "all": "No issues yet",
+      "assigned": "No issues are assigned to you",
+      "created": "You have not logged any issue yet"
+    },
+    "emptyHint": "Log a new issue and it will appear here.",
+    "emptyFiltered": "No matching issues",
+    "emptyFilteredHint": "Try another search or filter.",
+    "clearFilters": "Clear filters",
+    "detailsTitle": "Issue details",
+    "detailsSubtitle": "Follow the issue, its status and its resolution",
+    "notFound": "Issue not found",
+    "backToList": "Back to issues",
+    "summary": "Issue information",
+    "createdBy": "Logged by",
+    "linkedTask": "Linked task",
+    "openTask": "Open task",
+    "noTask": "No linked task",
+    "type": "Issue type",
+    "issueTitle": "Issue title",
+    "description": "Issue description",
+    "noDescription": "No description.",
+    "saving": "Saving...",
+    "escalation": {
+      "label": "Escalation",
+      "title": "Escalation",
+      "current": "Current level",
+      "update": "Change escalation level",
+      "save": "Save escalation",
+      "changed": "Escalation changed to \"{{level}}\"",
+      "failed": "Could not change the escalation",
+      "readOnly": "Only the creator, the assignee or the customer service manager can change the escalation.",
+      "lockedAfterResolve": "The escalation cannot change after the issue is resolved or closed.",
+      "levels": {
+        "None": "Not escalated",
+        "CustomerServiceManager": "Escalated to customer service manager",
+        "Administration": "Escalated to administration"
+      }
+    },
+    "statusCard": {
+      "title": "Status",
+      "current": "Current status",
+      "update": "Update status",
+      "save": "Save status",
+      "closeHint": "To close the issue: set it to “Resolved”, then document the resolution in the closing card.",
+      "readOnly": "The status can be changed by whoever logged the issue, its assignee or the customer service manager.",
+      "changed": "Status changed to “{{status}}”",
+      "failed": "Could not change the status"
+    },
+    "resolution": {
+      "title": "Close the issue",
+      "hint": "Document the final resolution before closing.",
+      "placeholder": "Describe how the issue was resolved...",
+      "save": "Save resolution",
+      "close": "Close issue",
+      "saveFirst": "Save the resolution first, then close the issue.",
+      "noteRequired": "Write and save the resolution before closing.",
+      "onlyWhenResolved": "The resolution can be written once the status is “Resolved”.",
+      "empty": "No resolution documented yet.",
+      "saved": "Resolution saved",
+      "saveFailed": "Could not save the resolution",
+      "closed": "Issue closed",
+      "closeFailed": "Could not close the issue",
+      "confirmTitle": "Close the issue?",
+      "confirmBody": "“{{title}}” will be closed with the saved resolution."
+    },
+    "form": {
+      "section": "Issue details",
+      "sectionHint": "Title and type are required; the description is optional.",
+      "editHint": "Only the title and description can be edited.",
+      "chooseType": "Choose the issue type",
+      "typeHint": "The type cannot change after saving.",
+      "typeLocked": "The issue type does not change after it is logged.",
+      "taskSection": "Assignee and dates",
+      "taskSectionHint": "A follow-up task is created for this issue with this assignee and dates.",
+      "assigneeHint": "Assign it to yourself or to someone in your department.",
+      "assigneeSelf": "The issue is assigned to you.",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "titlePlaceholder": "e.g. Question about the starting point of the learning track",
+      "descriptionPlaceholder": "Describe the issue as the customer explained it...",
+      "descriptionHint": "Up to 2000 characters."
+    },
+    "createBreadcrumb": "Customer service / Log an issue",
+    "createTitle": "Log a new issue",
+    "createSubtitle": "Log the customer issue and choose who follows it up",
+    "createSubmit": "Save issue",
+    "createSuccess": "Issue logged",
+    "createFailed": "Could not log the issue",
+    "editTitle": "Edit issue",
+    "editSubtitle": "Edit the title and description",
+    "updateSuccess": "Changes saved",
+    "updateFailed": "Could not save the changes",
+    "types": {
+      "Course": "Course",
+      "Group": "Group",
+      "Instructor": "Instructor",
+      "Session": "Session",
+      "Subscription": "Subscription",
+      "Payment": "Payment",
+      "Student": "Student"
+    },
+    "contactFilter": {
+      "label": "Contact",
+      "placeholder": "Contact name",
+      "hint": "Shows issues linked to a customer matching this name."
+    },
+    "customers": {
+      "title": "Linked customers",
+      "hint": "Pick one student per customer. You can change the search and pick more customers; your picks stay selected.",
+      "chooseTypeFirst": "Choose the issue type first.",
+      "pickerWaiting": "The customer list appears here after you choose a type.",
+      "notForInstructor": "Instructor issues are not linked to customers.",
+      "noneNeeded": "No customers are needed for this type.",
+      "required": "Pick at least one customer for this issue type."
+    }
+  },
   "tasks": {
     "create": "Add task",
     "createBreadcrumb": "Tasks / Add task",
@@ -840,15 +1077,13 @@
     "createSubtitle": "Fill in the task details, then save.",
     "createFromCustomers": "A task will be created for each selected customer and their students.",
     "createForbidden": "Only department managers can add tasks.",
-    "createCustomersForbidden": "Only the sales manager or the administration manager can create confirmation or placement tasks for customers.",
+    "createCustomersForbidden": "Only the sales manager or the administration manager can create contact or payment tasks for customers.",
     "createNoCustomers": "Choose at least one customer.",
     "createSuccess": "Task added.",
     "createFailed": "Could not add the task.",
     "campaign": "Campaign",
     "campaignHint": "A campaign can be linked to one task only.",
     "chooseCampaign": "Choose a campaign",
-    "issue": "Issue",
-    "chooseIssue": "Choose an issue",
     "parentCampaignTask": "Campaign task",
     "parentHint": "The new tasks will be added under this campaign task.",
     "parentForbidden": "Only the sales manager or the administration manager can create customer tasks.",
@@ -939,44 +1174,12 @@
       "Cancelled": "Cancelled",
       "OnHold": "On hold"
     },
-    "leadStatus": {
-      "New": "New",
-      "Contacting": "Contacting",
-      "ContactFailed": "Contact failed",
-      "Responded": "Responded",
-      "FollowingUp": "Following up",
-      "FollowUpFailed": "Follow-up failed",
-      "Confirming": "Confirming",
-      "Confirmed": "Confirmed",
-      "Assigning": "Assigning",
-      "Assigned": "Assigned",
-      "Interested": "Interested",
-      "WaitingForPayment": "Waiting for payment",
-      "ContactLater": "Contact later",
-      "ThinkingTime": "Thinking time",
-      "TimeObjection": "Time objection",
-      "NeedsDiscount": "Needs discount",
-      "NeedsInstallment": "Needs installment",
-      "NextCourse": "Next course"
-    },
-    "changeLeadStatus": "Change status",
-    "changeLeadStatusFor": "Change status of {{student}}",
-    "changeLeadStatusTitle": "Change customer status",
-    "changeLeadStatusMessage": "Choose the new status for {{student}}.",
-    "leadStatusCurrent": "Current status",
-    "leadStatusNew": "New status",
-    "saveLeadStatus": "Save status",
-    "leadStatusUpdated": "Customer status updated.",
-    "leadStatusUpdateFailed": "Could not update the customer status.",
-    "leadStatusPlacementHint": "\"Confirmed\" makes the student eligible for placement.",
-    "leadStatusSame": "This is the current status; choose a different one.",
     "type": {
-      "Normal": "Normal",
+      "Normal": "Normal task",
       "Issue": "Issue",
       "Campaign": "Campaign",
       "Contact": "Contact",
-      "FollowUp": "Follow-up",
-      "Confirmation": "Confirmation",
+      "Payment": "Payment",
       "Placement": "Placement",
       "SubTask": "Sub-task"
     },
@@ -1005,7 +1208,68 @@
     "allDepartments": "All departments",
     "createdByMeOnly": "Only tasks I created",
     "period": "Period",
-    "searchPlaceholder": "Search task title"
+    "searchPlaceholder": "Search task title",
+    "createNeedsStatus": "The task type depends on the customers' status: a contact task needs contact status \"None\" or \"Call later\", a payment task needs payment status \"Not paid\" or \"Partially paid\". Choose the status in the customers page filters, then select the customers.",
+    "customerTypeHint": "Available types depend on the customer status you chose on the customers page.",
+    "customerStatus": {
+      "lead": {
+        "label": "Customer status",
+        "change": "Change",
+        "changeFor": "Change the customer status of {{student}}",
+        "title": "Change customer status",
+        "updated": "Customer status updated.",
+        "updateFailed": "Could not update the customer status."
+      },
+      "contact": {
+        "label": "Contact status",
+        "change": "Change",
+        "changeFor": "Change the contact status of {{student}}",
+        "title": "Change contact status",
+        "updated": "Contact status updated.",
+        "updateFailed": "Could not update the contact status."
+      },
+      "message": "Choose the new status for \"{{student}}\".",
+      "current": "Current status",
+      "new": "New status",
+      "save": "Save status",
+      "same": "This is the current status; choose a different one.",
+      "placementHint": "\"Confirmed\" makes the student eligible for placement."
+    },
+    "distribute": {
+      "title": "Automatic customer distribution",
+      "subtitle": "All customers matching the filters will be distributed to the employees and time slots you choose.",
+      "forbidden": "Automatic distribution is available to the sales manager or the administration manager only.",
+      "needsCampaign": "Open automatic distribution from the customers page after choosing the campaign and the customer status.",
+      "filtersTitle": "Target customers (customers page filters)",
+      "filtersHint": "To change the filters, go back to the customers page.",
+      "perTask": "Customers per task",
+      "perTaskHint": "A number greater than zero.",
+      "perTaskInvalid": "Enter a whole number greater than zero.",
+      "assignees": "Employees ({{count}} selected)",
+      "assigneesRequired": "Choose at least one employee.",
+      "loadingUsers": "Loading employees...",
+      "noUsers": "No employees available for distribution.",
+      "slots": "Time slots",
+      "slotsHint": "Each employee gets one task per slot. Add one or more slots.",
+      "slotNumber": "Slot {{number}}",
+      "addSlot": "Add slot",
+      "removeSlot": "Remove slot {{number}}",
+      "submit": "Distribute",
+      "running": "Distributing...",
+      "failed": "Could not distribute the customers.",
+      "resultTitle": "Distribution done",
+      "viewTasks": "View tasks",
+      "result": {
+        "distributed": "Customers distributed",
+        "tasks": "Tasks created",
+        "subTasks": "Sub-tasks",
+        "remaining": "Free places",
+        "capacityUsed": "Task capacity used",
+        "remainingHint": "{{count}} free places are left in the tasks because fewer customers matched than the capacity.",
+        "fullHint": "All tasks are full. Some matching customers may not be distributed yet; you can run it again."
+      },
+      "close": "Close"
+    }
   },
   "sheets": {
     "title": "Sheet",
@@ -1109,6 +1373,35 @@
     "copied": "Copied",
     "copyFailed": "Could not copy",
     "backToTop": "Back to top",
-    "searchShortcut": "Press / to search"
+    "searchShortcut": "Press / to search",
+    "newIssue": "Log issue"
+  },
+  "customerStatus": {
+    "lead": {
+      "New": "New",
+      "Interested": "Interested",
+      "ThinkingTime": "Asked for time to think",
+      "Negotiating": "Negotiating",
+      "TrialTaken": "Took a trial",
+      "Declined": "Declined",
+      "Confirmed": "Confirmed",
+      "Assigned": "Placed",
+      "WrongNumber": "Wrong number",
+      "NextCourse": "Another course",
+      "WhatsAppDetails": "WhatsApp details"
+    },
+    "contact": {
+      "None": "None",
+      "NoAnswer": "No answer",
+      "Contacted": "Contacted",
+      "CallLater": "Call later",
+      "Contacting": "Contacting"
+    },
+    "payment": {
+      "Unpaid": "Not paid",
+      "PartiallyPaid": "Partially paid",
+      "PendingRemainingPayment": "Waiting for the rest",
+      "Paid": "Fully paid"
+    }
   }
 }

@@ -33,9 +33,8 @@ public class Department
         return departmentName.Trim() switch
         {
             "المبيعات" => type is TaskType.Contact
-                               or TaskType.FollowUp
-                               or TaskType.Confirmation
-                               or TaskType.Placement,
+                or TaskType.Payment
+                or TaskType.Placement,
             "التسويق" => type is TaskType.Campaign,
             "خدمة العملاء" => type is TaskType.Issue,
             "الإدارة" or "التوجيه الأكاديمي" => false,

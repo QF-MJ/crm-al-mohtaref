@@ -15,7 +15,7 @@ public class CreateTaskCommandValidatorTests
     // ---------- Builders ----------
 
     private static bool IsOperational(TaskType t) =>
-        t is TaskType.Contact or TaskType.FollowUp or TaskType.Confirmation or TaskType.Placement;
+        t is TaskType.Contact or TaskType.Payment or TaskType.Placement;
 
     /// A fully valid command for the given type (parent/campaign/issue filled as that type requires).
     private static CreateTaskCommand Valid(TaskType type = TaskType.Normal) => new(
@@ -29,7 +29,9 @@ public class CreateTaskCommandValidatorTests
         ParentTaskId: IsOperational(type) ? Guid.NewGuid() : null,
         CampaignId: type == TaskType.Campaign ? Guid.NewGuid() : null,
         IssueId: type == TaskType.Issue ? Guid.NewGuid() : null,
-        SubTasks: null);
+        SubTasks: null,
+        IsInternal: type == TaskType.Issue);
+
 
     private static CreateSubTaskItemCommand Item(int students = 1) =>
         new(Guid.NewGuid(), Enumerable.Range(0, students).Select(_ => Guid.NewGuid()).ToList());
@@ -40,17 +42,15 @@ public class CreateTaskCommandValidatorTests
     public static IEnumerable<object[]> OperationalTypes() => new[]
     {
         new object[] { TaskType.Contact },
-        new object[] { TaskType.FollowUp },
-        new object[] { TaskType.Confirmation },
+        new object[] { TaskType.Payment },
         new object[] { TaskType.Placement },
     };
 
     public static IEnumerable<object[]> TypesThatAllowSubTasks() => new[]
     {
-        new object[] { TaskType.Issue },
         new object[] { TaskType.Contact },
-        new object[] { TaskType.FollowUp },
-        new object[] { TaskType.Confirmation },
+        new object[] { TaskType.Payment },
+        new object[] { TaskType.Issue },
         new object[] { TaskType.Placement },
     };
 
@@ -384,7 +384,7 @@ public class CreateTaskCommandValidatorTests
 
         _validator.TestValidate(command)
             .ShouldHaveValidationErrorFor(x => x.Type)
-            .WithErrorMessage("المهام الفرعية مسموحة فقط لمهام: مشكلة، تواصل، متابعة، تثبيت، أو تسكين");
+            .WithErrorMessage("المهام الفرعية مسموحة فقط لمهام: مشكلة، تواصل، دفع،  أو تسكين");
     }
 
     [Theory]
@@ -464,10 +464,14 @@ public class CreateTaskCommandValidatorTests
     [Fact]
     public void Issue_SubTask_WithOneStudent_Passes()
     {
-        var command = Valid(TaskType.Issue) with { SubTasks = new() { Item(students: 1) } };
+        var command = Valid(TaskType.Issue) with
+        {
+            SubTasks = new() { Item(students: 1) }
+        };
 
         _validator.TestValidate(command).ShouldNotHaveAnyValidationErrors();
     }
+
 
     [Fact]
     public void Issue_SubTask_WithTwoStudents_Fails()
@@ -482,7 +486,7 @@ public class CreateTaskCommandValidatorTests
     [Fact]
     public void NonIssue_SubTask_WithManyStudents_Passes()
     {
-        var command = Valid(TaskType.FollowUp) with { SubTasks = new() { Item(students: 5) } };
+        var command = Valid(TaskType.Payment) with { SubTasks = new() { Item(students: 5) } };
 
         _validator.TestValidate(command).ShouldNotHaveAnyValidationErrors();
     }

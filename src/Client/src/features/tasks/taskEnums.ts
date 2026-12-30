@@ -24,8 +24,7 @@ export const TASK_TYPES: readonly EnumEntry<TaskTypeValue>[] = [
   { value: 'Issue', backendName: 'مشكلة' },
   { value: 'Campaign', backendName: 'حملة' },
   { value: 'Contact', backendName: 'تواصل' },
-  { value: 'FollowUp', backendName: 'متابعة' },
-  { value: 'Confirmation', backendName: 'تثبيت' },
+  { value: 'Payment', backendName: 'دفع' },
   { value: 'Placement', backendName: 'تسكين' },
   { value: 'SubTask', backendName: 'مهمة فرعية' },
 ]

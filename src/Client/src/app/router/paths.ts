@@ -18,6 +18,8 @@ export const paths = {
   clients: '/clients',
   clientsImport: '/clients/import',
   client: (id: string) => `/clients/${id}`,
+  /** الملف الموحد بمعرّف جهة الاتصال (ينتقل لأول طالب إن وُجد) */
+  contactProfile: (contactId: string) => `/clients/contacts/${encodeURIComponent(contactId)}`,
   studentProfile: (studentId: string) => `/clients/students/${encodeURIComponent(studentId)}`,
   studentProfileEdit: (studentId: string) =>
     `/clients/students/${encodeURIComponent(studentId)}/edit`,
@@ -36,6 +38,7 @@ export const paths = {
   academicRecord: (studentId: string) => `/academic/records/${studentId}`,
   issues: '/issues',
   issuesNew: '/issues/new',
-  issue: (id: string) => `/issues/${id}`,
+  issue: (id: string) => `/issues/${encodeURIComponent(id)}`,
+  issueEdit: (id: string) => `/issues/${encodeURIComponent(id)}/edit`,
   home: '/',
 } as const

@@ -33,7 +33,7 @@ public class GetTasksQueryValidatorTests
         {
             CreatedByUserId = Guid.NewGuid(),
             Title = "\u0645\u062a\u0627\u0628\u0639\u0629",
-            Type = TaskType.FollowUp,
+            Type = TaskType.Payment,
             GroupBySubTask = true
         };
         _validator.TestValidate(query).ShouldNotHaveAnyValidationErrors();

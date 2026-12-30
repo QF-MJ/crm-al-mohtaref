@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { AlertCircle, ArrowRight, Users, X } from 'lucide-react'
@@ -18,8 +18,16 @@ import { useLookups, useManagedUsers } from '@/features/lookups'
 import { useCampaignTask, useCreateTask } from '../api/tasks.queries'
 import { TASK_STATUSES } from '../taskEnums'
 import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from '../schemas/task.schema'
-import { creatableTaskTypes, OPERATIONAL_TYPES, type CreatableTaskType } from '../lib/taskTypes'
+import {
+  canCreateCustomerTasks,
+  creatableTaskTypes,
+  customerTaskTypesFor,
+  isCustomerTaskType,
+  type CustomerStatusFilter,
+  type ManualTaskType,
+} from '../lib/taskTypes'
 import { inputToApiDate, parseApiDate } from '../lib/dates'
+import { DistributeTasksForm } from '../components/DistributeTasksForm'
 import type { TaskStatusValue } from '../types'
 
 /** العملاء الممرّرون من صفحة العملاء (navigate state) لإنشاء مهام فرعية لهم */
@@ -33,18 +41,12 @@ export interface TaskCreateState {
   customers?: SelectedCustomer[]
   /** الحملة المختارة في فلتر صفحة العملاء: حالة العميل مرتبطة بها، ومنها نجلب مهمة الحملة الأم */
   campaign?: { id: string; name: string }
+  /** فلاتر حالة التواصل/الدفع المطبقة في صفحة العملاء: تحدد نوع المهمة المسموح (تواصل/دفع) */
+  statusFilter?: CustomerStatusFilter
 }
 
 const STATUS_VALUES = ['Pending', 'InProgress', 'Completed', 'Cancelled', 'OnHold'] as const
-const TYPE_VALUES = [
-  'Normal',
-  'Issue',
-  'Campaign',
-  'Contact',
-  'FollowUp',
-  'Confirmation',
-  'Placement',
-] as const
+const TYPE_VALUES = ['Normal', 'Campaign', 'Contact', 'Payment'] as const
 
 const dateTimeField = z
   .string()
@@ -66,7 +68,6 @@ const createSchema = z
     endTime: dateTimeField,
     assignedToUserId: z.string().min(1, 'validation.required'),
     campaignId: z.string(),
-    issueId: z.string(),
   })
   .refine(
     (values) => {
@@ -81,14 +82,22 @@ const createSchema = z
     path: ['campaignId'],
     message: 'validation.required',
   })
-  .refine((values) => values.type !== 'Issue' || values.issueId, {
-    path: ['issueId'],
-    message: 'validation.required',
-  })
 
 type CreateValues = z.infer<typeof createSchema>
 
+/** وضع التوزيع التلقائي يُفتح من صفحة العملاء: /tasks/new?mode=auto-distribute */
+export const AUTO_DISTRIBUTE_MODE = 'auto-distribute'
+
 export function TaskCreatePage() {
+  const [searchParams] = useSearchParams()
+  return searchParams.get('mode') === AUTO_DISTRIBUTE_MODE ? (
+    <DistributeTasksForm />
+  ) : (
+    <ManualTaskCreate />
+  )
+}
+
+function ManualTaskCreate() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
@@ -106,18 +115,17 @@ export function TaskCreatePage() {
   )
   const skippedCount = passed.length - passed.filter((c) => c.students.length > 0).length
   const withCustomers = passed.length > 0
+  const statusFilter = createState?.statusFilter
+  const customerTasksAllowed = canCreateCustomerTasks(access)
 
-  // مع العملاء: أنواع العملاء فقط (تواصل/متابعة/تثبيت/تسكين) لأنها وحدها تقبل مهاماً فرعية.
-  // بدون العملاء (فتح الصفحة مباشرة): تُخفى أنواع العملاء لأنها تحتاج حملة وجهات اتصال محددة
-  const allowedTypes = useMemo(() => {
-    const types = creatableTaskTypes(access)
-    return types.filter((type) => OPERATIONAL_TYPES.includes(type) === withCustomers)
-  }, [access, withCustomers])
+  // مع العملاء: تواصل/دفع فقط، وكل نوع مشروط بفلتر الحالة المطبق في صفحة العملاء.
+  // بدون العملاء (فتح الصفحة مباشرة): عادية/حملة حسب القسم.
+  const allowedTypes = useMemo<ManualTaskType[]>(() => {
+    if (!withCustomers) return creatableTaskTypes(access)
+    return customerTasksAllowed ? customerTaskTypesFor(statusFilter ?? {}) : []
+  }, [access, withCustomers, customerTasksAllowed, statusFilter])
 
-  const defaultType: CreatableTaskType =
-    withCustomers && allowedTypes.includes('Confirmation')
-      ? 'Confirmation'
-      : (allowedTypes[0] ?? 'Normal')
+  const defaultType: ManualTaskType = allowedTypes[0] ?? 'Normal'
 
   const {
     register,
@@ -135,14 +143,13 @@ export function TaskCreatePage() {
       endTime: '',
       assignedToUserId: sessionUser?.id ?? '',
       campaignId: '',
-      issueId: '',
     },
   })
   const type = useWatch({ control, name: 'type' })
-  const needsParent = OPERATIONAL_TYPES.includes(type as CreatableTaskType)
+  const needsParent = isCustomerTaskType(type)
 
   const managedUsersQuery = useManagedUsers(sessionUser?.id, access.isManager)
-  const lookupsQuery = useLookups(['Campaigns', 'Issues'], type === 'Campaign' || type === 'Issue')
+  const lookupsQuery = useLookups(['Campaigns'], type === 'Campaign')
   // المهمة الأم = مهمة الحملة المختارة في صفحة العملاء (طلب واحد، بلا قائمة اختيار)
   const campaignTaskQuery = useCampaignTask(campaign?.id, needsParent)
   const campaignTask = campaignTaskQuery.data
@@ -180,14 +187,17 @@ export function TaskCreatePage() {
           : describeApiError(campaignTaskQuery.error, t)
 
   // بلا حملة لا نعرف حالة العملاء ولا المهمة الأم، فنعيد المستخدم لاختيارها أولاً
-  const blockedReason =
-    allowedTypes.length === 0
-      ? withCustomers
-        ? t('tasks.createCustomersForbidden')
-        : t('tasks.createForbidden')
-      : withCustomers && !campaign
+  const blockedReason = !withCustomers
+    ? allowedTypes.length === 0
+      ? t('tasks.createForbidden')
+      : ''
+    : !customerTasksAllowed
+      ? t('tasks.createCustomersForbidden')
+      : !campaign
         ? t('tasks.createNeedsCampaign')
-        : ''
+        : allowedTypes.length === 0
+          ? t('tasks.createNeedsStatus')
+          : ''
 
   if (blockedReason) {
     return (
@@ -223,7 +233,6 @@ export function TaskCreatePage() {
         endTime: inputToApiDate(values.endTime),
         assignedToUserId: values.assignedToUserId,
         campaignId: values.type === 'Campaign' ? values.campaignId : undefined,
-        issueId: values.type === 'Issue' ? values.issueId : undefined,
         parentTaskId: needsParent ? campaignTask?.id : undefined,
         subTasks:
           needsParent && customers.length > 0
@@ -279,7 +288,12 @@ export function TaskCreatePage() {
             <Input id="title" dir="auto" maxLength={TASK_TITLE_MAX} {...register('title')} />
           </Field>
 
-          <Field label={t('tasks.typeLabel')} htmlFor="type" error={message(errors.type?.message)}>
+          <Field
+            label={t('tasks.typeLabel')}
+            htmlFor="type"
+            error={message(errors.type?.message)}
+            hint={withCustomers ? t('tasks.customerTypeHint') : undefined}
+          >
             <Controller
               name="type"
               control={control}
@@ -316,29 +330,6 @@ export function TaskCreatePage() {
                     onValueChange={field.onChange}
                     disabled={lookupsQuery.isLoading}
                     options={toOptions(lookupsQuery.data?.campaigns, t('tasks.chooseCampaign'))}
-                  />
-                )}
-              />
-            </Field>
-          )}
-
-          {type === 'Issue' && (
-            <Field
-              label={t('tasks.issue')}
-              htmlFor="issueId"
-              error={message(errors.issueId?.message)}
-            >
-              <Controller
-                name="issueId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    id="issueId"
-                    ref={field.ref}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={lookupsQuery.isLoading}
-                    options={toOptions(lookupsQuery.data?.issues, t('tasks.chooseIssue'))}
                   />
                 )}
               />

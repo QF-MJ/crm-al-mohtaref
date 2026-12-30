@@ -561,14 +561,14 @@ public class UpdateTaskCommandHandlerTests
     public async System.Threading.Tasks.Task Success_DoesNotChangeIdentityTypeCreatorOrParent()
     {
         var parentId = Guid.NewGuid();
-        var task = Task(_callerId, TaskType.FollowUp);
+        var task = Task(_callerId, TaskType.Payment);
         task.ParentTaskId = parentId;
         GivenTask(task);
 
         await _handler.Handle(Command(), default);
 
         Assert.Equal(_taskId, task.Id);
-        Assert.Equal(TaskType.FollowUp, task.TaskType);
+        Assert.Equal(TaskType.Payment, task.TaskType);
         Assert.Equal(_callerId, task.CreatedByUserId);
         Assert.Equal(parentId, task.ParentTaskId);
     }
