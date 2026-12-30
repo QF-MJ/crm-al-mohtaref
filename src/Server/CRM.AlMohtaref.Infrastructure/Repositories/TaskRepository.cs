@@ -25,7 +25,8 @@ public class TaskRepository(AppDbContext db)
         Guid StudentId,
         string? StudentName,
         Guid? LeadId,
-        LeadStatus? LeadStatus
+        LeadStatus? LeadStatus,
+        ContactStatus? ContactStatus
     );
 
     public void Add(TaskEntity task)
@@ -97,7 +98,8 @@ public class TaskRepository(AppDbContext db)
                             .Select(l => new
                             {
                                 l.Id,
-                                Status = (LeadStatus?)l.Status
+                                Status = (LeadStatus?)l.Status,
+                                ContactStatus = (ContactStatus?)l.ContactStatus
                             })
                             .FirstOrDefault()
                     })
@@ -108,7 +110,8 @@ public class TaskRepository(AppDbContext db)
                         x.StudentId,
                         x.StudentName,
                         x.Lead != null ? x.Lead.Id : Guid.Empty,
-                        x.Lead != null ? x.Lead.Status : null))
+                        x.Lead != null ? x.Lead.Status : null,
+                        x.Lead != null ? x.Lead.ContactStatus : null))
                     .ToList(),
 
                 Subs = db.Tasks
@@ -132,7 +135,8 @@ public class TaskRepository(AppDbContext db)
                                     .Select(l => new
                                     {
                                         l.Id,
-                                        Status = (LeadStatus?)l.Status
+                                        Status = (LeadStatus?)l.Status,
+                                        ContactStatus = (ContactStatus?)l.ContactStatus
                                     })
                                     .FirstOrDefault()
                             })
@@ -143,7 +147,8 @@ public class TaskRepository(AppDbContext db)
                                 x.StudentId,
                                 x.StudentName,
                                 x.Lead != null ? x.Lead.Id : Guid.Empty,
-                                x.Lead != null ? x.Lead.Status : null))
+                                x.Lead != null ? x.Lead.Status : null,
+                                x.Lead != null ? x.Lead.ContactStatus : null))
                             .ToList()
                     })
                     .ToList()
@@ -165,8 +170,8 @@ public class TaskRepository(AppDbContext db)
                 hideStudents ? null : g.Select(r => new TaskStudentDto(
                     r.StudentId,
                     r.StudentName!,
-                    r.LeadStatus.HasValue
-                        ? new LeadDto(r.LeadId!.Value, r.LeadStatus.Value.ToLeadStatusString())
+                    r.LeadStatus.HasValue && r.LeadStatus.HasValue
+                        ? new LeadDto(r.LeadId!.Value, r.LeadStatus.Value.ToLeadStatusString(), r.ContactStatus.Value.ToContactStatusString())
                         : null!
                 )).ToList()))
             .ToList();
@@ -221,7 +226,8 @@ public class TaskRepository(AppDbContext db)
                 .Where(t => t.TaskType == TaskType.SubTask
                     && t.ParentTaskId != null
                     && (query.Type == null || t.ParentTask!.TaskType == query.Type))
-                .OrderByDescending(t => t.EndTime)
+                .OrderByDescending(t => t.ParentTask!.EndTime)
+                .ThenBy(t => t.ParentTaskId)
                 .ThenBy(t => t.Id)
                 .Skip((query.PageNumber - 1) * PaginationSettings.PageSize)
                 .Take(PaginationSettings.PageSize + 1)
@@ -268,6 +274,9 @@ public class TaskRepository(AppDbContext db)
 
             return new TasksPageDto(page, groupTasks, null);
         }
+
+
+
 
         var rawTasks = await baseQuery
             .Where(t => t.TaskType != TaskType.SubTask
@@ -365,5 +374,10 @@ public class TaskRepository(AppDbContext db)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.TaskStatus, newStatus), ct);
 
         return affected > 0;
+    }
+
+    public void AddRange(IList<TaskEntity> tasks)
+    {
+        db.Tasks.AddRange(tasks);
     }
 }

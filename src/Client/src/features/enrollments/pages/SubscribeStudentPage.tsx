@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { paths } from '@/app/router/paths'
 import { ErrorState } from '@/components/common/ErrorState'
 import { PageHeader } from '@/components/common/PageHeader'
 import {
-  profileSectionsFor,
+  BASE_SECTIONS,
   useContactProfile,
   usePrefetchSiblingProfiles,
+  type UnifiedProfileSection,
 } from '@/features/clients'
 import { useLookups, type LookupType } from '@/features/lookups'
 import { useAccess } from '@/permissions/useAccess'
@@ -15,20 +16,24 @@ import { EnrollmentForm } from '../components/EnrollmentForm'
 import { EnrollmentSuccess, type EnrollmentResult } from '../components/EnrollmentSuccess'
 
 const CAMPAIGN_LOOKUP: LookupType[] = ['Campaigns']
+const SECTIONS: UnifiedProfileSection[] = [
+  ...BASE_SECTIONS,
+  'StudentCampaignLeads',
+  'StudentEnrollments',
+]
 
 export function SubscribeStudentPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { studentId = '' } = useParams<{ studentId: string }>()
   const access = useAccess()
-  const sections = useMemo(() => profileSectionsFor(access), [access])
-  const profileQuery = useContactProfile(studentId, sections)
+  const profileQuery = useContactProfile({ studentId }, SECTIONS)
   const campaignsQuery = useLookups(CAMPAIGN_LOOKUP)
   const [result, setResult] = useState<EnrollmentResult>()
 
-  usePrefetchSiblingProfiles(studentId, profileQuery.data, sections)
+  usePrefetchSiblingProfiles(studentId, profileQuery.data, SECTIONS)
 
-  const profileUrl = `${paths.studentProfile(studentId)}?section=enrollments`
+  const profileUrl = `${paths.studentProfile(studentId)}?tab=enrollments`
   const failed = profileQuery.isError
     ? profileQuery
     : campaignsQuery.isError

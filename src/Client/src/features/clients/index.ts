@@ -1,6 +1,6 @@
 export { clientsRoutes, clientsPreviewRoutes } from './routes'
 export { useContactProfile, usePrefetchSiblingProfiles } from './api/contacts.profile.queries'
-export { profileSectionsFor } from './lib/profileSections'
+export { BASE_SECTIONS } from './lib/profileSections'
 export { ContactPicker, type PickedContact } from './components/ContactPicker'
 export type {
   Contact,
@@ -11,13 +11,7 @@ export type {
   UpdateContactInput,
   ContactMainInfo,
   ContactNote,
-  ContactProfile,
-  ContactProfileSection,
-  ContactProfileStudent,
   ContactSection,
-  ProfileSectionKey,
-  ProfileSectionRow,
-  ProfileSectionState,
   ProfileTag,
   StudentCampaignLead,
   StudentEnrollment,

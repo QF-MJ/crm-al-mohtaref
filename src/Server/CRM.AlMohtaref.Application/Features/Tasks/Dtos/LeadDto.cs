@@ -2,5 +2,6 @@
 
 public sealed record LeadDto(
     Guid Id,
-    string Status
+    string LeadStatus,
+    string ContactStatus
 );

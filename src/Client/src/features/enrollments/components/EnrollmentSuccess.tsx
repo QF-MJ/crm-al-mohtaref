@@ -53,7 +53,7 @@ export function EnrollmentSuccess({
       </dl>
       <div className="flex flex-wrap gap-2 border-t border-border p-6">
         <Link
-          to={`${paths.studentProfile(result.studentId)}?section=enrollments`}
+          to={`${paths.studentProfile(result.studentId)}?tab=enrollments`}
           className={buttonVariants()}
         >
           {t('enrollments.openProfile')}

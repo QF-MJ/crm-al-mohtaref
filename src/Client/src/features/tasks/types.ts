@@ -11,19 +11,13 @@ export type TaskStatusValue = 'Pending' | 'InProgress' | 'Completed' | 'Cancelle
 
 /** قيمة تعداد TaskType في الباك */
 export type TaskTypeValue =
-  | 'Normal'
-  | 'Issue'
-  | 'Campaign'
-  | 'Contact'
-  | 'Payment'
-  | 'Placement'
-  | 'SubTask'
+  'Normal' | 'Issue' | 'Campaign' | 'Contact' | 'Payment' | 'Placement' | 'SubTask'
 
 /** TaskDto: عنصر في القائمة المسطّحة */
 export interface TaskListItem {
   id: TaskId
   title: string
-  /** الاسم العربي كما يرسله الباك (مثلاً "تواصل") */
+  /** الاسم العربي كما يرسله الباك (مثلاً "متابعة") */
   typeName: string
   /** الاسم العربي كما يرسله الباك (مثلاً "قيد التنفيذ") */
   statusName: string
@@ -105,6 +99,41 @@ export interface TaskCreateInput {
   subTasks?: CreateSubTaskInput[]
 }
 
+/** TaskTimeSlotRequestItem: فترة زمنية للتوزيع (الباك يقارن التاريخ فقط) */
+export interface DistributeTimeSlot {
+  startTime: string
+  endTime: string
+}
+
+/**
+ * DistributeContactsRequest (POST /api/tasks/distribute).
+ * يستهدف كل العملاء المطابقين للفلاتر، ولا يرسل معرّفات العملاء.
+ */
+export interface DistributeContactsInput {
+  title: string
+  description?: string
+  /** تواصل أو دفع فقط في الواجهة (التسكين غير متاح للتوزيع) */
+  type: 'Contact' | 'Payment'
+  contactsPerTask: number
+  assignedToUserIds: string[]
+  timeSlots: DistributeTimeSlot[]
+  campaignId: string
+  trackId?: string
+  leadStatus?: string
+  contactStatus?: string
+  paymentStatus?: string
+  tagIds?: string[]
+}
+
+/** DistributeContactsResult */
+export interface DistributeContactsResult {
+  totalDistributedContacts: number
+  totalCreatedTasks: number
+  totalCreatedSubTasks: number
+  /** في الباك: السعة غير المستخدمة (موظفون × فترات × عملاء لكل مهمة − الموزَّعون) */
+  remainingContactsCount: number
+}
+
 /** TaskSummaryDto: رد GET /tasks/by-campaign/{campaignId} */
 export interface TaskSummary {
   id: TaskId
@@ -126,10 +155,12 @@ export interface ParentTask {
 
 /** LeadDto: العميل المحتمل (CampaignLead) للطالب في الحملة */
 export interface TaskLead {
-  /** معرّف CampaignLead المستخدم في PATCH /campaigns/leads/{id}/status */
+  /** معرّف CampaignLead المستخدم في PATCH /campaigns/leads/{id}/status و /contact-status */
   id: string
-  /** الاسم العربي للحالة كما يرسله الباك */
-  status: string
+  /** الاسم العربي لحالة العميل كما يرسله الباك */
+  leadStatus: string
+  /** الاسم العربي لحالة التواصل كما يرسله الباك */
+  contactStatus?: string
 }
 
 /** TaskStudentDto */

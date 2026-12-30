@@ -12,5 +12,6 @@ namespace CRM.AlMohtaref.Application.Features.Notes.CreateNote;
 
 public sealed record CreateNoteCommand(
     Guid ContactId,
-    string Text
+    string Text,
+    NoteSource Source
 ) : IRequest<Guid>;

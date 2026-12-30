@@ -1,6 +1,8 @@
 import { api } from '@/api/client'
-import type { LeadStatusValue } from '../leadStatuses'
+import type { ContactStatusValue, LeadStatusValue } from '../leadStatuses'
 import type {
+  DistributeContactsInput,
+  DistributeContactsResult,
   TaskCreateInput,
   TaskDetail,
   TaskFilters,
@@ -46,6 +48,11 @@ export const getCampaignTask = (campaignId: string, signal?: AbortSignal) =>
 export const createTask = (body: TaskCreateInput) =>
   api.post<string>('/tasks', body).then((response) => String(response.data))
 
+// POST /api/tasks/distribute → DistributeContactsResult. مدير الإدارة أو مدير المبيعات.
+// الباك يختار العملاء المطابقين للفلاتر بنفسه ويوزعهم على الموظفين والفترات.
+export const distributeContacts = (body: DistributeContactsInput) =>
+  api.post<DistributeContactsResult>('/tasks/distribute', body).then((response) => response.data)
+
 // الباك يستبدل كل الحقول (PUT) ويرجّع 204
 export const updateTask = (id: TaskId, body: TaskUpdateInput) =>
   api.put<void>(`/tasks/${encodeURIComponent(id)}`, body).then(() => undefined)
@@ -67,4 +74,11 @@ export const deleteTask = (id: TaskId) =>
 export const updateLeadStatus = (leadId: string, status: LeadStatusValue) =>
   api
     .patch<void>(`/campaigns/leads/${encodeURIComponent(leadId)}/status`, { status })
+    .then(() => undefined)
+
+// PATCH /api/campaigns/leads/{id}/contact-status { status } → 204. يحدّث CampaignLead.ContactStatus.
+// الصلاحية: مدير الإدارة، مدير/موظف المبيعات (UpdateContactStatusCommand، بلا تحقق من الإسناد).
+export const updateContactStatus = (leadId: string, status: ContactStatusValue) =>
+  api
+    .patch<void>(`/campaigns/leads/${encodeURIComponent(leadId)}/contact-status`, { status })
     .then(() => undefined)

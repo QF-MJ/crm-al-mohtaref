@@ -10,8 +10,7 @@ public enum LeadStatus
     Declined = 6,
     Confirmed = 7,
     Assigned = 8,
-    Paid = 9,
-    WrongNumber = 10,
-    NextCourse = 11,
-    WhatsAppDetails = 12
+    WrongNumber = 9,
+    NextCourse = 10,
+    WhatsAppDetails = 11
 }

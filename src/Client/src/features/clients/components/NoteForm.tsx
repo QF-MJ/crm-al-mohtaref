@@ -10,6 +10,9 @@ import { NOTE_DEFAULTS, NOTE_MAX_LENGTH, noteSchema, type NoteFormValues } from 
 
 interface NoteFormProps {
   contactName: string
+  /** عند التعديل: النص والمصدر الحاليان */
+  initialValues?: NoteFormValues
+  title?: string
   isPending: boolean
   errorMessage?: string
   onSubmit: (values: NoteFormValues) => void
@@ -18,6 +21,8 @@ interface NoteFormProps {
 
 export function NoteForm({
   contactName,
+  initialValues,
+  title,
   isPending,
   errorMessage,
   onSubmit,
@@ -34,7 +39,7 @@ export function NoteForm({
     formState: { errors },
   } = useForm<NoteFormValues>({
     resolver: zodResolver(noteSchema),
-    defaultValues: NOTE_DEFAULTS,
+    defaultValues: initialValues ?? NOTE_DEFAULTS,
     mode: 'onSubmit',
   })
 
@@ -49,7 +54,7 @@ export function NoteForm({
       <div className="flex items-center gap-2">
         <StickyNote aria-hidden="true" className="size-4 shrink-0 text-teal-700" />
         <h3 className="font-semibold text-slate-900">
-          {t('contacts.noteFormTitle', { name: contactName })}
+          {title ?? t('contacts.noteFormTitle', { name: contactName })}
         </h3>
       </div>
 
@@ -90,6 +95,34 @@ export function NoteForm({
           </p>
         )}
       </div>
+
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-medium">{t('contacts.noteSource.label')}</legend>
+        <Controller
+          name="source"
+          control={control}
+          render={({ field }) => (
+            <div className="flex flex-wrap gap-2">
+              {(['User', 'Contact'] as const).map((value) => (
+                <label
+                  key={value}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm"
+                >
+                  <input
+                    type="radio"
+                    name={`${fieldId}-source`}
+                    value={value}
+                    checked={field.value === value}
+                    onChange={() => field.onChange(value)}
+                    className="accent-teal-700"
+                  />
+                  {t(`contacts.noteSource.${value}`)}
+                </label>
+              ))}
+            </div>
+          )}
+        />
+      </fieldset>
 
       {errorMessage && (
         <p role="alert" className="text-sm text-destructive">

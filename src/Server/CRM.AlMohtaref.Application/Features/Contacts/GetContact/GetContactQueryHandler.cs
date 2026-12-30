@@ -21,7 +21,9 @@ public sealed class GetContactQueryHandler(IContactRepository contactRepository,
 
         if (contact == null)
         {
-            throw new NotFoundException($"الطالب أو جهة الاتصال بالمعرف {request.StudentId} غير موجودة");
+            var entityId = request.ContactId ?? request.StudentId;
+
+            throw new NotFoundException($"الطالب أو جهة الاتصال بالمعرف {entityId} غير موجودة");
         }
 
         return contact;
@@ -39,6 +41,12 @@ public sealed class GetContactQueryHandler(IContactRepository contactRepository,
                 UnifiedProfileSection.ContactMainInfo or
                 UnifiedProfileSection.ContactStudents => true,
 
+                UnifiedProfileSection.ContactCustomerServiceOverview =>
+                    currentUser.IsDepartmentManager("خدمة العملاء"),
+
+                UnifiedProfileSection.ContactSalesOverview =>
+                    currentUser.IsDepartmentManager("المبيعات"),
+
                 UnifiedProfileSection.ContactNotes =>
                     currentUser.IsDepartmentMember("المبيعات") ||
                     currentUser.IsDepartmentMember("خدمة العملاء") ||
@@ -50,8 +58,12 @@ public sealed class GetContactQueryHandler(IContactRepository contactRepository,
                     currentUser.IsDepartmentMember("التوجيه الأكاديمي"),
 
                 UnifiedProfileSection.StudentCampaignLeads or
-                UnifiedProfileSection.StudentPayments =>
+                UnifiedProfileSection.StudentPayments or
+                UnifiedProfileSection.ContactTasks =>
                     currentUser.IsDepartmentMember("المبيعات"),
+
+                UnifiedProfileSection.ContactCustomerService =>
+                    currentUser.IsDepartmentMember("خدمة العملاء"),
 
                 UnifiedProfileSection.StudentEnrollments =>
                     currentUser.IsDepartmentMember("المبيعات") ||

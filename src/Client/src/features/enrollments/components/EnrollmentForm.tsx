@@ -7,8 +7,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import type { UnifiedProfile } from '@/features/clients'
-import { leadStatusLabel } from '@/features/tasks'
 import type { LookupItem } from '@/features/lookups'
+import { leadStatusFromName } from '@/lib/customerStatuses'
 import { useCreateEnrollment } from '../api/enrollments.queries'
 import { enrollmentSchema, type EnrollmentFormValues } from '../schemas/enrollment.schema'
 import type { Course } from '../types'
@@ -75,7 +75,9 @@ export function EnrollmentForm({
   })
 
   const selectedCampaign = campaigns.find((item) => item.id === campaignId)
-  const leadStatus = selectedCampaign && leadStatusByTitle.get(selectedCampaign.name.trim())
+  const leadStatusName = selectedCampaign && leadStatusByTitle.get(selectedCampaign.name.trim())
+  const leadStatusValue = leadStatusFromName(leadStatusName)
+  const leadStatus = leadStatusValue ? t(`customerStatus.lead.${leadStatusValue}`) : leadStatusName
   const parsedPayment = enrollmentSchema.shape.payment.safeParse(payment)
 
   const changeCampaign = (id: string) => {
@@ -152,7 +154,7 @@ export function EnrollmentForm({
           ) : (
             <p className="text-xs leading-5 text-muted-foreground">
               {leadStatus
-                ? t('enrollments.leadStatus', { status: leadStatusLabel(leadStatus, t) })
+                ? t('enrollments.leadStatus', { status: leadStatus })
                 : t('enrollments.campaignHint')}
             </p>
           )}

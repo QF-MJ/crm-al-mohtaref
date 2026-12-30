@@ -1,14 +1,18 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
 import type { TaskDetail, TaskListItem, TasksPage } from '@/features/tasks'
-import { LEAD_STATUSES, type LeadStatusValue } from '@/features/tasks/leadStatuses'
-import type { TaskCreateInput } from '@/features/tasks/types'
+import {
+  CONTACT_STATUSES,
+  LEAD_STATUSES,
+  type ContactStatusValue,
+  type LeadStatusValue,
+} from '@/lib/customerStatuses'
 import { mockAccounts, mockSessionAccount, type MockAccount } from './auth.handlers'
 
 // محاكاة مطابقة لسلوك الباك (task/main + task/view-search):
 // - GET /tasks: كل الفلاتر اختيارية؛ الصلاحية: منشئ = أنا، أو منفذ = أنا/موظف في قسمي، أو مدير الإدارة (الكل).
 //   المهام الفرعية تظهر فقط مع GroupBySubTask=true.
-// - POST /tasks: إنشاء مهمة (مع مهام فرعية لكل عميل في التواصل/الدفع).
+// - POST /tasks: إنشاء مهمة (مع مهام فرعية لكل عميل في التثبيت/التسكين).
 // - GET /tasks/{id}: شكل الرد حسب نوع المهمة (TaskRepository.GetDetailAsync).
 // - PUT /tasks/{id}: المنشئ أو مدير الإدارة أو مدير قسم المنفذ فقط.
 // - PATCH /campaigns/leads/{id}/status: مدير الإدارة أو مدير/موظف المبيعات المكلّف بمهمة على الـ lead.
@@ -20,14 +24,7 @@ const ADMIN_DEPARTMENT = 'الإدارة'
 const MANAGER = 'مدير'
 
 type Status = 'Pending' | 'InProgress' | 'Completed' | 'Cancelled' | 'OnHold'
-type Type =
-  | 'Normal'
-  | 'Issue'
-  | 'Campaign'
-  | 'Contact'
-  | 'Payment'
-  | 'Placement'
-  | 'SubTask'
+type Type = 'Normal' | 'Issue' | 'Campaign' | 'Contact' | 'Payment' | 'Placement' | 'SubTask'
 
 const STATUS_NAMES: Record<Status, string> = {
   Pending: 'قيد الانتظار',
@@ -53,6 +50,7 @@ interface MockStudent {
   /** معرّف CampaignLead كما يرسله الباك في LeadDto.Id */
   leadId: string
   leadStatus: LeadStatusValue
+  contactStatus: ContactStatusValue
 }
 
 interface MockContact {
@@ -117,6 +115,7 @@ const taskStudent = (suffix: number, name: string, leadNumber: number): MockStud
   name,
   leadId: guid(7003, leadNumber),
   leadStatus: LEAD_STATUSES[leadNumber % LEAD_STATUSES.length].value,
+  contactStatus: CONTACT_STATUSES[leadNumber % CONTACT_STATUSES.length].value,
 })
 
 const contacts: MockContact[] = [
@@ -157,7 +156,9 @@ const savedLeadStatuses = readLeadStatusChanges()
 for (const contact of contacts) {
   for (const student of contact.students) {
     const saved = savedLeadStatuses[student.leadId]
-    if (LEAD_STATUSES.some((status) => status.value === saved)) student.leadStatus = saved
+    if (saved) student.leadStatus = saved
+    const savedContact = savedLeadStatuses[`${student.leadId}:contact`]
+    if (savedContact) student.contactStatus = savedContact as unknown as ContactStatusValue
   }
 }
 
@@ -246,7 +247,7 @@ function buildTasks(): MockTask[] {
       title: 'متابعة بيانات العملاء المرتبطين بالحملة',
       description:
         'مراجعة بيانات جهات التواصل المرتبطة بالحملة وتسجيل أي حاجة للمتابعة في سجل العميل.',
-      type: 'Contact',
+      type: 'Payment',
       status: 'OnHold',
       startTime: relative(-3),
       endTime: relative(4, 17),
@@ -310,7 +311,7 @@ let tasks = (() => {
   const { updated, deleted } = readTaskChanges()
   return buildTasks()
     .filter((task) => !deleted.includes(task.id))
-    .map((task) => (updated[task.id] ? { ...task, ...updated[task.id], type: task.type } : task))
+    .map((task) => (updated[task.id] ? { ...task, ...updated[task.id] } : task))
 })()
 
 const error = (status: number, message: string) =>
@@ -393,6 +394,8 @@ const parseDate = (value: string | null) => {
 
 const leadStatusName = (value: LeadStatusValue) =>
   LEAD_STATUSES.find((status) => status.value === value)?.backendName ?? value
+const contactStatusName = (value: ContactStatusValue) =>
+  CONTACT_STATUSES.find((status) => status.value === value)?.backendName ?? value
 
 const contactsOf = (task: MockTask, withStudents: boolean) =>
   task.contactIds
@@ -409,7 +412,8 @@ const contactsOf = (task: MockTask, withStudents: boolean) =>
               studentName: student.name,
               lead: {
                 id: student.leadId,
-                status: leadStatusName(student.leadStatus),
+                leadStatus: leadStatusName(student.leadStatus),
+                contactStatus: contactStatusName(student.contactStatus),
               },
             })),
           }
@@ -537,65 +541,6 @@ export const tasksHandlers = [
       assignedToUserFullName: findAccount(task.assignedToId)?.fullName,
     }))
     return HttpResponse.json({ page, tasks: items } satisfies TasksPage)
-  }),
-
-  // CreateTaskCommand: validator, type permissions, then the assignee rule
-  http.post(`${env.apiUrl}/tasks`, async ({ request }) => {
-    await delay(300)
-    const me = mockSessionAccount(request)
-    if (!me) return error(401, 'Unauthorized')
-
-    const body = (await request.json()) as TaskCreateInput
-    if (!(body.type in TYPE_NAMES)) return error(400, 'نوع المهمة غير صالح')
-    if (body.type === 'Issue' || body.type === 'Placement') {
-      return error(400, `لا يمكن إنشاء مهمة من نوع ${TYPE_NAMES[body.type]} بشكل مباشر`)
-    }
-    const operational = body.type === 'Contact' || body.type === 'Payment'
-    if (operational && !body.parentTaskId) {
-      return error(400, 'يجب تحديد مهمة الحملة الرئيسية لهذا النوع من المهام')
-    }
-
-    const manages = (department: string) =>
-      isAdminManager(me) ||
-      me.permissions.some((p) => p.departmentName === department && p.roleName === MANAGER)
-    const canCreate = me.permissions.some(
-      (p) => p.roleName === MANAGER || [SALES_DEPARTMENT, 'خدمة العملاء'].includes(p.departmentName),
-    )
-    if (
-      !canCreate ||
-      (body.type === 'Campaign' && !manages('التسويق')) ||
-      (operational && !manages(SALES_DEPARTMENT))
-    ) {
-      return error(403, 'لا تملك الصلاحيات الكافية للقيام بهذا الإجراء على هذا النوع من المهام')
-    }
-
-    const assignee = findAccount(body.assignedToUserId)
-    if (!assignee) return error(404, 'المستخدم غير موجود')
-    if (!sameId(assignee.userId, me.userId) && !isAdminManager(me) && !isManagerOf(me, assignee)) {
-      return error(403, 'لا تملك صلاحيات إسناد مهام لهذا المستخدم')
-    }
-
-    const base = {
-      title: body.title,
-      description: body.description,
-      status: body.taskStatus,
-      startTime: body.startTime,
-      endTime: body.endTime,
-      createdById: me.userId,
-      assignedToId: assignee.userId,
-    }
-    const id = crypto.randomUUID()
-    tasks.push(
-      { ...base, id, type: body.type, parentId: body.parentTaskId, contactIds: [] },
-      ...(body.subTasks ?? []).map((item) => ({
-        ...base,
-        id: crypto.randomUUID(),
-        type: 'SubTask' as const,
-        parentId: id,
-        contactIds: [item.contactId],
-      })),
-    )
-    return HttpResponse.json(id, { status: 201 })
   }),
 
   // GET /tasks/by-campaign/{campaignId}: مهمة الحملة (الـ mock لا يربط الحملات بالمهام، فيرجع أول مهمة حملة)
@@ -770,6 +715,34 @@ export const tasksHandlers = [
     saveLeadStatusChange(found.student.leadId, body.status)
     return new HttpResponse(null, { status: 204 })
   }),
+
+  // CampaignsController.UpdateContactStatus: مدير الإدارة أو مدير/موظف المبيعات، بلا شرط إسناد
+  http.patch(
+    `${env.apiUrl}/campaigns/leads/:leadId/contact-status`,
+    async ({ request, params }) => {
+      await delay(250)
+      const me = mockSessionAccount(request)
+      if (!me) return error(401, 'Unauthorized')
+      const allowed =
+        isAdminManager(me) || me.permissions.some((p) => p.departmentName === SALES_DEPARTMENT)
+      if (!allowed) return error(403, 'ليس لديك صلاحية لتنفيذ هذا الإجراء')
+
+      const body = (await request.json()) as { status?: ContactStatusValue }
+      if (!body.status || !CONTACT_STATUSES.some((item) => item.value === body.status)) {
+        return error(400, 'حالة التواصل غير صالحة')
+      }
+      const leadId = String(params.leadId)
+      const found = findLead(leadId)
+      if (!found) return error(404, `العميل بالمعرف ${leadId} غير موجود`)
+
+      found.student.contactStatus = body.status
+      saveLeadStatusChange(
+        `${found.student.leadId}:contact`,
+        body.status as unknown as LeadStatusValue,
+      )
+      return new HttpResponse(null, { status: 204 })
+    },
+  ),
 
   http.get(`${env.apiUrl}/lookups/managers/:managerId/users`, async ({ request, params }) => {
     await delay(150)

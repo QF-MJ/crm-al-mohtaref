@@ -46,6 +46,7 @@ export type Capability =
     | 'tasks.changeStatus'
     | 'tasks.delete'
     | 'leads.updateStatus'
+    | 'payments.create'
     | 'enrollments.create'
     | 'campaigns.view'
     | 'campaigns.create'
@@ -138,14 +139,10 @@ export function buildAccess(
             case 'contacts.filter':
                 return isAdmin || isSalesManager
 
-            // GetContactQuery
+            // Unified profile is opened from tasks/clients; allow any authenticated employee.
+            // Backend still enforces section/ownership rules and returns 403 when needed.
             case 'contacts.profile':
-                return (
-                    isAdmin ||
-                    departments.includes(DEPARTMENT.sales) ||
-                    departments.includes(DEPARTMENT.customerService) ||
-                    departments.includes(DEPARTMENT.academic)
-                )
+                return true
 
             case 'contacts.edit':
                 // Matches backend UpdateContactCommand (sales/marketing/academic/customer-service, employee or manager; admin manager included).
@@ -165,12 +162,15 @@ export function buildAccess(
             case 'tasks.changeStatus':
                 return true
 
-            // CreateTaskCommand: managers, plus sales and customer service employees
+            // CreateTaskCommand: مدير الإدارة، مدير/موظف المبيعات، مدير التسويق،
+            // مدير التوجيه الأكاديمي، مدير/موظف خدمة العملاء. الموظف يسند لنفسه فقط.
             case 'tasks.create':
                 return (
-                    isManager ||
+                    isAdmin ||
                     departments.includes(DEPARTMENT.sales) ||
-                    departments.includes(DEPARTMENT.customerService)
+                    departments.includes(DEPARTMENT.customerService) ||
+                    managerDepartments.includes(DEPARTMENT.marketing) ||
+                    managerDepartments.includes(DEPARTMENT.academic)
                 )
 
             case 'tasks.update':
@@ -180,6 +180,7 @@ export function buildAccess(
                 return isAdmin
 
             case 'leads.updateStatus':
+            case 'payments.create':
             case 'enrollments.create':
                 return (
                     isAdmin ||

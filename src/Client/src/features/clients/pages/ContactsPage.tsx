@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next'
 import {
   BriefcaseBusiness,
   CircleDot,
+  CreditCard,
   GraduationCap,
   Info,
   ListPlus,
+  Shuffle,
   Megaphone,
   Phone,
   PhoneCall,
@@ -15,7 +17,6 @@ import {
   Tag,
   Upload,
   UsersRound,
-  Wallet,
 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -37,9 +38,22 @@ import { usePersistedSearchParams, toSearchParams } from '@/hooks/usePersistedSe
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useContactLookups } from '@/features/lookups'
-import { LEAD_STATUSES, type TaskCreateState } from '@/features/tasks'
+import {
+  AUTO_DISTRIBUTE_MODE,
+  canCreateCustomerTasks,
+  customerTaskTypesFor,
+  type DistributeState,
+  type TaskCreateState,
+} from '@/features/tasks'
+import {
+  CONTACT_STATUSES,
+  LEAD_STATUSES,
+  PAYMENT_STATUSES,
+  parseContactStatus,
+  parseLeadStatus,
+  parsePaymentStatus,
+} from '@/lib/customerStatuses'
 import { useContacts } from '../api/contacts.queries'
-import { CONTACT_STATUSES, PAYMENT_STATUSES } from '../customerStatuses'
 import type { Contact, ContactFilters } from '../types'
 
 // الفلاتر المطبقة ورقم الصفحة تعيش في الرابط، فتبقى عند الرجوع من صفحة أخرى
@@ -51,13 +65,14 @@ function filtersFromParams(params: URLSearchParams, canFilter: boolean): Contact
     contactName: params.get('contact') || undefined,
     studentName: params.get('student') || undefined,
     phoneNumber: params.get('phone') || undefined,
-    contactStatus: CONTACT_STATUSES.find((status) => status === params.get('contactStatus')),
-    paymentStatus: PAYMENT_STATUSES.find((status) => status === params.get('payment')),
+    // القيم بالاسم الإنجليزي؛ أي قيمة قديمة (أرقام التعداد السابق) تُتجاهل
+    contactStatus: parseContactStatus(params.get('contactStatus')),
+    paymentStatus: parsePaymentStatus(params.get('payment')),
     // The backend answers 403 when these are sent without permission
     ...(canFilter && {
       campaignId: params.get('campaign') || undefined,
       trackId: params.get('track') || undefined,
-      leadStatus: LEAD_STATUSES.find((status) => status.value === params.get('lead'))?.value,
+      leadStatus: parseLeadStatus(params.get('lead')),
       tagIds: tags?.length ? tags : undefined,
     }),
   }
@@ -131,11 +146,26 @@ export function ContactsPage() {
     ? lookupsQuery.data?.campaigns?.find((campaign) => String(campaign.id) === filters.campaignId)
     : undefined
 
-  // تواصل/دفع: ننقل الحملة والعملاء المحددين وطلابهم إلى صفحة إنشاء المهمة
+  // مهام التواصل والدفع: مدير الإدارة أو مدير المبيعات فقط (EnsureCanManageTaskType)
+  const canCreateTasks = canCreateCustomerTasks(access)
+  // الحملة إلزامية، وفلتر حالة التواصل/الدفع هو ما يحدد نوع المهمة المسموح
+  const hasAllowedStatus =
+    customerTaskTypesFor({
+      contactStatus: filters.contactStatus,
+      paymentStatus: filters.paymentStatus,
+    }).length > 0
+  const createBlockedReason = !appliedCampaign
+    ? t('contacts.createTaskNeedsCampaign')
+    : !hasAllowedStatus
+      ? t('contacts.createTaskNeedsStatus')
+      : ''
+
+  // تواصل/دفع: ننقل الحملة وفلاتر الحالة والعملاء المحددين وطلابهم إلى صفحة إنشاء المهمة
   const createTaskForSelected = () => {
-    if (!appliedCampaign) return
+    if (!appliedCampaign || createBlockedReason) return
     const state: TaskCreateState = {
       campaign: { id: String(appliedCampaign.id), name: appliedCampaign.name },
+      statusFilter: { contactStatus: filters.contactStatus, paymentStatus: filters.paymentStatus },
       customers: [...selected.values()].map((contact) => ({
         id: contact.id,
         name: contact.name,
@@ -143,6 +173,24 @@ export function ContactsPage() {
       })),
     }
     navigate(paths.taskNew, { state })
+  }
+
+  // التوزيع التلقائي: لا يعتمد على التحديد، بل على كل العملاء المطابقين للفلاتر (مدير الإدارة/المبيعات)
+  const startDistribution = () => {
+    if (!appliedCampaign || createBlockedReason) return
+    const state: DistributeState = {
+      campaign: { id: String(appliedCampaign.id), name: appliedCampaign.name },
+      filters: {
+        trackId: filters.trackId,
+        trackName: filters.trackId ? labelOf(trackOptions, filters.trackId) : undefined,
+        leadStatus: filters.leadStatus,
+        contactStatus: filters.contactStatus,
+        paymentStatus: filters.paymentStatus,
+        tagIds: filters.tagIds,
+        tagNames: filters.tagIds?.map((id) => labelOf(tagOptions, id)),
+      },
+    }
+    navigate({ pathname: paths.taskNew, search: `?mode=${AUTO_DISTRIBUTE_MODE}` }, { state })
   }
 
   const openNoteFor = (studentId: string) => {
@@ -160,18 +208,18 @@ export function ContactsPage() {
   }))
   const tagOptions: FilterOption[] = tags.map((tag) => ({ value: String(tag.id), label: tag.name }))
 
-  // حالات العميل enum ثابتة (لا تُجلب من الـ API)
+  // الحالات تعدادات ثابتة في الباك (لا تُجلب من الـ API)
   const leadStatusOptions: FilterOption[] = LEAD_STATUSES.map(({ value }) => ({
     value,
-    label: t(`tasks.leadStatus.${value}`),
+    label: t(`customerStatus.lead.${value}`),
   }))
-  const contactStatusOptions: FilterOption[] = CONTACT_STATUSES.map((value) => ({
+  const contactStatusOptions: FilterOption[] = CONTACT_STATUSES.map(({ value }) => ({
     value,
-    label: t(`contacts.contactStatusOptions.${value}`),
+    label: t(`customerStatus.contact.${value}`),
   }))
-  const paymentStatusOptions: FilterOption[] = PAYMENT_STATUSES.map((value) => ({
+  const paymentStatusOptions: FilterOption[] = PAYMENT_STATUSES.map(({ value }) => ({
     value,
-    label: t(`contacts.paymentStatusOptions.${value}`),
+    label: t(`customerStatus.payment.${value}`),
   }))
 
   const patchFilters = (patch: Partial<ContactFilters>) => {
@@ -212,12 +260,35 @@ export function ContactsPage() {
         title={t('contacts.title')}
         description={t('contacts.subtitle')}
         actions={
-          access.can('contacts.import') ? (
-            <Link to={paths.clientsImport} className={buttonVariants()}>
-              <Upload aria-hidden="true" />
-              {t('contacts.importAction')}
-            </Link>
-          ) : null
+          <>
+            {canCreateTasks && (
+              <span className="flex flex-col items-end gap-1">
+                <span title={createBlockedReason || undefined}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={startDistribution}
+                    disabled={Boolean(createBlockedReason)}
+                    aria-describedby={createBlockedReason ? 'distribute-blocked' : undefined}
+                  >
+                    <Shuffle aria-hidden="true" />
+                    {t('contacts.autoDistribute')}
+                  </Button>
+                </span>
+                {createBlockedReason && (
+                  <span id="distribute-blocked" className="max-w-xs text-xs text-amber-700">
+                    {!appliedCampaign ? t('contacts.distributeNeedsCampaign') : createBlockedReason}
+                  </span>
+                )}
+              </span>
+            )}
+            {access.can('contacts.import') ? (
+              <Link to={paths.clientsImport} className={buttonVariants()}>
+                <Upload aria-hidden="true" />
+                {t('contacts.importAction')}
+              </Link>
+            ) : null}
+          </>
         }
       />
 
@@ -278,13 +349,59 @@ export function ContactsPage() {
                   <OptionList
                     options={leadStatusOptions}
                     value={filters.leadStatus ?? ''}
-                    onSelect={(value) => {
-                      patchFilters({ leadStatus: value as ContactFilters['leadStatus'] })
+                    onSelect={(leadStatus) => {
+                      patchFilters({ leadStatus: parseLeadStatus(leadStatus) })
                       close()
                     }}
                   />
                 )}
               </FilterPill>
+            </>
+          )}
+          <FilterPill
+            icon={PhoneCall}
+            label={t('contacts.contactStatus')}
+            value={
+              filters.contactStatus
+                ? labelOf(contactStatusOptions, filters.contactStatus)
+                : undefined
+            }
+            onClear={() => patchFilters({ contactStatus: undefined })}
+          >
+            {(close) => (
+              <OptionList
+                options={contactStatusOptions}
+                value={filters.contactStatus ?? ''}
+                onSelect={(contactStatus) => {
+                  patchFilters({ contactStatus: parseContactStatus(contactStatus) })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          <FilterPill
+            icon={CreditCard}
+            label={t('contacts.paymentStatus')}
+            value={
+              filters.paymentStatus
+                ? labelOf(paymentStatusOptions, filters.paymentStatus)
+                : undefined
+            }
+            onClear={() => patchFilters({ paymentStatus: undefined })}
+          >
+            {(close) => (
+              <OptionList
+                options={paymentStatusOptions}
+                value={filters.paymentStatus ?? ''}
+                onSelect={(paymentStatus) => {
+                  patchFilters({ paymentStatus: parsePaymentStatus(paymentStatus) })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          {canFilter && (
+            <>
               {tagOptions.length > 0 && (
                 <FilterPill
                   icon={Tag}
@@ -322,48 +439,6 @@ export function ContactsPage() {
               </FilterPill>
             </>
           )}
-          <FilterPill
-            icon={PhoneCall}
-            label={t('contacts.contactStatus')}
-            value={
-              filters.contactStatus
-                ? labelOf(contactStatusOptions, filters.contactStatus)
-                : undefined
-            }
-            onClear={() => patchFilters({ contactStatus: undefined })}
-          >
-            {(close) => (
-              <OptionList
-                options={contactStatusOptions}
-                value={filters.contactStatus ?? ''}
-                onSelect={(value) => {
-                  patchFilters({ contactStatus: value as ContactFilters['contactStatus'] })
-                  close()
-                }}
-              />
-            )}
-          </FilterPill>
-          <FilterPill
-            icon={Wallet}
-            label={t('contacts.paymentStatus')}
-            value={
-              filters.paymentStatus
-                ? labelOf(paymentStatusOptions, filters.paymentStatus)
-                : undefined
-            }
-            onClear={() => patchFilters({ paymentStatus: undefined })}
-          >
-            {(close) => (
-              <OptionList
-                options={paymentStatusOptions}
-                value={filters.paymentStatus ?? ''}
-                onSelect={(value) => {
-                  patchFilters({ paymentStatus: value as ContactFilters['paymentStatus'] })
-                  close()
-                }}
-              />
-            )}
-          </FilterPill>
           <FilterPill
             icon={GraduationCap}
             label={t('contacts.studentName')}
@@ -410,23 +485,25 @@ export function ContactsPage() {
 
         {selected.size > 0 && (
           <SelectionBar count={t('contacts.selectedCount', { count: selected.size })}>
-            {!appliedCampaign && (
-              <span id="create-task-needs-campaign" className="text-xs text-amber-700">
-                {t('contacts.createTaskNeedsCampaign')}
+            {canCreateTasks && createBlockedReason && (
+              <span id="create-task-blocked" className="text-xs text-amber-700">
+                {createBlockedReason}
               </span>
             )}
-            <span title={appliedCampaign ? undefined : t('contacts.createTaskNeedsCampaign')}>
-              <Button
-                type="button"
-                size="sm"
-                onClick={createTaskForSelected}
-                disabled={!appliedCampaign}
-                aria-describedby={appliedCampaign ? undefined : 'create-task-needs-campaign'}
-              >
-                <ListPlus aria-hidden="true" />
-                {t('contacts.createTaskForSelected')}
-              </Button>
-            </span>
+            {canCreateTasks && (
+              <span title={createBlockedReason || undefined}>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={createTaskForSelected}
+                  disabled={Boolean(createBlockedReason)}
+                  aria-describedby={createBlockedReason ? 'create-task-blocked' : undefined}
+                >
+                  <ListPlus aria-hidden="true" />
+                  {t('contacts.createTaskForSelected')}
+                </Button>
+              </span>
+            )}
             <Button type="button" variant="outline" size="sm" onClick={clearSelection}>
               {t('contacts.clearSelection')}
             </Button>
@@ -480,7 +557,7 @@ export function ContactsPage() {
               <table className="ws-table min-w-[760px]">
                 <thead>
                   <tr>
-                    {canFilter && (
+                    {canCreateTasks && (
                       <th scope="col" className="ws-check">
                         <input
                           type="checkbox"
@@ -509,7 +586,7 @@ export function ContactsPage() {
                     <ContactRow
                       key={contact.id}
                       contact={contact}
-                      selectable={canFilter}
+                      selectable={canCreateTasks}
                       selected={selected.has(contact.id)}
                       onToggle={() => toggleOne(contact)}
                       onOpenNote={

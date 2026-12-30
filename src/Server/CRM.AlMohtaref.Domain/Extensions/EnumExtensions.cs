@@ -26,7 +26,6 @@ namespace CRM.AlMohtaref.Domain.Extensions
                 LeadStatus.Declined => "اعتذار مطلق",
                 LeadStatus.Confirmed => "تم التثبيت",
                 LeadStatus.Assigned => "تم التسكين",
-                LeadStatus.Paid => "تم الدفع",
                 LeadStatus.WrongNumber => "رقم خاطئ",
                 LeadStatus.NextCourse => "دورة أخرى",
                 LeadStatus.WhatsAppDetails => "تفاصيل واتس",
@@ -74,6 +73,17 @@ namespace CRM.AlMohtaref.Domain.Extensions
             CampaignStatus.Rejected => "مرفوضة",
             _ => "غير معروف"
         };
+
+        public static string ToNoteSourceString(this NoteSource source)
+        {
+            return source switch
+            {
+                NoteSource.User => "ملاحظة موظف",
+                NoteSource.Contact => "على لسان العميل",
+                _ => "غير محدد"
+            };
+        }
+
 
         public static string ToIssueEscalationLevelString(this IssueEscalationLevel level)
         {
