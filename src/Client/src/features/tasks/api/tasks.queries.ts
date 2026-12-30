@@ -14,6 +14,7 @@ import type { ContactStatusValue, LeadStatusValue } from '../leadStatuses'
 import { TASK_STATUSES } from '../taskEnums'
 import type {
   TaskCreateInput,
+  TaskDetail,
   TaskFilters,
   TaskId,
   TaskStatusValue,
@@ -109,6 +110,17 @@ export function useChangeTaskStatus() {
       queryClient.setQueriesData<TasksPage>(
         { queryKey: [...tasksKey, 'list'] },
         (page) => page && patchStatus(page, id, statusName),
+      )
+      // المهمة الأم المفتوحة تعرض حالات مهامها الفرعية: نحدّثها في الكاش فوراً
+      queryClient.setQueriesData<TaskDetail>({ queryKey: [...tasksKey, 'detail'] }, (detail) =>
+        detail?.subTasks?.some((subTask) => subTask.id === id)
+          ? {
+              ...detail,
+              subTasks: detail.subTasks.map((subTask) =>
+                subTask.id === id ? { ...subTask, statusName } : subTask,
+              ),
+            }
+          : detail,
       )
     },
     onSettled: (_, __, { id }) => {
