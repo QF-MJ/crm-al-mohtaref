@@ -18,6 +18,8 @@ export function getContacts(filters: ContactFilters, signal?: AbortSignal) {
         campaignId: filters.campaignId,
         trackId: filters.trackId,
         leadStatus: filters.leadStatus,
+        contactStatus: filters.contactStatus,
+        paymentStatus: filters.paymentStatus,
         tagIds: filters.tagIds,
         studentName: filters.studentName,
         contactName: filters.contactName,

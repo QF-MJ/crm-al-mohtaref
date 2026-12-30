@@ -11,14 +11,7 @@ export type TaskStatusValue = 'Pending' | 'InProgress' | 'Completed' | 'Cancelle
 
 /** قيمة تعداد TaskType في الباك */
 export type TaskTypeValue =
-  | 'Normal'
-  | 'Issue'
-  | 'Campaign'
-  | 'Contact'
-  | 'FollowUp'
-  | 'Confirmation'
-  | 'Placement'
-  | 'SubTask'
+  'Normal' | 'Issue' | 'Campaign' | 'Contact' | 'Payment' | 'Placement' | 'SubTask'
 
 /** TaskDto: عنصر في القائمة المسطّحة */
 export interface TaskListItem {
@@ -127,10 +120,12 @@ export interface ParentTask {
 
 /** LeadDto: العميل المحتمل (CampaignLead) للطالب في الحملة */
 export interface TaskLead {
-  /** معرّف CampaignLead المستخدم في PATCH /campaigns/leads/{id}/status */
+  /** معرّف CampaignLead المستخدم في PATCH /campaigns/leads/{id}/status و /contact-status */
   id: string
-  /** الاسم العربي للحالة كما يرسله الباك */
-  status: string
+  /** الاسم العربي لحالة العميل كما يرسله الباك */
+  leadStatus: string
+  /** الاسم العربي لحالة التواصل كما يرسله الباك */
+  contactStatus?: string
 }
 
 /** TaskStudentDto */

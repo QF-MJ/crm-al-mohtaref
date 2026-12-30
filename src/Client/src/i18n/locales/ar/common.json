@@ -265,7 +265,7 @@
     "allCampaigns": "كل الحملات",
     "track": "المسار",
     "allTracks": "كل المسارات",
-    "leadStatus": "حالة العميل المحتمل",
+    "leadStatus": "حالة العميل",
     "allLeadStatuses": "كل الحالات",
     "tags": "الوسوم",
     "tagsSelected": "{{count}} وسم محدد",
@@ -672,7 +672,10 @@
       "noStudents": "لا يوجد طلاب لهذا العميل.",
       "loadFailed": "تعذّر تحميل العملاء.",
       "page": "صفحة {{page}}"
-    }
+    },
+    "contactStatus": "حالة التواصل",
+    "paymentStatus": "حالة الدفع",
+    "createTaskNeedsStatus": "لإنشاء مهمة تواصل اختر حالة التواصل «لا يوجد» أو «اتصال لاحقاً»، ولمهمة دفع اختر حالة الدفع «لم يدفع» أو «دفع جزئي»."
   },
   "validation": {
     "required": "هذا الحقل مطلوب",
@@ -1014,7 +1017,7 @@
     "createSubtitle": "أدخل بيانات المهمة ثم احفظ.",
     "createFromCustomers": "ستُنشأ مهمة لكل عميل محدد مع طلابه.",
     "createForbidden": "إضافة المهام متاحة لمدراء الأقسام فقط.",
-    "createCustomersForbidden": "إنشاء مهام التثبيت أو التسكين للعملاء متاح لمدير المبيعات أو مدير الإدارة فقط.",
+    "createCustomersForbidden": "إنشاء مهام التواصل أو الدفع للعملاء متاح لمدير المبيعات أو مدير الإدارة فقط.",
     "createNoCustomers": "اختر عميلاً واحداً على الأقل.",
     "createSuccess": "تمت إضافة المهمة.",
     "createFailed": "تعذرت إضافة المهمة.",
@@ -1114,44 +1117,12 @@
       "Cancelled": "ملغاة",
       "OnHold": "معلقة"
     },
-    "leadStatus": {
-      "New": "جديد",
-      "Contacting": "جاري التواصل",
-      "ContactFailed": "فشل التواصل",
-      "Responded": "تم الرد",
-      "FollowingUp": "جاري المتابعة",
-      "FollowUpFailed": "فشلت المتابعة",
-      "Confirming": "قيد التثبيت",
-      "Confirmed": "مثبّت",
-      "Assigning": "قيد التسكين",
-      "Assigned": "تم التسكين",
-      "Interested": "مهتم",
-      "WaitingForPayment": "بانتظار الدفع",
-      "ContactLater": "تواصل لاحقاً",
-      "ThinkingTime": "وقت للتفكير",
-      "TimeObjection": "اعتراض الوقت",
-      "NeedsDiscount": "يحتاج خصم",
-      "NeedsInstallment": "يحتاج تقسيط",
-      "NextCourse": "دورة قادمة"
-    },
-    "changeLeadStatus": "تغيير الحالة",
-    "changeLeadStatusFor": "تغيير حالة {{student}}",
-    "changeLeadStatusTitle": "تغيير حالة العميل",
-    "changeLeadStatusMessage": "اختر الحالة الجديدة للطالب «{{student}}».",
-    "leadStatusCurrent": "الحالة الحالية",
-    "leadStatusNew": "الحالة الجديدة",
-    "saveLeadStatus": "حفظ الحالة",
-    "leadStatusUpdated": "تم تحديث حالة العميل.",
-    "leadStatusUpdateFailed": "تعذّر تحديث حالة العميل.",
-    "leadStatusPlacementHint": "«مثبّت» يؤهل الطالب للتسكين.",
-    "leadStatusSame": "هذه هي الحالة الحالية؛ اختر حالة مختلفة.",
     "type": {
       "Normal": "مهمة عادية",
       "Issue": "مشكلة",
       "Campaign": "حملة",
       "Contact": "تواصل",
-      "FollowUp": "متابعة",
-      "Confirmation": "تثبيت",
+      "Payment": "دفع",
       "Placement": "تسكين",
       "SubTask": "مهمة فرعية"
     },
@@ -1180,7 +1151,33 @@
     "allDepartments": "كل الأقسام",
     "createdByMeOnly": "المهام التي أنشأتُها فقط",
     "period": "الفترة",
-    "searchPlaceholder": "ابحث بعنوان المهمة"
+    "searchPlaceholder": "ابحث بعنوان المهمة",
+    "createNeedsStatus": "نوع المهمة يعتمد على حالة العملاء: مهمة التواصل لمن حالة تواصله «لا يوجد» أو «اتصال لاحقاً»، ومهمة الدفع لمن حالة دفعه «لم يدفع» أو «دفع جزئي». اختر الحالة من فلاتر صفحة العملاء ثم حدّد العملاء.",
+    "customerTypeHint": "الأنواع المتاحة حسب حالة العملاء التي اخترتها في صفحة العملاء.",
+    "customerStatus": {
+      "lead": {
+        "label": "حالة العميل",
+        "change": "تغيير",
+        "changeFor": "تغيير حالة العميل للطالب {{student}}",
+        "title": "تغيير حالة العميل",
+        "updated": "تم تحديث حالة العميل.",
+        "updateFailed": "تعذّر تحديث حالة العميل."
+      },
+      "contact": {
+        "label": "حالة التواصل",
+        "change": "تغيير",
+        "changeFor": "تغيير حالة التواصل للطالب {{student}}",
+        "title": "تغيير حالة التواصل",
+        "updated": "تم تحديث حالة التواصل.",
+        "updateFailed": "تعذّر تحديث حالة التواصل."
+      },
+      "message": "اختر الحالة الجديدة للطالب «{{student}}».",
+      "current": "الحالة الحالية",
+      "new": "الحالة الجديدة",
+      "save": "حفظ الحالة",
+      "same": "هذه هي الحالة الحالية؛ اختر حالة مختلفة.",
+      "placementHint": "«تم التثبيت» يؤهل الطالب للتسكين."
+    }
   },
   "sheets": {
     "title": "الشيت",
@@ -1286,5 +1283,33 @@
     "backToTop": "العودة للأعلى",
     "searchShortcut": "اضغط / للبحث",
     "newIssue": "تسجيل مشكلة"
+  },
+  "customerStatus": {
+    "lead": {
+      "New": "جديد",
+      "Interested": "مهتم",
+      "ThinkingTime": "طلب وقت للتفكير",
+      "Negotiating": "قيد التفاوض",
+      "TrialTaken": "أخذ تجربة",
+      "Declined": "اعتذار مطلق",
+      "Confirmed": "تم التثبيت",
+      "Assigned": "تم التسكين",
+      "WrongNumber": "رقم خاطئ",
+      "NextCourse": "دورة أخرى",
+      "WhatsAppDetails": "تفاصيل واتس"
+    },
+    "contact": {
+      "None": "لا يوجد",
+      "NoAnswer": "لم يرد",
+      "Contacted": "تم التواصل",
+      "CallLater": "اتصال لاحقاً",
+      "Contacting": "قيد التواصل"
+    },
+    "payment": {
+      "Unpaid": "لم يدفع",
+      "PartiallyPaid": "دفع جزئي",
+      "PendingRemainingPayment": "بانتظار باقي الدفعة",
+      "Paid": "مدفوع بالكامل"
+    }
   }
 }

@@ -1,59 +1,86 @@
 import { DEPARTMENT } from '@/permissions/access'
 import type { Access } from '@/permissions/access'
+import {
+  CONTACT_TASK_STATUSES,
+  PAYMENT_TASK_STATUSES,
+  type ContactStatusValue,
+  type PaymentStatusValue,
+} from '@/lib/customerStatuses'
 import type { TaskTypeValue } from '../types'
+
+// المرجع: TaskType في الباك (Normal, Issue, Campaign, Contact, Payment, Placement, SubTask).
+// ليست كل الأنواع قابلة للإنشاء من الواجهة:
+// - "مهمة فرعية" تُنشأ ضمن مهمة أم فقط.
+// - "مشكلة" تُنشأ تلقائياً مع تسجيل المشكلة، و"تسكين" تُنشأ تلقائياً مع التسجيل (IsInternal في الباك).
 
 export type CreatableTaskType = Exclude<TaskTypeValue, 'SubTask'>
 
-/** ما تعرضه صفحة إضافة المهام: كل الأنواع عدا "مشكلة" (تُنشأ مع المشكلة نفسها) */
-export type ManualTaskType = Exclude<CreatableTaskType, 'Issue'>
+/** الأنواع التي يمكن إنشاؤها يدوياً من صفحة إضافة المهمة */
+export type ManualTaskType = 'Normal' | 'Campaign' | CustomerTaskType
+
+/** أنواع العملاء: تحتاج مهمة الحملة كمهمة أم، وعملاء محددين (مهام فرعية) */
+export type CustomerTaskType = 'Contact' | 'Payment'
+
+export const CUSTOMER_TASK_TYPES: readonly CustomerTaskType[] = ['Contact', 'Payment']
+
+/** أنواع العمليات كما في TaskTypeExtensions.IsOperationalTask: وحدها مقبولة في التوزيع التلقائي */
+export const OPERATIONAL_TYPES: readonly CreatableTaskType[] = ['Contact', 'Payment', 'Placement']
+
+export const isCustomerTaskType = (type: string): type is CustomerTaskType =>
+  (CUSTOMER_TASK_TYPES as readonly string[]).includes(type)
+
+const isSalesManager = (access: Access) => access.managerDepartments.includes(DEPARTMENT.sales)
 
 /**
- * أنواع العملاء: تحتاج مهمة حملة أم وعملاء محددين (مهام فرعية)،
- * لذلك لا تُنشأ إلا من صفحة العملاء بعد تحديد حملة وجهات اتصال.
+ * الأنواع المتاحة عند فتح صفحة الإضافة مباشرة (EnsureCanManageTaskType):
+ * "مهمة عادية" لكل من يحق له الإنشاء، و"حملة" لمدير الإدارة ومدير التسويق.
  */
-export const OPERATIONAL_TYPES: readonly CreatableTaskType[] = [
-  'Contact',
-  'FollowUp',
-  'Confirmation',
-  'Placement',
-]
-
-const ALL_TYPES: readonly CreatableTaskType[] = [
-  'Normal',
-  'Campaign',
-  'Issue',
-  ...OPERATIONAL_TYPES,
-]
-
-/** أنواع الأقسام إضافة إلى "مهمة عادية" (مطابق لـ Department.IsTaskTypeAllowed في الباك) */
-function typesOfDepartments(departments: readonly string[]): CreatableTaskType[] {
-  const types: CreatableTaskType[] = ['Normal']
-  if (departments.includes(DEPARTMENT.marketing)) types.push('Campaign')
-  if (departments.includes(DEPARTMENT.customerService)) types.push('Issue')
-  if (departments.includes(DEPARTMENT.sales)) types.push(...OPERATIONAL_TYPES)
+export function creatableTaskTypes(access: Access): ManualTaskType[] {
+  // من يحق له الإنشاء أصلاً: capability "tasks.create" (سمات CreateTaskCommand في الباك)
+  if (!access.can('tasks.create')) return []
+  const types: ManualTaskType[] = ['Normal']
+  if (access.isAdmin || access.managerDepartments.includes(DEPARTMENT.marketing)) {
+    types.push('Campaign')
+  }
   return types
 }
 
-/** مهمة "مشكلة" تُنشأ تلقائياً مع المشكلة فقط (POST /api/issues)، والباك يرفض إنشاءها من المهام */
-const isManualType = (type: CreatableTaskType): type is ManualTaskType => type !== 'Issue'
+/** إنشاء مهام التواصل والدفع للعملاء المحددين: مدير الإدارة أو مدير المبيعات */
+export function canCreateCustomerTasks(access: Access): boolean {
+  return access.isAdmin || isSalesManager(access)
+}
+
+/** الحالات المختارة في فلاتر صفحة العملاء، وهي التي تحدد نوع المهمة المسموح */
+export interface CustomerStatusFilter {
+  contactStatus?: ContactStatusValue
+  paymentStatus?: PaymentStatusValue
+}
 
 /**
- * الأنواع التي يحق للمستخدم إنشاؤها من صفحة المهام (CreateTaskCommandHandler.ValidateDepartmentPermissions):
- * مدير الإدارة: الكل. مدير المبيعات: العادية + أنواع العملاء. مدير التسويق: العادية + الحملة.
- * مدير خدمة العملاء ومدير التوجيه: العادية فقط. الموظف: لا شيء.
- * "مشكلة" مستثناة دائماً: تُنشأ من صفحة تسجيل المشكلة.
+ * أنواع مهام العملاء المسموحة حسب فلتر الحالة (EnsureAllowedForCustomerStatus):
+ * تواصل ← حالة التواصل "لا يوجد" أو "اتصال لاحقاً". دفع ← حالة الدفع "لم يدفع" أو "دفع جزئي".
+ * صفحة العملاء لا تعرض حالة كل عميل، لذلك نعتمد على الفلتر المطبق: كل الظاهرين يحملون هذه الحالة.
  */
-export function creatableTaskTypes(access: Access): ManualTaskType[] {
-  if (!access.isManager) return []
-  const types = access.isAdmin ? [...ALL_TYPES] : typesOfDepartments(access.managerDepartments)
-  return types.filter(isManualType)
+export function customerTaskTypesFor(filter: CustomerStatusFilter): CustomerTaskType[] {
+  const types: CustomerTaskType[] = []
+  if (filter.contactStatus && CONTACT_TASK_STATUSES.includes(filter.contactStatus)) {
+    types.push('Contact')
+  }
+  if (filter.paymentStatus && PAYMENT_TASK_STATUSES.includes(filter.paymentStatus)) {
+    types.push('Payment')
+  }
+  return types
 }
 
 /**
  * الأنواع المتاحة في فلتر صفحة المهام (GetTasksQueryHandler.ValidateDepartmentPermissions):
- * نفس القاعدة لكن بالعضوية في القسم (مدير أو موظف)، ومدير الإدارة يرى الكل.
+ * "مهمة عادية" للجميع، والباقي بالعضوية في القسم (مدير أو موظف)، ومدير الإدارة يرى الكل.
  */
 export function viewableTaskTypes(access: Access): CreatableTaskType[] {
-  if (access.isAdmin) return [...ALL_TYPES]
-  return typesOfDepartments(access.departments)
+  if (access.isAdmin) return ['Normal', 'Campaign', 'Issue', ...OPERATIONAL_TYPES]
+  const types: CreatableTaskType[] = ['Normal']
+  if (access.departments.includes(DEPARTMENT.marketing)) types.push('Campaign')
+  if (access.departments.includes(DEPARTMENT.customerService)) types.push('Issue')
+  if (access.departments.includes(DEPARTMENT.sales)) types.push(...OPERATIONAL_TYPES)
+  return types
 }

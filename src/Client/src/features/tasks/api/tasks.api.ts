@@ -1,5 +1,5 @@
 import { api } from '@/api/client'
-import type { LeadStatusValue } from '../leadStatuses'
+import type { ContactStatusValue, LeadStatusValue } from '../leadStatuses'
 import type {
   TaskCreateInput,
   TaskDetail,
@@ -67,4 +67,11 @@ export const deleteTask = (id: TaskId) =>
 export const updateLeadStatus = (leadId: string, status: LeadStatusValue) =>
   api
     .patch<void>(`/campaigns/leads/${encodeURIComponent(leadId)}/status`, { status })
+    .then(() => undefined)
+
+// PATCH /api/campaigns/leads/{id}/contact-status { status } → 204. يحدّث CampaignLead.ContactStatus.
+// الصلاحية: مدير الإدارة، مدير/موظف المبيعات (UpdateContactStatusCommand، بلا تحقق من الإسناد).
+export const updateContactStatus = (leadId: string, status: ContactStatusValue) =>
+  api
+    .patch<void>(`/campaigns/leads/${encodeURIComponent(leadId)}/contact-status`, { status })
     .then(() => undefined)

@@ -67,8 +67,7 @@ export function canOpenUser(
  */
 const LEAD_OWNER_TASK_TYPES: ReadonlySet<TaskTypeValue> = new Set([
   'Contact',
-  'FollowUp',
-  'Confirmation',
+  'Payment',
   'Placement',
 ])
 
