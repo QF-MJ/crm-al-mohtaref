@@ -13,4 +13,6 @@ public interface ICampaignLeadRepository :
     Task UpdateContactStatusAsync(Guid campaignTaskId, IEnumerable<Guid> studentIds, ContactStatus status, CancellationToken cancellationToken = default);
 
     Task UpdateContactStatusAsync(Guid id, ContactStatus status, CancellationToken cancellationToken = default);
+
+    Task UpdateLeadsStatusAsync(Guid studentId, Guid courseId, LeadStatus status, CancellationToken cancellationToken = default);
 }

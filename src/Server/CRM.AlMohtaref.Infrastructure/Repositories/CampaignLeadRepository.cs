@@ -28,6 +28,24 @@ public class CampaignLeadRepository(AppDbContext db)
             .ExecuteUpdateAsync(c => c.SetProperty(p => p.Status, status), ct);
     }
 
+    public async Task UpdateLeadsStatusAsync(
+      Guid studentId,
+      Guid courseId,
+      LeadStatus status,
+      CancellationToken ct = default)
+    {
+        await db.CampaignLeads
+            .Where(c =>
+                c.StudentId == studentId &&
+                db.Courses
+                    .Where(course => course.Id == courseId)
+                    .Select(course => course.CampaignId)
+                    .Contains(c.CampaignId))
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.Status, status),
+                ct);
+    }
+
     public async Task UpdateContactStatusAsync(Guid id, ContactStatus status, CancellationToken ct = default)
     {
         await db.CampaignLeads

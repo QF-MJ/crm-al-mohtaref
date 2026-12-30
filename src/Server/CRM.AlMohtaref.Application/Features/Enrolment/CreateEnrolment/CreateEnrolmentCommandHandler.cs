@@ -8,7 +8,10 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Enrolment.CreateEnrolment
 {
-    public class CreateEnrolmentCommandHandler(IEnrollmentRepository enrolmentRepository , ICurrentUserService currentUserService , IUnitOfWork unitOfWork) : IRequestHandler<CreateEnrolmentCommand , Guid>
+    public class CreateEnrolmentCommandHandler(IEnrollmentRepository enrolmentRepository, 
+        ICurrentUserService currentUserService, 
+        IUnitOfWork unitOfWork,
+        ICampaignLeadRepository campaignLeadRepository) : IRequestHandler<CreateEnrolmentCommand , Guid>
     {
         public async Task<Guid> Handle(CreateEnrolmentCommand request, CancellationToken cancellationToken)
         {
@@ -17,7 +20,7 @@ namespace CRM.AlMohtaref.Application.Features.Enrolment.CreateEnrolment
                 throw new ConflictException("تم تسجيل هذا الطالب في هذا الكورس مسبقا");
             }
 
-            if (await enrolmentRepository.CheckCourseAsync(request.StudentId , request.CourseId))
+            if (!await enrolmentRepository.CheckCourseAsync(request.StudentId , request.CourseId))
             {
                 throw new ConflictException("الحملة لا علاقة لها بهذا الكورس");
             }
@@ -25,6 +28,8 @@ namespace CRM.AlMohtaref.Application.Features.Enrolment.CreateEnrolment
             var enrollment = new Enrollment(Guid.NewGuid(), currentUserService.UserId!.Value, request.CourseId, request.StudentId, request.TotalPayment);
 
             await enrolmentRepository.Add(enrollment);
+
+            await campaignLeadRepository.UpdateLeadsStatusAsync(request.StudentId , request.CourseId , Domain.Enums.LeadStatus.Confirmed , cancellationToken);
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
