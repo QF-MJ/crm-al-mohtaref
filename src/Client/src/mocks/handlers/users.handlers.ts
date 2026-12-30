@@ -395,15 +395,19 @@ export function addMockEnrollment(
   return id
 }
 
-function buildUnifiedProfile(studentId: string, requested: Set<string>): UnifiedProfile | null {
+function buildUnifiedProfile(
+  target: { contactId: string | null; studentId: string | null },
+  requested: Set<string>,
+): UnifiedProfile | null {
+  const { contactId, studentId } = target
   const contact = contacts.find((item) =>
-    item.students.some((student) => student.id === studentId),
+    contactId ? item.id === contactId : item.students.some((student) => student.id === studentId),
   )
   const student = contact?.students.find((item) => item.id === studentId)
-  if (!contact || !student) return null
+  if (!contact || (!contactId && !student)) return null
 
   const wants = (section: string) => requested.size === 0 || requested.has(section)
-  const studentIndex = contact.students.indexOf(student)
+  const studentIndex = student ? contact.students.indexOf(student) : 0
 
   return {
     contact: {
@@ -428,7 +432,7 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
         ? contact.students.map((item) => ({ id: item.id, name: item.name }))
         : undefined,
     },
-    student: {
+    student: student && {
       mainInfo: {
         id: student.id,
         fullName: student.name,
@@ -559,13 +563,15 @@ export const contactsHandlers = [
     return HttpResponse.json(body)
   }),
 
-  // GET /api/contacts/profile?StudentId=...&Sections=... (المحاكاة تدعم الفتح بمعرّف الطالب فقط)
+  // GET /api/contacts/profile?ContactId|StudentId&Sections=...
   http.get(`${env.apiUrl}/contacts/profile`, async ({ request }) => {
     await delay(200)
     const query = new URL(request.url).searchParams
-    const studentId = query.get('StudentId') ?? ''
     const requested = new Set(query.getAll('Sections'))
-    const body = buildUnifiedProfile(studentId, requested)
+    const body = buildUnifiedProfile(
+      { contactId: query.get('ContactId'), studentId: query.get('StudentId') },
+      requested,
+    )
     if (!body) {
       return HttpResponse.json({ status: 404, message: 'Student not found' }, { status: 404 })
     }

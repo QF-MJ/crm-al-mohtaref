@@ -23,6 +23,13 @@ interface TaskContactsListProps {
 const isValidLeadId = (id: string | undefined): id is string =>
   typeof id === 'string' && id.length > 0 && !/^0+-0+-0+-0+-0+$/.test(id)
 
+// Issue and placement tasks come without students, so the profile opens by contact id
+const profilePath = (contact: TaskContact) => {
+  const studentId = contact.students?.[0]?.studentId
+  if (studentId) return paths.studentProfile(studentId)
+  return contact.id ? paths.contactProfile(contact.id) : ''
+}
+
 // جهة التواصل = ولي الأمر، وقد يتبعه أكثر من طالب.
 // الطلاب وحالة كل طالب في الحملة يظهرون فقط حين يرسلهم الباك (سياق الحملات، وليس المشاكل).
 export function TaskContactsList({
@@ -43,9 +50,9 @@ export function TaskContactsList({
       {contacts.map((contact) => (
         <li key={contact.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            {contact.students?.[0]?.studentId ? (
+            {profilePath(contact) ? (
               <Link
-                to={paths.studentProfile(contact.students[0].studentId)}
+                to={profilePath(contact)}
                 state={{ from: backTo, fromLabel: t('tasks.backToTask') }}
                 className="flex items-center gap-2 text-sm font-medium text-slate-800 underline-offset-2 hover:text-teal-700 hover:underline"
               >
