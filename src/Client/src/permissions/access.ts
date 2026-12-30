@@ -126,14 +126,26 @@ export function buildAccess(
             case 'users.resetPassword':
                 return isAdmin
 
+            // GetContactsQuery: customer service can list, but without the campaign,
+            // track, lead status and tag filters.
             case 'contacts.view':
+                return (
+                    isAdmin ||
+                    isSalesManager ||
+                    departments.includes(DEPARTMENT.customerService)
+                )
+
             case 'contacts.filter':
                 return isAdmin || isSalesManager
 
-            // Unified profile is opened from tasks/clients; allow any authenticated employee.
-            // Backend still enforces section/ownership rules and returns 403 when needed.
+            // GetContactQuery
             case 'contacts.profile':
-                return true
+                return (
+                    isAdmin ||
+                    departments.includes(DEPARTMENT.sales) ||
+                    departments.includes(DEPARTMENT.customerService) ||
+                    departments.includes(DEPARTMENT.academic)
+                )
 
             case 'contacts.edit':
                 // Matches backend UpdateContactCommand (sales/marketing/academic/customer-service, employee or manager; admin manager included).
@@ -153,7 +165,14 @@ export function buildAccess(
             case 'tasks.changeStatus':
                 return true
 
+            // CreateTaskCommand: managers, plus sales and customer service employees
             case 'tasks.create':
+                return (
+                    isManager ||
+                    departments.includes(DEPARTMENT.sales) ||
+                    departments.includes(DEPARTMENT.customerService)
+                )
+
             case 'tasks.update':
                 return isManager
 

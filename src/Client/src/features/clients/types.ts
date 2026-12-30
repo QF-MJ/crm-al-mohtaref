@@ -1,4 +1,6 @@
 import type { PageInfo } from '@/types/common'
+import type { LeadStatusValue } from '@/features/tasks'
+import type { ContactStatusValue, PaymentStatusValue } from './customerStatuses'
 
 /** عنصر StudentDto: معرّف Guid واسم الطالب */
 export interface ContactStudent {
@@ -24,8 +26,9 @@ export interface ContactFilters {
   campaignId?: string
   /** Guid */
   trackId?: string
-  /** enum LeadStatus */
-  leadStatus?: number
+  leadStatus?: LeadStatusValue
+  contactStatus?: ContactStatusValue
+  paymentStatus?: PaymentStatusValue
   /** Guids — الباك يطابق كل الوسوم المحددة (AND) */
   tagIds?: string[]
   studentName?: string
@@ -64,7 +67,6 @@ export type UnifiedProfileSection =
   | 'StudentCampaignLeads'
   | 'StudentEnrollments'
   | 'StudentPayments'
-
 
 /** وسم عام (TagLookupDto) يُستخدم لجهة التواصل والطالب */
 export interface ProfileTag {
@@ -182,4 +184,3 @@ export interface ContactProfile {
   tags: ProfileTag[]
   students: ContactProfileStudent[]
 }
-

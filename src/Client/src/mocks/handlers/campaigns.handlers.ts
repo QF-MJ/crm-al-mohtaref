@@ -24,11 +24,6 @@ import {
 const guid = (suffix: number) => `00000000-0000-0000-0000-${String(suffix).padStart(12, '0')}`
 const PAGE_SIZE = 20
 
-// لم تعد الواجهة تطلبها من lookups (الباك لا يدعمها)، تبقى لـ users.handlers فقط
-export const campaignStatuses = CAMPAIGN_STATUSES.map((status, index) => ({
-  id: guid(601 + index),
-  name: status,
-}))
 export const platforms = [
   { id: guid(701), name: 'Facebook' },
   { id: guid(702), name: 'Instagram' },

@@ -66,9 +66,7 @@ function normalizeLookups(data: LookupsResponse): LookupsResponse {
 
     return {
         departments: firstArray(raw, ['departments', 'Departments']),
-        roles: firstArray(raw, ['roles', 'Roles']),
         tracks: firstArray(raw, ['tracks', 'Tracks']),
-        leadStatuses: firstArray(raw, ['leadStatuses', 'LeadStatuses']),
         tags: firstArray(raw, [
             'tags',
             'Tags',
@@ -77,10 +75,6 @@ function normalizeLookups(data: LookupsResponse): LookupsResponse {
         ]),
         campaigns: firstArray(raw, ['campaigns', 'Campaigns']),
         issues: firstArray(raw, ['issues', 'Issues']),
-        campaignStatuses: firstArray(raw, [
-            'campaignStatuses',
-            'CampaignStatuses',
-        ]),
         platforms: firstArray(raw, ['platforms', 'Platforms']),
         fields: normalizeFields(raw.fields ?? raw.Fields),
     }

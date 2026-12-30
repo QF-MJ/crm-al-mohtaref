@@ -41,14 +41,7 @@ export interface TaskCreateState {
 }
 
 const STATUS_VALUES = ['Pending', 'InProgress', 'Completed', 'Cancelled', 'OnHold'] as const
-const TYPE_VALUES = [
-  'Normal',
-  'Campaign',
-  'Contact',
-  'FollowUp',
-  'Confirmation',
-  'Placement',
-] as const
+const TYPE_VALUES = ['Normal', 'Campaign', 'Contact', 'Payment'] as const
 
 const dateTimeField = z
   .string()
@@ -106,17 +99,14 @@ export function TaskCreatePage() {
   const skippedCount = passed.length - passed.filter((c) => c.students.length > 0).length
   const withCustomers = passed.length > 0
 
-  // مع العملاء: أنواع العملاء فقط (تواصل/متابعة/تثبيت/تسكين) لأنها وحدها تقبل مهاماً فرعية.
+  // مع العملاء: أنواع العملاء فقط (تواصل/دفع) لأنها وحدها تقبل مهاماً فرعية.
   // بدون العملاء (فتح الصفحة مباشرة): تُخفى أنواع العملاء لأنها تحتاج حملة وجهات اتصال محددة
   const allowedTypes = useMemo(() => {
     const types = creatableTaskTypes(access)
     return types.filter((type) => OPERATIONAL_TYPES.includes(type) === withCustomers)
   }, [access, withCustomers])
 
-  const defaultType: ManualTaskType =
-    withCustomers && allowedTypes.includes('Confirmation')
-      ? 'Confirmation'
-      : (allowedTypes[0] ?? 'Normal')
+  const defaultType: ManualTaskType = allowedTypes[0] ?? 'Normal'
 
   const {
     register,

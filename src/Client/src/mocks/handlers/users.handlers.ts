@@ -2,8 +2,8 @@ import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
 import type { Contact, ContactNote, ContactsPage, StudentEnrollment, UnifiedProfile } from '@/features/clients'
 import type { LookupsResponse } from '@/features/lookups'
-import { campaignLookupItems, campaignStatuses, platforms } from './campaigns.handlers'
-import { registerMockPasswordChange } from './auth.handlers'
+import { campaignLookupItems, platforms } from './campaigns.handlers'
+import { mockSessionAccount, registerMockPasswordChange } from './auth.handlers'
 import { fields, tags } from './sheets.handlers'
 import type {
   ResetUserPasswordInput,
@@ -41,13 +41,6 @@ const roleNameFor = (value: string | undefined) =>
 const tracks = [
   { id: guid(301), name: 'البرمجة للأطفال' },
   { id: guid(302), name: 'اللغة الإنجليزية للأطفال' },
-]
-
-const leadStatuses = [
-  { id: guid(401), name: 'جديد' },
-  { id: guid(402), name: 'تم التواصل' },
-  { id: guid(403), name: 'مسجل' },
-  { id: guid(404), name: 'غير مهتم' },
 ]
 
 const seededNames = [
@@ -201,12 +194,9 @@ export const usersHandlers = [
 
     const body: LookupsResponse = {
       departments: includes('Departments') ? departments : undefined,
-      roles: includes('Roles') ? roles : undefined,
       tracks: includes('Tracks') ? tracks : undefined,
-      leadStatuses: includes('LeadStatuses') ? leadStatuses : undefined,
       tags: includes('Tags') ? tags : undefined,
       campaigns: includes('Campaigns') ? campaignLookupItems() : undefined,
-      campaignStatuses: includes('CampaignStatuses') ? campaignStatuses : undefined,
       platforms: includes('Platforms') ? platforms : undefined,
       fields: includes('Fields') ? fields : undefined,
     }
@@ -443,12 +433,12 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
             {
               id: guid(9100 + studentIndex),
               campaignTitle: campaignLookupItems()[0].name,
-              leadStatus: studentIndex === 0 ? 'قيد المتابعة' : 'تم التثبيت',
+              leadStatus: studentIndex === 0 ? 'قيد التفاوض' : 'تم التثبيت',
             },
             {
               id: guid(9200 + studentIndex),
               campaignTitle: campaignLookupItems()[1].name,
-              leadStatus: 'جديد',
+              leadStatus: 'New',
             },
           ]
         : undefined,
@@ -489,6 +479,22 @@ export const contactsHandlers = [
   http.get(`${env.apiUrl}/contacts`, async ({ request }) => {
     await delay(200)
     const params = new URL(request.url).searchParams
+
+    // GetContactsQuery permissions and GetContactsQueryHandler.IsOwnerAsync
+    const pairs = mockSessionAccount(request)?.permissions ?? []
+    const fullAccess = pairs.some(
+      (pair) => pair.roleName === 'مدير' && ['الإدارة', 'المبيعات'].includes(pair.departmentName),
+    )
+    const restricted = ['campaignId', 'trackId', 'leadStatus', 'tagIds'].some((key) =>
+      params.has(key),
+    )
+    if (!fullAccess && (restricted || !pairs.some((p) => p.departmentName === 'خدمة العملاء'))) {
+      return HttpResponse.json(
+        { status: 403, message: 'ليس لديك صلاحية استخدام هذه الفلاتر للبحث في العملاء' },
+        { status: 403 },
+      )
+    }
+
     const pageNumber = Math.max(1, Number(params.get('pageNumber')) || 1)
     const contactName = params.get('contactName')?.trim()
     const studentName = params.get('studentName')?.trim()

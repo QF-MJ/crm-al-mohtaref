@@ -15,8 +15,7 @@ export type TaskTypeValue =
   | 'Issue'
   | 'Campaign'
   | 'Contact'
-  | 'FollowUp'
-  | 'Confirmation'
+  | 'Payment'
   | 'Placement'
   | 'SubTask'
 
@@ -24,7 +23,7 @@ export type TaskTypeValue =
 export interface TaskListItem {
   id: TaskId
   title: string
-  /** الاسم العربي كما يرسله الباك (مثلاً "متابعة") */
+  /** الاسم العربي كما يرسله الباك (مثلاً "تواصل") */
   typeName: string
   /** الاسم العربي كما يرسله الباك (مثلاً "قيد التنفيذ") */
   statusName: string

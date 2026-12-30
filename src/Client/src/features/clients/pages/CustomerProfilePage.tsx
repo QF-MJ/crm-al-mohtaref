@@ -29,6 +29,7 @@ import { useContactProfile, usePrefetchSiblingProfiles } from '../api/contacts.p
 import { profileSectionsFor } from '../lib/profileSections'
 import { useCreateNote } from '../api/contacts.queries'
 import { useAccess } from '@/permissions/useAccess'
+import { leadStatusLabel } from '@/features/tasks'
 import { NoteForm } from '../components/NoteForm'
 import type { NoteFormValues } from '../schemas/note.schema'
 
@@ -77,7 +78,7 @@ function buildSections(profile: UnifiedProfile, t: TFunction): ContactProfileSec
 
   const leadRows = (leads ?? []).map((lead) => ({
     title: lead.campaignTitle,
-    meta: lead.leadStatus,
+    meta: leadStatusLabel(lead.leadStatus, t),
   }))
 
   const noteRows = (notes ?? []).map((note) => ({

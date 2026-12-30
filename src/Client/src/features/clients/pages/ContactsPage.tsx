@@ -9,11 +9,13 @@ import {
   ListPlus,
   Megaphone,
   Phone,
+  PhoneCall,
   Route,
   StickyNote,
   Tag,
   Upload,
   UsersRound,
+  Wallet,
 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -35,25 +37,29 @@ import { usePersistedSearchParams, toSearchParams } from '@/hooks/usePersistedSe
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
 import { useContactLookups } from '@/features/lookups'
-import type { TaskCreateState } from '@/features/tasks'
+import { LEAD_STATUSES, type TaskCreateState } from '@/features/tasks'
 import { useContacts } from '../api/contacts.queries'
-import { LEAD_STATUS_OPTIONS } from '../leadStatuses'
+import { CONTACT_STATUSES, PAYMENT_STATUSES } from '../customerStatuses'
 import type { Contact, ContactFilters } from '../types'
 
 // الفلاتر المطبقة ورقم الصفحة تعيش في الرابط، فتبقى عند الرجوع من صفحة أخرى
-function filtersFromParams(params: URLSearchParams): ContactFilters {
+function filtersFromParams(params: URLSearchParams, canFilter: boolean): ContactFilters {
   const page = Number(params.get('page'))
-  const lead = params.get('lead')
   const tags = params.get('tags')?.split(',').filter(Boolean)
   return {
     pageNumber: Number.isInteger(page) && page > 1 ? page : 1,
     contactName: params.get('contact') || undefined,
     studentName: params.get('student') || undefined,
     phoneNumber: params.get('phone') || undefined,
-    campaignId: params.get('campaign') || undefined,
-    trackId: params.get('track') || undefined,
-    leadStatus: lead && !Number.isNaN(Number(lead)) ? Number(lead) : undefined,
-    tagIds: tags?.length ? tags : undefined,
+    contactStatus: CONTACT_STATUSES.find((status) => status === params.get('contactStatus')),
+    paymentStatus: PAYMENT_STATUSES.find((status) => status === params.get('payment')),
+    // The backend answers 403 when these are sent without permission
+    ...(canFilter && {
+      campaignId: params.get('campaign') || undefined,
+      trackId: params.get('track') || undefined,
+      leadStatus: LEAD_STATUSES.find((status) => status.value === params.get('lead'))?.value,
+      tagIds: tags?.length ? tags : undefined,
+    }),
   }
 }
 
@@ -65,6 +71,8 @@ function paramsFromFilters(filters: ContactFilters) {
     campaign: filters.campaignId,
     track: filters.trackId,
     lead: filters.leadStatus,
+    contactStatus: filters.contactStatus,
+    payment: filters.paymentStatus,
     tags: filters.tagIds?.join(','),
     page: filters.pageNumber > 1 ? filters.pageNumber : undefined,
   })
@@ -79,14 +87,14 @@ export function ContactsPage() {
   // مفتاح لكل مستخدم: من يسجّل الدخول بعد غيره في نفس التبويب لا يرث فلاتره
   const userId = useAuthStore((state) => state.user?.id) ?? ''
   const [params, setParams] = usePersistedSearchParams(`contacts:${userId}`)
-  const filters = useMemo(() => filtersFromParams(params), [params])
+  const filters = useMemo(() => filtersFromParams(params, canFilter), [params, canFilter])
   const setFilters = (next: ContactFilters | ((current: ContactFilters) => ContactFilters)) =>
     setParams(paramsFromFilters(typeof next === 'function' ? next(filters) : next))
 
   // نحفظ العميل كاملاً (مع طلابه) لأن إنشاء المهمة يحتاج معرّفات الطلاب، والتحديد يبقى عبر الصفحات
   const [selected, setSelected] = useState<Map<string, Contact>>(new Map())
 
-  const lookupsQuery = useContactLookups()
+  const lookupsQuery = useContactLookups(canFilter)
   const contactsQuery = useContacts(filters)
 
   const tags = lookupsQuery.data?.tags ?? []
@@ -123,7 +131,7 @@ export function ContactsPage() {
     ? lookupsQuery.data?.campaigns?.find((campaign) => String(campaign.id) === filters.campaignId)
     : undefined
 
-  // تواصل/متابعة/تثبيت/تسكين: ننقل الحملة والعملاء المحددين وطلابهم إلى صفحة إنشاء المهمة
+  // تواصل/دفع: ننقل الحملة والعملاء المحددين وطلابهم إلى صفحة إنشاء المهمة
   const createTaskForSelected = () => {
     if (!appliedCampaign) return
     const state: TaskCreateState = {
@@ -153,9 +161,17 @@ export function ContactsPage() {
   const tagOptions: FilterOption[] = tags.map((tag) => ({ value: String(tag.id), label: tag.name }))
 
   // حالات العميل enum ثابتة (لا تُجلب من الـ API)
-  const leadStatusOptions: FilterOption[] = LEAD_STATUS_OPTIONS.map((option) => ({
-    value: String(option.value),
-    label: option.label,
+  const leadStatusOptions: FilterOption[] = LEAD_STATUSES.map(({ value }) => ({
+    value,
+    label: t(`tasks.leadStatus.${value}`),
+  }))
+  const contactStatusOptions: FilterOption[] = CONTACT_STATUSES.map((value) => ({
+    value,
+    label: t(`contacts.contactStatusOptions.${value}`),
+  }))
+  const paymentStatusOptions: FilterOption[] = PAYMENT_STATUSES.map((value) => ({
+    value,
+    label: t(`contacts.paymentStatusOptions.${value}`),
   }))
 
   const patchFilters = (patch: Partial<ContactFilters>) => {
@@ -174,7 +190,9 @@ export function ContactsPage() {
     filters.phoneNumber ||
     filters.campaignId ||
     filters.trackId ||
-    filters.leadStatus !== undefined ||
+    filters.leadStatus ||
+    filters.contactStatus ||
+    filters.paymentStatus ||
     filters.tagIds?.length,
   )
   const labelOf = (options: FilterOption[], value: string | undefined) =>
@@ -222,13 +240,13 @@ export function ContactsPage() {
             </>
           }
         >
-          {canFilter ? (
+          <ToolbarSearch
+            value={filters.contactName ?? ''}
+            onChange={(contactName) => patchFilters({ contactName: contactName || undefined })}
+            placeholder={t('contacts.searchPlaceholder')}
+          />
+          {canFilter && (
             <>
-              <ToolbarSearch
-                value={filters.contactName ?? ''}
-                onChange={(contactName) => patchFilters({ contactName: contactName || undefined })}
-                placeholder={t('contacts.searchPlaceholder')}
-              />
               <FilterPill
                 icon={Megaphone}
                 label={t('contacts.campaign')}
@@ -252,18 +270,16 @@ export function ContactsPage() {
                 icon={CircleDot}
                 label={t('contacts.leadStatus')}
                 value={
-                  filters.leadStatus !== undefined
-                    ? labelOf(leadStatusOptions, String(filters.leadStatus))
-                    : undefined
+                  filters.leadStatus ? labelOf(leadStatusOptions, filters.leadStatus) : undefined
                 }
                 onClear={() => patchFilters({ leadStatus: undefined })}
               >
                 {(close) => (
                   <OptionList
                     options={leadStatusOptions}
-                    value={filters.leadStatus === undefined ? '' : String(filters.leadStatus)}
-                    onSelect={(leadStatus) => {
-                      patchFilters({ leadStatus: Number(leadStatus) })
+                    value={filters.leadStatus ?? ''}
+                    onSelect={(value) => {
+                      patchFilters({ leadStatus: value as ContactFilters['leadStatus'] })
                       close()
                     }}
                   />
@@ -304,46 +320,86 @@ export function ContactsPage() {
                   />
                 )}
               </FilterPill>
-              <FilterPill
-                icon={GraduationCap}
-                label={t('contacts.studentName')}
-                value={filters.studentName}
-                onClear={() => patchFilters({ studentName: undefined })}
-              >
-                {(close) => (
-                  <TextFilterForm
-                    value={filters.studentName ?? ''}
-                    placeholder={t('contacts.studentName')}
-                    onApply={(studentName) => {
-                      patchFilters({ studentName: studentName || undefined })
-                      close()
-                    }}
-                  />
-                )}
-              </FilterPill>
-              <FilterPill
-                icon={Phone}
-                label={t('contacts.phoneNumber')}
-                value={filters.phoneNumber}
-                onClear={() => patchFilters({ phoneNumber: undefined })}
-              >
-                {(close) => (
-                  <TextFilterForm
-                    dir="ltr"
-                    value={filters.phoneNumber ?? ''}
-                    placeholder={t('contacts.phoneNumber')}
-                    onApply={(phoneNumber) => {
-                      patchFilters({ phoneNumber: phoneNumber || undefined })
-                      close()
-                    }}
-                  />
-                )}
-              </FilterPill>
-              {hasFilters && <ClearFiltersButton onClick={clearFilters} />}
             </>
-          ) : (
-            <h2 className="px-1 text-sm font-semibold">{t('contacts.results')}</h2>
           )}
+          <FilterPill
+            icon={PhoneCall}
+            label={t('contacts.contactStatus')}
+            value={
+              filters.contactStatus
+                ? labelOf(contactStatusOptions, filters.contactStatus)
+                : undefined
+            }
+            onClear={() => patchFilters({ contactStatus: undefined })}
+          >
+            {(close) => (
+              <OptionList
+                options={contactStatusOptions}
+                value={filters.contactStatus ?? ''}
+                onSelect={(value) => {
+                  patchFilters({ contactStatus: value as ContactFilters['contactStatus'] })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          <FilterPill
+            icon={Wallet}
+            label={t('contacts.paymentStatus')}
+            value={
+              filters.paymentStatus
+                ? labelOf(paymentStatusOptions, filters.paymentStatus)
+                : undefined
+            }
+            onClear={() => patchFilters({ paymentStatus: undefined })}
+          >
+            {(close) => (
+              <OptionList
+                options={paymentStatusOptions}
+                value={filters.paymentStatus ?? ''}
+                onSelect={(value) => {
+                  patchFilters({ paymentStatus: value as ContactFilters['paymentStatus'] })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          <FilterPill
+            icon={GraduationCap}
+            label={t('contacts.studentName')}
+            value={filters.studentName}
+            onClear={() => patchFilters({ studentName: undefined })}
+          >
+            {(close) => (
+              <TextFilterForm
+                value={filters.studentName ?? ''}
+                placeholder={t('contacts.studentName')}
+                onApply={(studentName) => {
+                  patchFilters({ studentName: studentName || undefined })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          <FilterPill
+            icon={Phone}
+            label={t('contacts.phoneNumber')}
+            value={filters.phoneNumber}
+            onClear={() => patchFilters({ phoneNumber: undefined })}
+          >
+            {(close) => (
+              <TextFilterForm
+                dir="ltr"
+                value={filters.phoneNumber ?? ''}
+                placeholder={t('contacts.phoneNumber')}
+                onApply={(phoneNumber) => {
+                  patchFilters({ phoneNumber: phoneNumber || undefined })
+                  close()
+                }}
+              />
+            )}
+          </FilterPill>
+          {hasFilters && <ClearFiltersButton onClick={clearFilters} />}
         </ListToolbar>
 
         {lookupsQuery.isError && (
@@ -354,25 +410,23 @@ export function ContactsPage() {
 
         {selected.size > 0 && (
           <SelectionBar count={t('contacts.selectedCount', { count: selected.size })}>
-            {access.isManager && !appliedCampaign && (
+            {!appliedCampaign && (
               <span id="create-task-needs-campaign" className="text-xs text-amber-700">
                 {t('contacts.createTaskNeedsCampaign')}
               </span>
             )}
-            {access.isManager && (
-              <span title={appliedCampaign ? undefined : t('contacts.createTaskNeedsCampaign')}>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={createTaskForSelected}
-                  disabled={!appliedCampaign}
-                  aria-describedby={appliedCampaign ? undefined : 'create-task-needs-campaign'}
-                >
-                  <ListPlus aria-hidden="true" />
-                  {t('contacts.createTaskForSelected')}
-                </Button>
-              </span>
-            )}
+            <span title={appliedCampaign ? undefined : t('contacts.createTaskNeedsCampaign')}>
+              <Button
+                type="button"
+                size="sm"
+                onClick={createTaskForSelected}
+                disabled={!appliedCampaign}
+                aria-describedby={appliedCampaign ? undefined : 'create-task-needs-campaign'}
+              >
+                <ListPlus aria-hidden="true" />
+                {t('contacts.createTaskForSelected')}
+              </Button>
+            </span>
             <Button type="button" variant="outline" size="sm" onClick={clearSelection}>
               {t('contacts.clearSelection')}
             </Button>
@@ -426,18 +480,20 @@ export function ContactsPage() {
               <table className="ws-table min-w-[760px]">
                 <thead>
                   <tr>
-                    <th scope="col" className="ws-check">
-                      <input
-                        type="checkbox"
-                        checked={allOnPageSelected}
-                        ref={(element) => {
-                          if (element) element.indeterminate = someOnPageSelected
-                        }}
-                        onChange={toggleAllOnPage}
-                        aria-label={t('contacts.selectAllPage')}
-                        className="size-4 cursor-pointer rounded border-slate-300 accent-teal-700"
-                      />
-                    </th>
+                    {canFilter && (
+                      <th scope="col" className="ws-check">
+                        <input
+                          type="checkbox"
+                          checked={allOnPageSelected}
+                          ref={(element) => {
+                            if (element) element.indeterminate = someOnPageSelected
+                          }}
+                          onChange={toggleAllOnPage}
+                          aria-label={t('contacts.selectAllPage')}
+                          className="size-4 cursor-pointer rounded border-slate-300 accent-teal-700"
+                        />
+                      </th>
+                    )}
                     <th scope="col">{t('contacts.contactName')}</th>
                     <th scope="col">{t('contacts.students')}</th>
                     <th scope="col" className="w-24">
@@ -453,6 +509,7 @@ export function ContactsPage() {
                     <ContactRow
                       key={contact.id}
                       contact={contact}
+                      selectable={canFilter}
                       selected={selected.has(contact.id)}
                       onToggle={() => toggleOne(contact)}
                       onOpenNote={
@@ -487,11 +544,13 @@ export function ContactsPage() {
 
 function ContactRow({
   contact,
+  selectable,
   selected,
   onToggle,
   onOpenNote,
 }: {
   contact: Contact
+  selectable: boolean
   selected: boolean
   onToggle: () => void
   onOpenNote?: () => void
@@ -502,15 +561,17 @@ function ContactRow({
 
   return (
     <tr data-selected={selected}>
-      <td className="ws-check">
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={onToggle}
-          aria-label={t('contacts.selectRow', { name: displayName })}
-          className="size-4 cursor-pointer rounded border-slate-300 accent-teal-700"
-        />
-      </td>
+      {selectable && (
+        <td className="ws-check">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={onToggle}
+            aria-label={t('contacts.selectRow', { name: displayName })}
+            className="size-4 cursor-pointer rounded border-slate-300 accent-teal-700"
+          />
+        </td>
+      )}
       <td>
         <div className="flex items-center gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-primary">
