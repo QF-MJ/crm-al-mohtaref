@@ -497,8 +497,11 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
                     b.Property<Guid>("CampaignId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateOnly>("EndTime")
-                        .HasColumnType("date");
+                    b.Property<int>("Days")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EndTime")
+                        .HasColumnType("datetime2");
 
                     b.Property<decimal>("Fees")
                         .HasPrecision(18, 2)
@@ -517,6 +520,10 @@ namespace CRM.AlMohtaref.Infrastructure.Migrations
 
                     b.Property<Guid>("TrackId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("WhatsappGroupLink")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
