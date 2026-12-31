@@ -1,4 +1,5 @@
-﻿using CRM.AlMohtaref.Api.Contracts.Features.Enrollments;
+﻿using CRM.AlMohtaref.Api.Contracts.Features.Contacts;
+using CRM.AlMohtaref.Api.Contracts.Features.Enrollments;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +15,14 @@ namespace CRM.AlMohtaref.Api.Controllers
         {
             Guid courseId = await sender.Send(request.ToCommand(), ct);
             return CreatedAtAction(nameof(GetCourse), new { id = courseId }, courseId);
+        }
+
+        [HttpPut("{courseId:guid}")]
+        public async Task<ActionResult> UpdateCourse([FromRoute] Guid courseId, [FromBody] UpdateCourseRequest request, CancellationToken ct)
+        {
+            await sender.Send(request.ToCommand(courseId), ct);
+            return NoContent();
+
         }
 
         [HttpGet]

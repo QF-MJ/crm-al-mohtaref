@@ -11,6 +11,10 @@ namespace CRM.AlMohtaref.Application.Interfaces.Repositories
     {
         Task<bool> IsExistAsync(string name , Guid campaignId , CancellationToken cancellationToken);
 
+       // Task<bool> IsExistAsync(Guid Id, CancellationToken cancellationToken);
+
+        Task<Course> GetById(Guid id, CancellationToken cancellationToken);
+
         Task Add(Course course, CancellationToken cancellationToken);
     }
 }
