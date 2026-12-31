@@ -6,4 +6,4 @@ namespace CRM.AlMohtaref.Application.Features.Tags.AddTag;
 [AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]
 [AuthorizePermissions(Role = Role.Manager, Department = "الإدارة")]
 
-public record AddTagCommand(string Name) : IRequest<Guid>;
+public record CreateTagCommand(string Name) : IRequest<Guid>;

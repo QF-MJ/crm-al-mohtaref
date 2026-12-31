@@ -2,7 +2,7 @@
 
 namespace CRM.AlMohtaref.Api.Contracts.Features.Tags;
 
-public sealed record AddTagRequest(string Name)
+public sealed record CreateTagRequest(string Name)
 {
-    public AddTagCommand ToCommand() => new(Name);
+    public CreateTagCommand ToCommand() => new(Name);
 }
