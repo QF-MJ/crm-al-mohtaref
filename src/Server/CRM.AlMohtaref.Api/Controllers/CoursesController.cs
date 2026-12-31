@@ -1,5 +1,7 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Features.Contacts;
 using CRM.AlMohtaref.Api.Contracts.Features.Enrollments;
+using CRM.AlMohtaref.Application.Features.Courses.Dtos;
+using CRM.AlMohtaref.Application.Features.Courses.GetDeateldCourse;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +10,7 @@ namespace CRM.AlMohtaref.Api.Controllers
 {
     [Route("api/courses")]
     [ApiController]
-    public class CourseController(ISender sender) : ControllerBase
+    public class CoursesController(ISender sender) : ControllerBase
     {
         [HttpPost]
         public async Task<ActionResult<Guid>> CreateCourse([FromBody] CreateCourseRequest request, CancellationToken ct)
@@ -25,10 +27,11 @@ namespace CRM.AlMohtaref.Api.Controllers
 
         }
 
-        [HttpGet]
+        [HttpGet("{id:guid}")]
         public async Task<ActionResult> GetCourse([FromRoute] Guid id, CancellationToken ct)
         {
-            return Ok();
+            return Ok(await sender.Send(new GetDeatildCourseQuery(id), ct));
         }
+
     }
 }
