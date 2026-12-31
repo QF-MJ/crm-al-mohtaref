@@ -18,6 +18,8 @@ namespace CRM.AlMohtaref.Application.Interfaces.Repositories
 
         Task<Course> GetById(Guid id, CancellationToken cancellationToken);
 
+        Task<CoursePageDto> GetCoursesPageAsync(CancellationToken cancellationToken);
+
         Task Add(Course course, CancellationToken cancellationToken);
     }
 }

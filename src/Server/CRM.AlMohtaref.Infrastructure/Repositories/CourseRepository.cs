@@ -24,6 +24,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
          CancellationToken cancellationToken)
         {
             return await db.Courses
+                .AsNoTracking()
                 .Where(c => c.Id == id)
                 .Select(c => new CourseDTO(
                     c.Id,
@@ -39,6 +40,25 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                     c.Enrollments.Count()
                 ))
                 .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        public async Task<CoursePageDto> GetCoursesPageAsync(
+      CancellationToken cancellationToken)
+        {
+            var courseItems = await db.Courses
+                .AsNoTracking()
+                .Select(c => new CourseItemDTO(
+                    c.Id,
+                    c.Name,
+                    c.StartTime,
+                    c.Days
+                ))
+                .ToListAsync(cancellationToken);
+
+            return new CoursePageDto
+            {
+                courseItems = courseItems
+            };
         }
 
         public async Task Add(Course course , CancellationToken cancellationToken)

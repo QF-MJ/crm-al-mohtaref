@@ -1,6 +1,7 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Features.Contacts;
 using CRM.AlMohtaref.Api.Contracts.Features.Enrollments;
 using CRM.AlMohtaref.Application.Features.Courses.Dtos;
+using CRM.AlMohtaref.Application.Features.Courses.GetCoursesPage;
 using CRM.AlMohtaref.Application.Features.Courses.GetDeateldCourse;
 using MediatR;
 using Microsoft.AspNetCore.Http;
@@ -33,5 +34,10 @@ namespace CRM.AlMohtaref.Api.Controllers
             return Ok(await sender.Send(new GetDeatildCourseQuery(id), ct));
         }
 
+        [HttpGet]
+        public async Task<ActionResult<CoursePageDto>> GetCoursesPage(CancellationToken ct)
+        {
+            return Ok(await sender.Send(new GetCoursesPageQuery(), ct));
+        }
     }
 }
