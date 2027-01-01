@@ -1,9 +1,12 @@
 ﻿
 using CRM.AlMohtaref.Application.Features.Courses.Dtos;
+using CRM.AlMohtaref.Application.Features.Courses.GetCoursesPage;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using CRM.AlMohtaref.Domain.Entities.Students;
 using CRM.AlMohtaref.Infrastructure.Data;
+using CRM.AlMohtaref.Infrastructure.Services.ExternalServices;
 using Microsoft.EntityFrameworkCore;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace CRM.AlMohtaref.Infrastructure.Repositories
 {
@@ -42,16 +45,27 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
-        public async Task<CoursePageDto> GetCoursesPageAsync(
+        public async Task<CoursePageDto> GetCoursesPageAsync(GetCoursesPageQuery request,
       CancellationToken cancellationToken)
         {
             var courseItems = await db.Courses
                 .AsNoTracking()
+                .Where(c =>( request.Name == null || c.Name.Contains(request.Name)) &&
+                (request.IsFinished == null || (request.IsFinished.Value ? DateTime.UtcNow > c.EndTime : DateTime.UtcNow < c.EndTime)) &&
+                (request.Days == null || (c.Days & request.Days) == c.Days) &&
+                (request.IsGoingOn == null || (request.IsGoingOn.Value ? DateTime.UtcNow >= c.StartTime && DateTime.UtcNow <= c.EndTime : !(DateTime.UtcNow >= c.StartTime && DateTime.UtcNow <= c.EndTime))))
+                .OrderBy(c => c.Id)
+                .Skip((request.PageNumber - 1) * PaginationSettings.PageSize)
+                .Take(PaginationSettings.PageSize + 1)
                 .Select(c => new CourseItemDTO(
                     c.Id,
                     c.Name,
                     c.StartTime,
-                    c.Days
+                    c.EndTime,
+                    c.Days,
+                    c.Fees,
+                    c.WhatsappGroupLink,
+                    c.MaxCapacity
                 ))
                 .ToListAsync(cancellationToken);
 

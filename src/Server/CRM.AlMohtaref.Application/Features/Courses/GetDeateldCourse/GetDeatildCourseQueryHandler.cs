@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using CRM.AlMohtaref.Application.Common.Exceptions;
 using CRM.AlMohtaref.Application.Features.Courses.Dtos;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
 using MediatR;
@@ -17,7 +18,7 @@ namespace CRM.AlMohtaref.Application.Features.Courses.GetDeateldCourse
 
             if (courseDTO == null)
             {
-                throw new Exception("الكورس غير موجود");
+                throw new NotFoundException("الكورس غير موجود");
             }
 
             return courseDTO;

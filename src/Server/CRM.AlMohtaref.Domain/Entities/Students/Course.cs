@@ -51,6 +51,8 @@ public class Course
         TrackId = trackId;
         MaxCapacity = maxCapacity;
         CampaignId = campaignId;
+        Days = days;
+        WhatsappGroupLink = whatsappGroupLink;
     }
 
     public void UpdateDetails(string name, DateTime startTime, DateTime endTime, decimal fees, Guid trackId, int maxCapacity, Guid campaignId,int days, String whatsappGroupLink)

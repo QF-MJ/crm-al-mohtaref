@@ -1,10 +1,10 @@
 ﻿using CRM.AlMohtaref.Application.Features.Courses.CreateCourse;
 
-namespace CRM.AlMohtaref.Api.Contracts.Features.Enrollments;
+namespace CRM.AlMohtaref.Api.Contracts.Features.Courses;
 
 public sealed record CreateCourseRequest(string courseName, DateTime startTime, DateTime endTime,
-    decimal fees, Guid trackId, Guid campaignId, int maxCapicity , int Days , string whatsappGroupLink, CancellationToken cancellationToken)
+    decimal fees, Guid trackId, Guid campaignId, int maxCapacity , int Days , string whatsappGroupLink)
     
 {
-    public CreateCourseCommand ToCommand() => new(courseName , startTime , endTime , fees , trackId , campaignId , maxCapicity , Days , whatsappGroupLink);
+    public CreateCourseCommand ToCommand() => new(courseName , startTime , endTime , fees , trackId , campaignId , maxCapacity , Days , whatsappGroupLink);
 }

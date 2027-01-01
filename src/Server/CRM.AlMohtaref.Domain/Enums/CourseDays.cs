@@ -9,10 +9,11 @@ namespace CRM.AlMohtaref.Domain.Enums
     public enum CourseDays
     {
         Friday = 1 ,
-        sunday = 2 ,
-        Monday = 4,
-        Tuesday = 8,
-        Wednesday = 16,
-        Thursday = 32
+        Satarday = 2,
+        sunday = 4,
+        Monday = 8,
+        Tuesday = 16,
+        Wednesday = 32,
+        Thursday = 64
     }
 }

@@ -9,7 +9,7 @@ namespace CRM.AlMohtaref.Application.Features.Courses.GetCoursesPage
     {
         public async Task<CoursePageDto> Handle(GetCoursesPageQuery request, CancellationToken cancellationToken)
         {
-            return await courseRepository.GetCoursesPageAsync(cancellationToken);
+            return await courseRepository.GetCoursesPageAsync(request, cancellationToken);
         }  
     }
 }

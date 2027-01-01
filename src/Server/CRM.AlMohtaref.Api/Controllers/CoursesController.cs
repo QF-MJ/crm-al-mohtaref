@@ -1,4 +1,5 @@
 ﻿using CRM.AlMohtaref.Api.Contracts.Features.Contacts;
+using CRM.AlMohtaref.Api.Contracts.Features.Courses;
 using CRM.AlMohtaref.Api.Contracts.Features.Enrollments;
 using CRM.AlMohtaref.Application.Features.Courses.Dtos;
 using CRM.AlMohtaref.Application.Features.Courses.GetCoursesPage;

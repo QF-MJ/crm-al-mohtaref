@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using CRM.AlMohtaref.Application.Features.Courses.Dtos;
+using CRM.AlMohtaref.Application.Features.Courses.GetCoursesPage;
 using CRM.AlMohtaref.Domain.Entities.Students;
 
 namespace CRM.AlMohtaref.Application.Interfaces.Repositories
@@ -18,7 +19,7 @@ namespace CRM.AlMohtaref.Application.Interfaces.Repositories
 
         Task<Course> GetById(Guid id, CancellationToken cancellationToken);
 
-        Task<CoursePageDto> GetCoursesPageAsync(CancellationToken cancellationToken);
+        Task<CoursePageDto> GetCoursesPageAsync(GetCoursesPageQuery request, CancellationToken cancellationToken);
 
         Task Add(Course course, CancellationToken cancellationToken);
     }
