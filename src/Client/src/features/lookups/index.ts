@@ -1,6 +1,7 @@
 export {
     useCampaignLookups,
     useContactLookups,
+    useCourseLookups,
     useLookups,
     useImportLookups,
     useQuestionLookups,

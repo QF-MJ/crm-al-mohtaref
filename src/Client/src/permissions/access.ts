@@ -56,6 +56,7 @@ export type Capability =
     | 'issues.create'
     | 'issues.manageAll'
     | 'courses.view'
+    | 'courses.manage'
     | 'students.view'
     | 'reports.view'
     | 'modules.preview'
@@ -214,13 +215,17 @@ export function buildAccess(
                     managerDepartments.includes(DEPARTMENT.customerService)
                 )
 
-            // الكورسات: إدارة الكتالوج الأكاديمي + المبيعات المشترِكة إليها + الإدارة.
+            // الكورسات (CoursesController): العرض لمدير الإدارة ومدير/موظف المبيعات
+            // (GetCoursesPageQuery و GetDeatildCourseQuery). التوجيه الأكاديمي يأخذ 403 من الباك.
             case 'courses.view':
                 return (
                     isAdmin ||
-                    departments.includes(DEPARTMENT.sales) ||
-                    departments.includes(DEPARTMENT.academic)
+                    departments.includes(DEPARTMENT.sales)
                 )
+
+            // الإنشاء والتعديل: مدير الإدارة أو مدير المبيعات (CreateCourseCommand و UpdateCourseCommand)
+            case 'courses.manage':
+                return isAdmin || isSalesManager
 
             // الطلاب المشتركون: التوجيه الأكاديمي (موظف/مدير) كما في صلاحيات قسم الطلاب بالباك + الإدارة.
             case 'students.view':

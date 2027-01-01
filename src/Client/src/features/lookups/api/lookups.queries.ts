@@ -7,6 +7,9 @@ import { getLookups, getManagedUsers } from './lookups.api'
 const campaignLookupTypes: LookupType[] = ['Tracks', 'Platforms']
 const importLookupTypes: LookupType[] = ['Campaigns', 'Tags', 'Fields']
 
+// Course form (campaign + track)
+const courseLookupTypes: LookupType[] = ['Tracks', 'Campaigns']
+
 // Departments
 const departmentLookupTypes: LookupType[] = ['Departments']
 
@@ -72,6 +75,11 @@ export function useContactLookups(enabled = true) {
 // Campaign forms and filters
 export function useCampaignLookups(enabled = true) {
     return useLookups(campaignLookupTypes, enabled)
+}
+
+// Course create/edit form
+export function useCourseLookups(enabled = true) {
+    return useLookups(courseLookupTypes, enabled)
 }
 
 // Sheet question configuration

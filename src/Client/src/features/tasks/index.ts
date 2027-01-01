@@ -7,5 +7,12 @@ export type { DistributeState } from './components/DistributeTasksForm'
 export { useTasks } from './api/tasks.queries'
 export { canCreateCustomerTasks, customerTaskTypesFor } from './lib/taskTypes'
 export { statusFromName, STATUS_BADGE } from './taskEnums'
-export { dayStart, parseApiDate } from './lib/dates'
+export {
+  apiDateToInput,
+  dayStart,
+  formatDate,
+  formatDateTime,
+  inputToApiDate,
+  parseApiDate,
+} from './lib/dates'
 export type { TaskStatusValue } from './types'
