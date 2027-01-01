@@ -4,7 +4,9 @@ import type {
   ContactsPage,
   ContactFilters,
   CreateNoteInput,
+  CreatePaymentInput,
   UpdateContactInput,
+  UpdateStudentInput,
 } from '../types'
 
 // الاستجابة الفعلية: { items: [{ id, name, students: [{ id, name }] }], page: { pageNumber, hasNextPage } }
@@ -18,6 +20,8 @@ export function getContacts(filters: ContactFilters, signal?: AbortSignal) {
         campaignId: filters.campaignId,
         trackId: filters.trackId,
         leadStatus: filters.leadStatus,
+        contactStatus: filters.contactStatus,
+        paymentStatus: filters.paymentStatus,
         tagIds: filters.tagIds,
         studentName: filters.studentName,
         contactName: filters.contactName,
@@ -55,6 +59,23 @@ export function createNote(contactId: string, body: CreateNoteInput, signal?: Ab
   return api
     .post<string>(`/contacts/${encodeURIComponent(contactId)}/notes`, body, { signal })
     .then((response) => String(response.data))
+}
+
+// Assumed contract: the backend has no payment endpoint yet
+export function createPayment(enrollmentId: string, body: CreatePaymentInput) {
+  return api
+    .post<string>(`/enrollment/${encodeURIComponent(enrollmentId)}/payments`, body)
+    .then((response) => String(response.data))
+}
+
+// PUT /api/contacts/notes/{noteId} { text, source } → 204. لصاحب الملاحظة أو مدير الإدارة (الباك يرجع 403 لغيرهما)
+export function updateNote(noteId: string, body: CreateNoteInput) {
+  return api.put<void>(`/contacts/notes/${encodeURIComponent(noteId)}`, body).then(() => undefined)
+}
+
+// PUT /api/students/{studentId} { fullName, tagIds? } → 204. الإدارة أو المبيعات
+export function updateStudent(studentId: string, body: UpdateStudentInput) {
+  return api.put<void>(`/students/${encodeURIComponent(studentId)}`, body).then(() => undefined)
 }
 
 // PUT /api/contacts/{contactId} — تعديل بيانات جهة التواصل

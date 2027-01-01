@@ -1,9 +1,16 @@
 import { http, HttpResponse, delay } from 'msw'
 import { env } from '@/lib/env'
-import type { Contact, ContactNote, ContactsPage, UnifiedProfile } from '@/features/clients'
+import type {
+  Contact,
+  ContactNote,
+  ContactsPage,
+  StudentEnrollment,
+  StudentPayment,
+  UnifiedProfile,
+} from '@/features/clients'
 import type { LookupsResponse } from '@/features/lookups'
-import { campaignLookupItems, campaignStatuses, platforms } from './campaigns.handlers'
-import { registerMockPasswordChange } from './auth.handlers'
+import { campaignLookupItems, platforms } from './campaigns.handlers'
+import { mockSessionAccount, registerMockPasswordChange } from './auth.handlers'
 import { fields, tags } from './sheets.handlers'
 import type {
   ResetUserPasswordInput,
@@ -41,13 +48,6 @@ const roleNameFor = (value: string | undefined) =>
 const tracks = [
   { id: guid(301), name: 'البرمجة للأطفال' },
   { id: guid(302), name: 'اللغة الإنجليزية للأطفال' },
-]
-
-const leadStatuses = [
-  { id: guid(401), name: 'جديد' },
-  { id: guid(402), name: 'تم التواصل' },
-  { id: guid(403), name: 'مسجل' },
-  { id: guid(404), name: 'غير مهتم' },
 ]
 
 const seededNames = [
@@ -201,12 +201,9 @@ export const usersHandlers = [
 
     const body: LookupsResponse = {
       departments: includes('Departments') ? departments : undefined,
-      roles: includes('Roles') ? roles : undefined,
       tracks: includes('Tracks') ? tracks : undefined,
-      leadStatuses: includes('LeadStatuses') ? leadStatuses : undefined,
       tags: includes('Tags') ? tags : undefined,
       campaigns: includes('Campaigns') ? campaignLookupItems() : undefined,
-      campaignStatuses: includes('CampaignStatuses') ? campaignStatuses : undefined,
       platforms: includes('Platforms') ? platforms : undefined,
       fields: includes('Fields') ? fields : undefined,
     }
@@ -368,15 +365,49 @@ function seededContactNotes(contactId: string, contactName: string): ContactNote
   return notes
 }
 
-function buildUnifiedProfile(studentId: string, requested: Set<string>): UnifiedProfile | null {
+const addedPayments = new Map<string, StudentPayment[]>()
+
+// Enrollments created during the session, by student id
+const addedEnrollments = new Map<string, StudentEnrollment[]>()
+
+const studentIndexOf = (studentId: string) =>
+  Math.max(
+    0,
+    contacts
+      .find((contact) => contact.students.some((student) => student.id === studentId))
+      ?.students.findIndex((student) => student.id === studentId) ?? 0,
+  )
+
+export const isMockStudentEnrolled = (studentId: string, courseId: string) =>
+  courseId === guid(9400 + studentIndexOf(studentId)) ||
+  (addedEnrollments.get(studentId) ?? []).some((item) => item.courseId === courseId)
+
+export function addMockEnrollment(
+  studentId: string,
+  course: { courseId: string; courseName: string },
+  payment: number,
+) {
+  const id = crypto.randomUUID()
+  addedEnrollments.set(studentId, [
+    ...(addedEnrollments.get(studentId) ?? []),
+    { ...course, id, totalPayment: payment, payments: [], createdByUserName: 'مدير النظام' },
+  ])
+  return id
+}
+
+function buildUnifiedProfile(
+  target: { contactId: string | null; studentId: string | null },
+  requested: Set<string>,
+): UnifiedProfile | null {
+  const { contactId, studentId } = target
   const contact = contacts.find((item) =>
-    item.students.some((student) => student.id === studentId),
+    contactId ? item.id === contactId : item.students.some((student) => student.id === studentId),
   )
   const student = contact?.students.find((item) => item.id === studentId)
-  if (!contact || !student) return null
+  if (!contact || (!contactId && !student)) return null
 
   const wants = (section: string) => requested.size === 0 || requested.has(section)
-  const studentIndex = contact.students.indexOf(student)
+  const studentIndex = student ? contact.students.indexOf(student) : 0
 
   return {
     contact: {
@@ -401,7 +432,7 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
         ? contact.students.map((item) => ({ id: item.id, name: item.name }))
         : undefined,
     },
-    student: {
+    student: student && {
       mainInfo: {
         id: student.id,
         fullName: student.name,
@@ -414,13 +445,13 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
         ? [
             {
               id: guid(9100 + studentIndex),
-              campaignTitle: 'حملة العودة للمدرسة',
-              leadStatus: studentIndex === 0 ? 'قيد المتابعة' : 'تم التثبيت',
+              campaignTitle: campaignLookupItems()[0].name,
+              leadStatus: studentIndex === 0 ? 'قيد التفاوض' : 'تم التثبيت',
             },
             {
               id: guid(9200 + studentIndex),
-              campaignTitle: 'حملة الصيف',
-              leadStatus: 'جديد',
+              campaignTitle: campaignLookupItems()[1].name,
+              leadStatus: 'New',
             },
           ]
         : undefined,
@@ -432,7 +463,10 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
                 courseId: guid(9400 + studentIndex),
                 courseName: 'البرمجة للأطفال — المستوى الأول',
                 createdByUserName: 'مدير النظام',
-                totalPayment: 1200,
+                totalPayment: (addedPayments.get(guid(9300 + studentIndex)) ?? []).reduce(
+                  (sum, payment) => sum + payment.amount,
+                  750,
+                ),
                 payments: wants('StudentPayments')
                   ? [
                       {
@@ -447,9 +481,21 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
                         createdByUserName: 'سارة محمد العلي',
                         receiptUrl: '',
                       },
+                      ...(addedPayments.get(guid(9300 + studentIndex)) ?? []),
                     ]
                   : undefined,
               },
+              ...(addedEnrollments.get(student.id) ?? []).map((enrollment) => {
+                const payments = addedPayments.get(enrollment.id) ?? []
+                return {
+                  ...enrollment,
+                  totalPayment: payments.reduce(
+                    (sum, payment) => sum + payment.amount,
+                    enrollment.totalPayment ?? 0,
+                  ),
+                  payments: wants('StudentPayments') ? payments : undefined,
+                }
+              }),
             ]
           : undefined,
     },
@@ -457,9 +503,49 @@ function buildUnifiedProfile(studentId: string, requested: Set<string>): Unified
 }
 
 export const contactsHandlers = [
+  // Assumed contract: the backend has no payment endpoint yet
+  http.post(`${env.apiUrl}/enrollment/:enrollmentId/payments`, async ({ params, request }) => {
+    await delay(250)
+    const enrollmentId = String(params.enrollmentId)
+    const body = (await request.json()) as { amountPaid?: number; receiptUrl?: string }
+    if (!body.amountPaid || body.amountPaid <= 0) {
+      return HttpResponse.json(
+        { status: 400, message: 'يجب أن يكون المبلغ أكبر من صفر' },
+        { status: 400 },
+      )
+    }
+    const id = crypto.randomUUID()
+    addedPayments.set(enrollmentId, [
+      ...(addedPayments.get(enrollmentId) ?? []),
+      {
+        id,
+        amount: body.amountPaid,
+        createdByUserName: 'مدير النظام',
+        receiptUrl: body.receiptUrl ?? '',
+      },
+    ])
+    return HttpResponse.json(id, { status: 201 })
+  }),
+
   http.get(`${env.apiUrl}/contacts`, async ({ request }) => {
     await delay(200)
     const params = new URL(request.url).searchParams
+
+    // GetContactsQuery permissions and GetContactsQueryHandler.IsOwnerAsync
+    const pairs = mockSessionAccount(request)?.permissions ?? []
+    const fullAccess = pairs.some(
+      (pair) => pair.roleName === 'مدير' && ['الإدارة', 'المبيعات'].includes(pair.departmentName),
+    )
+    const restricted = ['campaignId', 'trackId', 'leadStatus', 'tagIds'].some((key) =>
+      params.has(key),
+    )
+    if (!fullAccess && (restricted || !pairs.some((p) => p.departmentName === 'خدمة العملاء'))) {
+      return HttpResponse.json(
+        { status: 403, message: 'ليس لديك صلاحية استخدام هذه الفلاتر للبحث في العملاء' },
+        { status: 403 },
+      )
+    }
+
     const pageNumber = Math.max(1, Number(params.get('pageNumber')) || 1)
     const contactName = params.get('contactName')?.trim()
     const studentName = params.get('studentName')?.trim()
@@ -477,11 +563,15 @@ export const contactsHandlers = [
     return HttpResponse.json(body)
   }),
 
-  http.get(`${env.apiUrl}/contacts/by-student/:studentId`, async ({ params, request }) => {
+  // GET /api/contacts/profile?ContactId|StudentId&Sections=...
+  http.get(`${env.apiUrl}/contacts/profile`, async ({ request }) => {
     await delay(200)
-    const studentId = String(params.studentId ?? '')
-    const requested = new Set(new URL(request.url).searchParams.getAll('sections'))
-    const body = buildUnifiedProfile(studentId, requested)
+    const query = new URL(request.url).searchParams
+    const requested = new Set(query.getAll('Sections'))
+    const body = buildUnifiedProfile(
+      { contactId: query.get('ContactId'), studentId: query.get('StudentId') },
+      requested,
+    )
     if (!body) {
       return HttpResponse.json({ status: 404, message: 'Student not found' }, { status: 404 })
     }

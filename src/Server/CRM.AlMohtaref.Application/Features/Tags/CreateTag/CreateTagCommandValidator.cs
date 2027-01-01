@@ -2,9 +2,9 @@
 
 namespace CRM.AlMohtaref.Application.Features.Tags.AddTag;
 
-public class AddTagCommandValidator : AbstractValidator<AddTagCommand>
+public class CreateTagCommandValidator : AbstractValidator<CreateTagCommand>
 {
-    public AddTagCommandValidator()
+    public CreateTagCommandValidator()
     {
         RuleFor(x => x.Name)
             .NotEmpty().WithMessage("اسم الوسم مطلوب")

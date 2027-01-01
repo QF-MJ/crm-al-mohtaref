@@ -252,6 +252,18 @@
     "searchPlaceholder": "ابحث بالاسم"
   },
   "contacts": {
+    "payment": {
+      "action": "تسجيل دفعة",
+      "formLabel": "تسجيل دفعة على {{course}}",
+      "amount": "المبلغ",
+      "receiptUrl": "رابط الإيصال",
+      "optional": "(اختياري)",
+      "save": "حفظ الدفعة",
+      "saving": "جارٍ الحفظ...",
+      "saved": "تم تسجيل الدفعة",
+      "amountInvalid": "أدخل مبلغاً أكبر من صفر، برقمين كحد أقصى بعد الفاصلة",
+      "receiptInvalid": "أدخل رابطاً كاملاً يبدأ بـ http:// أو https://"
+    },
     "createTaskForSelected": "إنشاء مهمة للمحددين",
     "breadcrumb": "العملاء / جهات الاتصال",
     "title": "العملاء وجهات الاتصال",
@@ -265,7 +277,7 @@
     "allCampaigns": "كل الحملات",
     "track": "المسار",
     "allTracks": "كل المسارات",
-    "leadStatus": "حالة العميل المحتمل",
+    "leadStatus": "حالة العميل",
     "allLeadStatuses": "كل الحالات",
     "tags": "الوسوم",
     "tagsSelected": "{{count}} وسم محدد",
@@ -350,7 +362,21 @@
       "backToList": "رجوع للعملاء",
       "familyTitle": "العائلة",
       "familyHint": "اختر طالباً لعرض بياناته",
-      "viewing": "معروض الآن"
+      "viewing": "معروض الآن",
+      "sectionsLabel": "أقسام الملف",
+      "noTabs": "لا توجد أقسام إضافية متاحة لك في هذا الملف.",
+      "receipt": "الإيصال",
+      "noPayments": "لا توجد دفعات.",
+      "tabs": {
+        "overview": "الإحصائيات",
+        "notes": "الملاحظات",
+        "tags": "الوسوم",
+        "tasks": "المهام",
+        "issues": "المشاكل",
+        "campaigns": "الحملات",
+        "enrollments": "التسجيلات",
+        "payments": "المدفوعات"
+      }
     },
     "edit": {
       "breadcrumbClients": "العملاء",
@@ -672,7 +698,56 @@
       "noStudents": "لا يوجد طلاب لهذا العميل.",
       "loadFailed": "تعذّر تحميل العملاء.",
       "page": "صفحة {{page}}"
-    }
+    },
+    "noteSource": {
+      "label": "مصدر الملاحظة",
+      "User": "ملاحظة الموظف",
+      "Contact": "من العميل"
+    },
+    "noteEdit": "تعديل الملاحظة",
+    "noteEditTitle": "تعديل الملاحظة",
+    "noteUpdated": "تم تعديل الملاحظة.",
+    "studentEdit": {
+      "action": "تعديل بيانات {{name}}",
+      "title": "تعديل بيانات الطالب",
+      "name": "الاسم الكامل",
+      "save": "حفظ",
+      "saved": "تم حفظ بيانات الطالب.",
+      "loadingTags": "جارٍ تحميل الوسوم الحالية..."
+    },
+    "overview": {
+      "salesTitle": "لمحة المبيعات",
+      "customerServiceTitle": "لمحة خدمة العملاء",
+      "students": "الطلاب",
+      "enrolledStudents": "الطلاب المسجلون",
+      "campaignLeads": "الاهتمام بالحملات",
+      "enrollments": "التسجيلات",
+      "payments": "عمليات الدفع",
+      "totalPaid": "إجمالي المدفوع",
+      "completedTasks": "المهام المكتملة",
+      "overdueTasks": "المهام المتأخرة",
+      "tasksTitle": "المهام ({{count}})",
+      "pending": "قيد الانتظار",
+      "inProgress": "قيد التنفيذ",
+      "completed": "مكتملة",
+      "overdue": "متأخرة",
+      "issues": "المشاكل",
+      "openIssues": "مشاكل مفتوحة",
+      "resolvedIssues": "محلولة أو مغلقة",
+      "escalated": "مصعّدة",
+      "issuesByStatus": "المشاكل حسب الحالة",
+      "open": "مفتوحة",
+      "resolved": "تم الحل",
+      "closed": "مغلقة",
+      "escalations": "التصعيد",
+      "escalatedToCsManager": "لمدير خدمة العملاء",
+      "escalatedToAdministration": "للإدارة"
+    },
+    "contactStatus": "حالة التواصل",
+    "paymentStatus": "حالة الدفع",
+    "createTaskNeedsStatus": "لإنشاء مهمة تواصل اختر حالة التواصل «لا يوجد» أو «اتصال لاحقاً»، ولمهمة دفع اختر حالة الدفع «لم يدفع» أو «دفع جزئي».",
+    "autoDistribute": "توزيع تلقائي",
+    "distributeNeedsCampaign": "يرجى اختيار الحملة أولاً"
   },
   "validation": {
     "required": "هذا الحقل مطلوب",
@@ -854,6 +929,50 @@
     },
     "searchPlaceholder": "ابحث بعنوان الحملة"
   },
+  "enrollments": {
+    "title": "اشتراك بكورس",
+    "subtitle": "اختر الطالب ثم الكورس المناسب له، وراجع الملخص قبل التأكيد.",
+    "backToProfile": "رجوع لملف العميل",
+    "student": "الطالب",
+    "guardian": "ولي الأمر",
+    "campaign": "الحملة",
+    "pickCampaign": "اختر الحملة",
+    "ownCampaign": "{{name}} (حملة الطالب)",
+    "leadStatus": "حالة الطالب في هذه الحملة: {{status}}",
+    "campaignHint": "تظهر الكورسات القادمة حسب الحملة المختارة.",
+    "course": "الكورس",
+    "searchCourses": "ابحث باسم الكورس",
+    "loadingCourses": "جاري تحميل الكورسات",
+    "pickCampaignFirst": "اختر الحملة لعرض كورساتها.",
+    "noCourses": "لا توجد كورسات قادمة لهذه الحملة",
+    "noCoursesHint": "جرّب حملة أخرى، أو راجع الإدارة لإضافة كورس.",
+    "noMatches": "لا يوجد كورس بهذا الاسم.",
+    "unnamedCourse": "كورس بلا اسم",
+    "alreadyEnrolled": "مشترك سابقاً",
+    "startsIn_zero": "يبدأ اليوم",
+    "startsIn_one": "يبدأ غداً",
+    "startsIn_two": "يبدأ بعد يومين",
+    "startsIn_few": "يبدأ بعد {{count}} أيام",
+    "startsIn_many": "يبدأ بعد {{count}} يوماً",
+    "startsIn_other": "يبدأ بعد {{count}} يوم",
+    "paidNow": "المبلغ المدفوع الآن",
+    "optional": "(اختياري)",
+    "paymentHint": "اتركه فارغاً إذا لم يدفع العميل بعد.",
+    "summary": "ملخص الاشتراك",
+    "notSelected": "لم يُحدد بعد",
+    "startDate": "تاريخ البداية",
+    "statusHint": "عند التأكيد تصبح حالة الطالب في حملة الكورس «تم التثبيت».",
+    "submit": "تأكيد الاشتراك",
+    "submitting": "جاري التأكيد...",
+    "successTitle": "تم اشتراك {{name}}",
+    "openProfile": "فتح ملف العميل",
+    "another": "اشتراك آخر",
+    "validation": {
+      "campaign": "اختر الحملة أولاً",
+      "course": "اختر الكورس للمتابعة",
+      "payment": "أدخل مبلغاً صحيحاً، صفراً أو أكثر، وبمنزلتين عشريتين كحد أقصى"
+    }
+  },
   "issues": {
     "breadcrumb": "خدمة العملاء / القضايا",
     "title": "قضايا خدمة العملاء",
@@ -1014,7 +1133,7 @@
     "createSubtitle": "أدخل بيانات المهمة ثم احفظ.",
     "createFromCustomers": "ستُنشأ مهمة لكل عميل محدد مع طلابه.",
     "createForbidden": "إضافة المهام متاحة لمدراء الأقسام فقط.",
-    "createCustomersForbidden": "إنشاء مهام التثبيت أو التسكين للعملاء متاح لمدير المبيعات أو مدير الإدارة فقط.",
+    "createCustomersForbidden": "إنشاء مهام التواصل أو الدفع للعملاء متاح لمدير المبيعات أو مدير الإدارة فقط.",
     "createNoCustomers": "اختر عميلاً واحداً على الأقل.",
     "createSuccess": "تمت إضافة المهمة.",
     "createFailed": "تعذرت إضافة المهمة.",
@@ -1114,44 +1233,12 @@
       "Cancelled": "ملغاة",
       "OnHold": "معلقة"
     },
-    "leadStatus": {
-      "New": "جديد",
-      "Contacting": "جاري التواصل",
-      "ContactFailed": "فشل التواصل",
-      "Responded": "تم الرد",
-      "FollowingUp": "جاري المتابعة",
-      "FollowUpFailed": "فشلت المتابعة",
-      "Confirming": "قيد التثبيت",
-      "Confirmed": "مثبّت",
-      "Assigning": "قيد التسكين",
-      "Assigned": "تم التسكين",
-      "Interested": "مهتم",
-      "WaitingForPayment": "بانتظار الدفع",
-      "ContactLater": "تواصل لاحقاً",
-      "ThinkingTime": "وقت للتفكير",
-      "TimeObjection": "اعتراض الوقت",
-      "NeedsDiscount": "يحتاج خصم",
-      "NeedsInstallment": "يحتاج تقسيط",
-      "NextCourse": "دورة قادمة"
-    },
-    "changeLeadStatus": "تغيير الحالة",
-    "changeLeadStatusFor": "تغيير حالة {{student}}",
-    "changeLeadStatusTitle": "تغيير حالة العميل",
-    "changeLeadStatusMessage": "اختر الحالة الجديدة للطالب «{{student}}».",
-    "leadStatusCurrent": "الحالة الحالية",
-    "leadStatusNew": "الحالة الجديدة",
-    "saveLeadStatus": "حفظ الحالة",
-    "leadStatusUpdated": "تم تحديث حالة العميل.",
-    "leadStatusUpdateFailed": "تعذّر تحديث حالة العميل.",
-    "leadStatusPlacementHint": "«مثبّت» يؤهل الطالب للتسكين.",
-    "leadStatusSame": "هذه هي الحالة الحالية؛ اختر حالة مختلفة.",
     "type": {
       "Normal": "مهمة عادية",
       "Issue": "مشكلة",
       "Campaign": "حملة",
       "Contact": "تواصل",
-      "FollowUp": "متابعة",
-      "Confirmation": "تثبيت",
+      "Payment": "دفع",
       "Placement": "تسكين",
       "SubTask": "مهمة فرعية"
     },
@@ -1180,7 +1267,68 @@
     "allDepartments": "كل الأقسام",
     "createdByMeOnly": "المهام التي أنشأتُها فقط",
     "period": "الفترة",
-    "searchPlaceholder": "ابحث بعنوان المهمة"
+    "searchPlaceholder": "ابحث بعنوان المهمة",
+    "createNeedsStatus": "نوع المهمة يعتمد على حالة العملاء: مهمة التواصل لمن حالة تواصله «لا يوجد» أو «اتصال لاحقاً»، ومهمة الدفع لمن حالة دفعه «لم يدفع» أو «دفع جزئي». اختر الحالة من فلاتر صفحة العملاء ثم حدّد العملاء.",
+    "customerTypeHint": "الأنواع المتاحة حسب حالة العملاء التي اخترتها في صفحة العملاء.",
+    "customerStatus": {
+      "lead": {
+        "label": "حالة العميل",
+        "change": "تغيير",
+        "changeFor": "تغيير حالة العميل للطالب {{student}}",
+        "title": "تغيير حالة العميل",
+        "updated": "تم تحديث حالة العميل.",
+        "updateFailed": "تعذّر تحديث حالة العميل."
+      },
+      "contact": {
+        "label": "حالة التواصل",
+        "change": "تغيير",
+        "changeFor": "تغيير حالة التواصل للطالب {{student}}",
+        "title": "تغيير حالة التواصل",
+        "updated": "تم تحديث حالة التواصل.",
+        "updateFailed": "تعذّر تحديث حالة التواصل."
+      },
+      "message": "اختر الحالة الجديدة للطالب «{{student}}».",
+      "current": "الحالة الحالية",
+      "new": "الحالة الجديدة",
+      "save": "حفظ الحالة",
+      "same": "هذه هي الحالة الحالية؛ اختر حالة مختلفة.",
+      "placementHint": "«تم التثبيت» يؤهل الطالب للتسكين."
+    },
+    "distribute": {
+      "title": "توزيع تلقائي للعملاء",
+      "subtitle": "سيتم توزيع كل العملاء المطابقين للفلاتر على الموظفين والفترات التي تختارها.",
+      "forbidden": "التوزيع التلقائي متاح لمدير المبيعات أو مدير الإدارة فقط.",
+      "needsCampaign": "افتح التوزيع التلقائي من صفحة العملاء بعد اختيار الحملة وحالة العملاء.",
+      "filtersTitle": "العملاء المستهدفون (حسب فلاتر صفحة العملاء)",
+      "filtersHint": "لتغيير الفلاتر ارجع إلى صفحة العملاء.",
+      "perTask": "عدد العملاء في كل مهمة",
+      "perTaskHint": "رقم أكبر من صفر.",
+      "perTaskInvalid": "أدخل رقماً صحيحاً أكبر من صفر.",
+      "assignees": "الموظفون ({{count}} محدد)",
+      "assigneesRequired": "اختر موظفاً واحداً على الأقل.",
+      "loadingUsers": "جارٍ تحميل الموظفين...",
+      "noUsers": "لا يوجد موظفون يمكن التوزيع عليهم.",
+      "slots": "الفترات الزمنية",
+      "slotsHint": "لكل موظف مهمة في كل فترة. أضف فترة أو أكثر.",
+      "slotNumber": "الفترة {{number}}",
+      "addSlot": "إضافة فترة",
+      "removeSlot": "حذف الفترة {{number}}",
+      "submit": "توزيع",
+      "running": "جارٍ التوزيع...",
+      "failed": "تعذّر توزيع العملاء.",
+      "resultTitle": "تم التوزيع",
+      "viewTasks": "عرض المهام",
+      "result": {
+        "distributed": "العملاء الموزَّعون",
+        "tasks": "المهام المنشأة",
+        "subTasks": "المهام الفرعية",
+        "remaining": "أماكن شاغرة",
+        "capacityUsed": "نسبة امتلاء المهام",
+        "remainingHint": "بقي {{count}} مكان شاغر في المهام لأن عدد العملاء المطابقين أقل من سعة التوزيع.",
+        "fullHint": "امتلأت كل المهام. قد يبقى عملاء مطابقون لم يُوزَّعوا؛ يمكنك تكرار التوزيع."
+      },
+      "close": "إغلاق"
+    }
   },
   "sheets": {
     "title": "الشيت",
@@ -1286,5 +1434,33 @@
     "backToTop": "العودة للأعلى",
     "searchShortcut": "اضغط / للبحث",
     "newIssue": "تسجيل مشكلة"
+  },
+  "customerStatus": {
+    "lead": {
+      "New": "جديد",
+      "Interested": "مهتم",
+      "ThinkingTime": "طلب وقت للتفكير",
+      "Negotiating": "قيد التفاوض",
+      "TrialTaken": "أخذ تجربة",
+      "Declined": "اعتذار مطلق",
+      "Confirmed": "تم التثبيت",
+      "Assigned": "تم التسكين",
+      "WrongNumber": "رقم خاطئ",
+      "NextCourse": "دورة أخرى",
+      "WhatsAppDetails": "تفاصيل واتس"
+    },
+    "contact": {
+      "None": "لا يوجد",
+      "NoAnswer": "لم يرد",
+      "Contacted": "تم التواصل",
+      "CallLater": "اتصال لاحقاً",
+      "Contacting": "قيد التواصل"
+    },
+    "payment": {
+      "Unpaid": "لم يدفع",
+      "PartiallyPaid": "دفع جزئي",
+      "PendingRemainingPayment": "بانتظار باقي الدفعة",
+      "Paid": "مدفوع بالكامل"
+    }
   }
 }

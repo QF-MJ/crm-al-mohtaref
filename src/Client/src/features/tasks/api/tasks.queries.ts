@@ -2,17 +2,21 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   createTask,
   deleteTask,
+  distributeContacts,
   getCampaignTask,
   getTask,
   getTasks,
+  updateContactStatus,
   updateLeadStatus,
   updateTask,
   updateTaskStatus,
 } from './tasks.api'
-import type { LeadStatusValue } from '../leadStatuses'
+import type { ContactStatusValue, LeadStatusValue } from '../leadStatuses'
 import { TASK_STATUSES } from '../taskEnums'
 import type {
+  DistributeContactsInput,
   TaskCreateInput,
+  TaskDetail,
   TaskFilters,
   TaskId,
   TaskStatusValue,
@@ -71,6 +75,20 @@ export function useCreateTask() {
   })
 }
 
+export function useDistributeContacts() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: DistributeContactsInput) => distributeContacts(body),
+    // مهام جديدة، وقد تتغير حالات العملاء
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: tasksKey }),
+        queryClient.invalidateQueries({ queryKey: ['contacts'] }),
+      ])
+    },
+  })
+}
+
 export function useUpdateTask(id: TaskId) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -109,6 +127,17 @@ export function useChangeTaskStatus() {
         { queryKey: [...tasksKey, 'list'] },
         (page) => page && patchStatus(page, id, statusName),
       )
+      // المهمة الأم المفتوحة تعرض حالات مهامها الفرعية: نحدّثها في الكاش فوراً
+      queryClient.setQueriesData<TaskDetail>({ queryKey: [...tasksKey, 'detail'] }, (detail) =>
+        detail?.subTasks?.some((subTask) => subTask.id === id)
+          ? {
+              ...detail,
+              subTasks: detail.subTasks.map((subTask) =>
+                subTask.id === id ? { ...subTask, statusName } : subTask,
+              ),
+            }
+          : detail,
+      )
     },
     onSettled: (_, __, { id }) => {
       void queryClient.invalidateQueries({ queryKey: [...tasksKey, 'detail', id] })
@@ -125,6 +154,21 @@ export function useUpdateLeadStatus() {
     mutationFn: ({ leadId, status }: { leadId: string; status: LeadStatusValue }) =>
       updateLeadStatus(leadId, status),
     // الحالة تظهر داخل تفاصيل المهمة (TaskStudentDto.Lead) وفي شاشة العملاء.
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: tasksKey }),
+        queryClient.invalidateQueries({ queryKey: ['contacts'] }),
+      ])
+    },
+  })
+}
+
+export function useUpdateContactStatus() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ leadId, status }: { leadId: string; status: ContactStatusValue }) =>
+      updateContactStatus(leadId, status),
+    // حالة التواصل تظهر في تفاصيل المهمة، وتؤثر على نتائج فلتر صفحة العملاء
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: tasksKey }),

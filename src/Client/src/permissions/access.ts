@@ -46,6 +46,8 @@ export type Capability =
     | 'tasks.changeStatus'
     | 'tasks.delete'
     | 'leads.updateStatus'
+    | 'payments.create'
+    | 'enrollments.create'
     | 'campaigns.view'
     | 'campaigns.create'
     | 'campaigns.manage'
@@ -125,7 +127,15 @@ export function buildAccess(
             case 'users.resetPassword':
                 return isAdmin
 
+            // GetContactsQuery: customer service can list, but without the campaign,
+            // track, lead status and tag filters.
             case 'contacts.view':
+                return (
+                    isAdmin ||
+                    isSalesManager ||
+                    departments.includes(DEPARTMENT.customerService)
+                )
+
             case 'contacts.filter':
                 return isAdmin || isSalesManager
 
@@ -152,7 +162,17 @@ export function buildAccess(
             case 'tasks.changeStatus':
                 return true
 
+            // CreateTaskCommand: مدير الإدارة، مدير/موظف المبيعات، مدير التسويق،
+            // مدير التوجيه الأكاديمي، مدير/موظف خدمة العملاء. الموظف يسند لنفسه فقط.
             case 'tasks.create':
+                return (
+                    isAdmin ||
+                    departments.includes(DEPARTMENT.sales) ||
+                    departments.includes(DEPARTMENT.customerService) ||
+                    managerDepartments.includes(DEPARTMENT.marketing) ||
+                    managerDepartments.includes(DEPARTMENT.academic)
+                )
+
             case 'tasks.update':
                 return isManager
 
@@ -160,6 +180,8 @@ export function buildAccess(
                 return isAdmin
 
             case 'leads.updateStatus':
+            case 'payments.create':
+            case 'enrollments.create':
                 return (
                     isAdmin ||
                     departments.includes(DEPARTMENT.sales)

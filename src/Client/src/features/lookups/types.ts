@@ -15,12 +15,9 @@ export interface LookupField extends LookupItem {
 // GET /api/lookups returns only the requested groups.
 export interface LookupsResponse {
     departments?: LookupItem[] | null
-    roles?: LookupItem[] | null
     tracks?: LookupItem[] | null
-    leadStatuses?: LookupItem[] | null
     tags?: LookupItem[] | null
     campaigns?: LookupItem[] | null
-    campaignStatuses?: LookupItem[] | null
     platforms?: LookupItem[] | null
     issues?: LookupItem[] | null
 
@@ -30,12 +27,9 @@ export interface LookupsResponse {
 
 export type LookupType =
     | 'Departments'
-    | 'Roles'
     | 'Tracks'
-    | 'LeadStatuses'
     | 'Tags'
     | 'Campaigns'
-    | 'CampaignStatuses'
     | 'Platforms'
     | 'Issues'
     | 'Fields'

@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
+import { toSearchParams, usePersistedSearchParams } from '@/hooks/usePersistedSearchParams'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CalendarRange, Headset, Plus, Send, Tags, UserRound } from 'lucide-react'
@@ -32,6 +33,38 @@ type Scope = 'all' | 'assigned' | 'created'
 
 type ListFilters = Omit<IssueFilters, 'assignedToUserId' | 'createdByUserId'>
 
+const pick = <T extends string>(list: readonly T[], value: string | null): T | undefined =>
+  list.find((item) => item === value)
+
+// النطاق والفلاتر ورقم الصفحة في الرابط (و sessionStorage)، فتبقى عند فتح مشكلة ثم الرجوع
+function filtersFromParams(params: URLSearchParams): ListFilters {
+  const page = Number(params.get('page'))
+  return {
+    pageNumber: Number.isInteger(page) && page > 1 ? page : 1,
+    title: params.get('title') || undefined,
+    status: pick(ISSUE_STATUSES, params.get('status')),
+    issueType: pick(ISSUE_TYPES, params.get('type')),
+    escalationLevel: pick(ESCALATION_LEVELS, params.get('escalation')),
+    contactName: params.get('contact') || undefined,
+    startDate: params.get('from') || undefined,
+    endDate: params.get('to') || undefined,
+  }
+}
+
+function paramsFromState(scope: Scope, filters: ListFilters) {
+  return toSearchParams({
+    scope,
+    title: filters.title,
+    status: filters.status,
+    type: filters.issueType,
+    escalation: filters.escalationLevel,
+    contact: filters.contactName,
+    from: filters.startDate,
+    to: filters.endDate,
+    page: filters.pageNumber > 1 ? filters.pageNumber : undefined,
+  })
+}
+
 // شاشة 22 في التصميم (قضايا خدمة العملاء) بما يدعمه GET /api/issues.
 // الترتيب والفلترة بالتاريخ على موعد المهمة المرتبطة (مقصود من الباك).
 // النوع والتصعيد فلاتر فقط: IssueDto لا يعيدهما، فلا نعرضهما كأعمدة.
@@ -42,8 +75,12 @@ export function IssuesPage() {
   const manageAll = access.can('issues.manageAll')
 
   const scopes: Scope[] = manageAll ? ['all', 'assigned', 'created'] : ['assigned', 'created']
-  const [scope, setScope] = useState<Scope>(scopes[0])
-  const [filters, setFilters] = useState<ListFilters>({ pageNumber: 1 })
+  // مفتاح لكل مستخدم: من يسجّل الدخول بعد غيره في نفس التبويب لا يرث فلاتره
+  const [params, setParams] = usePersistedSearchParams(`issues:${userId ?? ''}`)
+  const scope = pick(scopes, params.get('scope')) ?? scopes[0]
+  const filters = useMemo(() => filtersFromParams(params), [params])
+  const setFilters = (next: ListFilters | ((current: ListFilters) => ListFilters)) =>
+    setParams(paramsFromState(scope, typeof next === 'function' ? next(filters) : next))
 
   const request: IssueFilters = {
     ...filters,
@@ -58,10 +95,8 @@ export function IssuesPage() {
   const clearFilters = () => setFilters({ pageNumber: 1 })
   const goToPage = (pageNumber: number) =>
     setFilters((current) => ({ ...current, pageNumber: Math.max(1, pageNumber) }))
-  const changeScope = (next: Scope) => {
-    setScope(next)
-    setFilters((current) => ({ ...current, pageNumber: 1 }))
-  }
+  const changeScope = (next: Scope) =>
+    setParams(paramsFromState(next, { ...filters, pageNumber: 1 }))
 
   // التبويبات تملك فلتر الحالة، فزر المسح في الشريط يخص باقي الفلاتر
   const hasToolbarFilters = Boolean(

@@ -252,6 +252,18 @@
     "searchPlaceholder": "Search by name"
   },
   "contacts": {
+    "payment": {
+      "action": "Record payment",
+      "formLabel": "Record a payment for {{course}}",
+      "amount": "Amount",
+      "receiptUrl": "Receipt link",
+      "optional": "(optional)",
+      "save": "Save payment",
+      "saving": "Saving...",
+      "saved": "Payment recorded",
+      "amountInvalid": "Enter an amount above zero with up to two decimals",
+      "receiptInvalid": "Enter a full link starting with http:// or https://"
+    },
     "createTaskForSelected": "Create task for selected",
     "breadcrumb": "Clients / Contacts",
     "title": "Clients & contacts",
@@ -265,7 +277,7 @@
     "allCampaigns": "All campaigns",
     "track": "Track",
     "allTracks": "All tracks",
-    "leadStatus": "Lead status",
+    "leadStatus": "Customer status",
     "allLeadStatuses": "All statuses",
     "tags": "Tags",
     "tagsSelected": "{{count}} tags selected",
@@ -350,7 +362,21 @@
       "backToList": "Back to clients",
       "familyTitle": "Family",
       "familyHint": "Pick a student to see their records",
-      "viewing": "Viewing"
+      "viewing": "Viewing",
+      "sectionsLabel": "Profile sections",
+      "noTabs": "No other sections are available to you in this profile.",
+      "receipt": "Receipt",
+      "noPayments": "No payments.",
+      "tabs": {
+        "overview": "Statistics",
+        "notes": "Notes",
+        "tags": "Tags",
+        "tasks": "Tasks",
+        "issues": "Issues",
+        "campaigns": "Campaigns",
+        "enrollments": "Enrollments",
+        "payments": "Payments"
+      }
     },
     "edit": {
       "breadcrumbClients": "Clients",
@@ -672,7 +698,56 @@
       "noStudents": "This customer has no students.",
       "loadFailed": "Could not load customers.",
       "page": "Page {{page}}"
-    }
+    },
+    "contactStatus": "Contact status",
+    "paymentStatus": "Payment status",
+    "createTaskNeedsStatus": "For a contact task choose contact status \"None\" or \"Call later\"; for a payment task choose payment status \"Not paid\" or \"Partially paid\".",
+    "autoDistribute": "Auto distribute",
+    "distributeNeedsCampaign": "Please choose the campaign first"
+  },
+  "noteSource": {
+    "label": "Note source",
+    "User": "Employee note",
+    "Contact": "From the customer"
+  },
+  "noteEdit": "Edit note",
+  "noteEditTitle": "Edit note",
+  "noteUpdated": "Note updated.",
+  "studentEdit": {
+    "action": "Edit {{name}}",
+    "title": "Edit student",
+    "name": "Full name",
+    "save": "Save",
+    "saved": "Student saved.",
+    "loadingTags": "Loading current tags..."
+  },
+  "overview": {
+    "salesTitle": "Sales overview",
+    "customerServiceTitle": "Customer service overview",
+    "students": "Students",
+    "enrolledStudents": "Enrolled students",
+    "campaignLeads": "Campaign interest",
+    "enrollments": "Enrollments",
+    "payments": "Payments",
+    "totalPaid": "Total paid",
+    "completedTasks": "Completed tasks",
+    "overdueTasks": "Overdue tasks",
+    "tasksTitle": "Tasks ({{count}})",
+    "pending": "Pending",
+    "inProgress": "In progress",
+    "completed": "Completed",
+    "overdue": "Overdue",
+    "issues": "Issues",
+    "openIssues": "Open issues",
+    "resolvedIssues": "Resolved or closed",
+    "escalated": "Escalated",
+    "issuesByStatus": "Issues by status",
+    "open": "Open",
+    "resolved": "Resolved",
+    "closed": "Closed",
+    "escalations": "Escalations",
+    "escalatedToCsManager": "To customer service manager",
+    "escalatedToAdministration": "To administration"
   },
   "validation": {
     "required": "This field is required",
@@ -854,6 +929,47 @@
     },
     "searchPlaceholder": "Search campaign title"
   },
+  "enrollments": {
+    "title": "Subscribe to course",
+    "subtitle": "Choose the student and a suitable course, then review the summary before confirming.",
+    "backToProfile": "Back to client profile",
+    "student": "Student",
+    "guardian": "Guardian",
+    "campaign": "Campaign",
+    "pickCampaign": "Choose a campaign",
+    "ownCampaign": "{{name}} (student's campaign)",
+    "leadStatus": "Student status in this campaign: {{status}}",
+    "campaignHint": "Upcoming courses are listed for the chosen campaign.",
+    "course": "Course",
+    "searchCourses": "Search by course name",
+    "loadingCourses": "Loading courses",
+    "pickCampaignFirst": "Choose a campaign to see its courses.",
+    "noCourses": "No upcoming courses for this campaign",
+    "noCoursesHint": "Try another campaign, or ask the administration to add a course.",
+    "noMatches": "No course matches this name.",
+    "unnamedCourse": "Unnamed course",
+    "alreadyEnrolled": "Already subscribed",
+    "startsIn_zero": "Starts today",
+    "startsIn_one": "Starts tomorrow",
+    "startsIn_other": "Starts in {{count}} days",
+    "paidNow": "Amount paid now",
+    "optional": "(optional)",
+    "paymentHint": "Leave it empty if the client has not paid yet.",
+    "summary": "Subscription summary",
+    "notSelected": "Not selected yet",
+    "startDate": "Start date",
+    "statusHint": "On confirmation, the student's status in the course campaign becomes “Confirmed”.",
+    "submit": "Confirm subscription",
+    "submitting": "Confirming...",
+    "successTitle": "{{name}} is subscribed",
+    "openProfile": "Open client profile",
+    "another": "Another subscription",
+    "validation": {
+      "campaign": "Choose a campaign first",
+      "course": "Choose a course to continue",
+      "payment": "Enter a valid amount of zero or more, with at most two decimals"
+    }
+  },
   "issues": {
     "breadcrumb": "Customer service / Issues",
     "title": "Customer service issues",
@@ -1014,7 +1130,7 @@
     "createSubtitle": "Fill in the task details, then save.",
     "createFromCustomers": "A task will be created for each selected customer and their students.",
     "createForbidden": "Only department managers can add tasks.",
-    "createCustomersForbidden": "Only the sales manager or the administration manager can create confirmation or placement tasks for customers.",
+    "createCustomersForbidden": "Only the sales manager or the administration manager can create contact or payment tasks for customers.",
     "createNoCustomers": "Choose at least one customer.",
     "createSuccess": "Task added.",
     "createFailed": "Could not add the task.",
@@ -1111,44 +1227,12 @@
       "Cancelled": "Cancelled",
       "OnHold": "On hold"
     },
-    "leadStatus": {
-      "New": "New",
-      "Contacting": "Contacting",
-      "ContactFailed": "Contact failed",
-      "Responded": "Responded",
-      "FollowingUp": "Following up",
-      "FollowUpFailed": "Follow-up failed",
-      "Confirming": "Confirming",
-      "Confirmed": "Confirmed",
-      "Assigning": "Assigning",
-      "Assigned": "Assigned",
-      "Interested": "Interested",
-      "WaitingForPayment": "Waiting for payment",
-      "ContactLater": "Contact later",
-      "ThinkingTime": "Thinking time",
-      "TimeObjection": "Time objection",
-      "NeedsDiscount": "Needs discount",
-      "NeedsInstallment": "Needs installment",
-      "NextCourse": "Next course"
-    },
-    "changeLeadStatus": "Change status",
-    "changeLeadStatusFor": "Change status of {{student}}",
-    "changeLeadStatusTitle": "Change customer status",
-    "changeLeadStatusMessage": "Choose the new status for {{student}}.",
-    "leadStatusCurrent": "Current status",
-    "leadStatusNew": "New status",
-    "saveLeadStatus": "Save status",
-    "leadStatusUpdated": "Customer status updated.",
-    "leadStatusUpdateFailed": "Could not update the customer status.",
-    "leadStatusPlacementHint": "\"Confirmed\" makes the student eligible for placement.",
-    "leadStatusSame": "This is the current status; choose a different one.",
     "type": {
-      "Normal": "Normal",
+      "Normal": "Normal task",
       "Issue": "Issue",
       "Campaign": "Campaign",
       "Contact": "Contact",
-      "FollowUp": "Follow-up",
-      "Confirmation": "Confirmation",
+      "Payment": "Payment",
       "Placement": "Placement",
       "SubTask": "Sub-task"
     },
@@ -1177,7 +1261,68 @@
     "allDepartments": "All departments",
     "createdByMeOnly": "Only tasks I created",
     "period": "Period",
-    "searchPlaceholder": "Search task title"
+    "searchPlaceholder": "Search task title",
+    "createNeedsStatus": "The task type depends on the customers' status: a contact task needs contact status \"None\" or \"Call later\", a payment task needs payment status \"Not paid\" or \"Partially paid\". Choose the status in the customers page filters, then select the customers.",
+    "customerTypeHint": "Available types depend on the customer status you chose on the customers page.",
+    "customerStatus": {
+      "lead": {
+        "label": "Customer status",
+        "change": "Change",
+        "changeFor": "Change the customer status of {{student}}",
+        "title": "Change customer status",
+        "updated": "Customer status updated.",
+        "updateFailed": "Could not update the customer status."
+      },
+      "contact": {
+        "label": "Contact status",
+        "change": "Change",
+        "changeFor": "Change the contact status of {{student}}",
+        "title": "Change contact status",
+        "updated": "Contact status updated.",
+        "updateFailed": "Could not update the contact status."
+      },
+      "message": "Choose the new status for \"{{student}}\".",
+      "current": "Current status",
+      "new": "New status",
+      "save": "Save status",
+      "same": "This is the current status; choose a different one.",
+      "placementHint": "\"Confirmed\" makes the student eligible for placement."
+    },
+    "distribute": {
+      "title": "Automatic customer distribution",
+      "subtitle": "All customers matching the filters will be distributed to the employees and time slots you choose.",
+      "forbidden": "Automatic distribution is available to the sales manager or the administration manager only.",
+      "needsCampaign": "Open automatic distribution from the customers page after choosing the campaign and the customer status.",
+      "filtersTitle": "Target customers (customers page filters)",
+      "filtersHint": "To change the filters, go back to the customers page.",
+      "perTask": "Customers per task",
+      "perTaskHint": "A number greater than zero.",
+      "perTaskInvalid": "Enter a whole number greater than zero.",
+      "assignees": "Employees ({{count}} selected)",
+      "assigneesRequired": "Choose at least one employee.",
+      "loadingUsers": "Loading employees...",
+      "noUsers": "No employees available for distribution.",
+      "slots": "Time slots",
+      "slotsHint": "Each employee gets one task per slot. Add one or more slots.",
+      "slotNumber": "Slot {{number}}",
+      "addSlot": "Add slot",
+      "removeSlot": "Remove slot {{number}}",
+      "submit": "Distribute",
+      "running": "Distributing...",
+      "failed": "Could not distribute the customers.",
+      "resultTitle": "Distribution done",
+      "viewTasks": "View tasks",
+      "result": {
+        "distributed": "Customers distributed",
+        "tasks": "Tasks created",
+        "subTasks": "Sub-tasks",
+        "remaining": "Free places",
+        "capacityUsed": "Task capacity used",
+        "remainingHint": "{{count}} free places are left in the tasks because fewer customers matched than the capacity.",
+        "fullHint": "All tasks are full. Some matching customers may not be distributed yet; you can run it again."
+      },
+      "close": "Close"
+    }
   },
   "sheets": {
     "title": "Sheet",
@@ -1283,5 +1428,33 @@
     "backToTop": "Back to top",
     "searchShortcut": "Press / to search",
     "newIssue": "Log issue"
+  },
+  "customerStatus": {
+    "lead": {
+      "New": "New",
+      "Interested": "Interested",
+      "ThinkingTime": "Asked for time to think",
+      "Negotiating": "Negotiating",
+      "TrialTaken": "Took a trial",
+      "Declined": "Declined",
+      "Confirmed": "Confirmed",
+      "Assigned": "Placed",
+      "WrongNumber": "Wrong number",
+      "NextCourse": "Another course",
+      "WhatsAppDetails": "WhatsApp details"
+    },
+    "contact": {
+      "None": "None",
+      "NoAnswer": "No answer",
+      "Contacted": "Contacted",
+      "CallLater": "Call later",
+      "Contacting": "Contacting"
+    },
+    "payment": {
+      "Unpaid": "Not paid",
+      "PartiallyPaid": "Partially paid",
+      "PendingRemainingPayment": "Waiting for the rest",
+      "Paid": "Fully paid"
+    }
   }
 }

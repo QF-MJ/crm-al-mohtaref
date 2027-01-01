@@ -6,49 +6,68 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { describeApiError } from '@/api/errors'
-import { useUpdateLeadStatus } from '../api/tasks.queries'
+import { useUpdateContactStatus, useUpdateLeadStatus } from '../api/tasks.queries'
 import {
+  CONTACT_STATUSES,
   LEAD_STATUSES,
   PLACEMENT_ELIGIBLE_STATUS,
+  contactStatusBadgeVariant,
+  contactStatusFromName,
   leadStatusBadgeVariant,
   leadStatusFromName,
-  type LeadStatusValue,
 } from '../leadStatuses'
 
-interface ChangeLeadStatusDialogProps {
+/** lead = حالة العميل (LeadStatus)، contact = حالة التواصل (ContactStatus) */
+export type CustomerStatusKind = 'lead' | 'contact'
+
+interface ChangeCustomerStatusDialogProps {
+  kind: CustomerStatusKind
   /** معرّف CampaignLead */
   leadId: string
   studentName: string
   /** الاسم العربي للحالة كما يرسله الباك */
-  currentStatus: string
+  currentStatus: string | undefined
 }
 
 /**
- * تغيير حالة العميل المحتمل (CampaignLead) عبر
- * PATCH /api/campaigns/leads/{id}/status.
- * الباك يحدّث الحالة مباشرة؛ الحالات المتاحة هي تعداد LeadStatus الكامل.
+ * تغيير حالة العميل أو حالة التواصل لطالب في الحملة:
+ * PATCH /api/campaigns/leads/{id}/status أو /contact-status.
+ * الخيارات هي قيم التعداد الكاملة في الباك.
  */
-export function ChangeLeadStatusDialog({
+export function ChangeCustomerStatusDialog({
+  kind,
   leadId,
   studentName,
   currentStatus,
-}: ChangeLeadStatusDialogProps) {
+}: ChangeCustomerStatusDialogProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const [status, setStatus] = useState<LeadStatusValue | ''>('')
+  const [status, setStatus] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
-  const mutation = useUpdateLeadStatus()
+  const leadMutation = useUpdateLeadStatus()
+  const contactMutation = useUpdateContactStatus()
+  const isPending = leadMutation.isPending || contactMutation.isPending
 
-  const currentValue = leadStatusFromName(currentStatus)
+  const isLead = kind === 'lead'
+  const currentValue = isLead
+    ? leadStatusFromName(currentStatus)
+    : contactStatusFromName(currentStatus)
+  const badgeVariant = isLead
+    ? leadStatusBadgeVariant(currentStatus)
+    : contactStatusBadgeVariant(currentStatus)
+  const values: readonly string[] = (isLead ? LEAD_STATUSES : CONTACT_STATUSES).map(
+    (item) => item.value,
+  )
+  const label = (value: string) => t(`customerStatus.${kind}.${value}`)
 
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !mutation.isPending) setOpen(false)
+      if (event.key === 'Escape' && !isPending) setOpen(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, mutation.isPending])
+  }, [open, isPending])
 
   const openDialog = () => {
     setStatus(currentValue ?? '')
@@ -56,33 +75,34 @@ export function ChangeLeadStatusDialog({
     setOpen(true)
   }
 
+  const callbacks = {
+    onSuccess: () => {
+      toast.success(t(`tasks.customerStatus.${kind}.updated`))
+      setOpen(false)
+    },
+    onError: (error: unknown) =>
+      setErrorMessage(describeApiError(error, t, `tasks.customerStatus.${kind}.updateFailed`)),
+  }
+
   const save = () => {
     if (!status) return
     setErrorMessage('')
-    mutation.mutate(
-      { leadId, status },
-      {
-        onSuccess: () => {
-          toast.success(t('tasks.leadStatusUpdated'))
-          setOpen(false)
-        },
-        onError: (error) =>
-          setErrorMessage(describeApiError(error, t, 'tasks.leadStatusUpdateFailed')),
-      },
-    )
+    if (isLead) {
+      const value = leadStatusFromName(status)
+      if (value) leadMutation.mutate({ leadId, status: value }, callbacks)
+    } else {
+      const value = contactStatusFromName(status)
+      if (value) contactMutation.mutate({ leadId, status: value }, callbacks)
+    }
   }
 
-  const label = (value: LeadStatusValue) => t(`tasks.leadStatus.${value}`)
-  const options = LEAD_STATUSES.map((item) => ({
-    value: item.value,
-    label: label(item.value),
-  }))
   const unchanged = status !== '' && status === currentValue
   const showPlacementHint =
-    status === PLACEMENT_ELIGIBLE_STATUS && currentValue !== PLACEMENT_ELIGIBLE_STATUS
+    isLead && status === PLACEMENT_ELIGIBLE_STATUS && currentValue !== PLACEMENT_ELIGIBLE_STATUS
 
-  const titleId = `lead-status-title-${leadId}`
-  const descriptionId = `lead-status-description-${leadId}`
+  const titleId = `${kind}-status-title-${leadId}`
+  const descriptionId = `${kind}-status-description-${leadId}`
+  const actionLabel = t(`tasks.customerStatus.${kind}.changeFor`, { student: studentName })
 
   return (
     <>
@@ -93,11 +113,11 @@ export function ChangeLeadStatusDialog({
         className="h-7 gap-1.5 px-2 text-xs"
         onClick={openDialog}
         aria-haspopup="dialog"
-        aria-label={t('tasks.changeLeadStatusFor', { student: studentName })}
-        title={t('tasks.changeLeadStatusFor', { student: studentName })}
+        aria-label={actionLabel}
+        title={actionLabel}
       >
         <PencilLine aria-hidden="true" className="size-3.5" />
-        {t('tasks.changeLeadStatus')}
+        {t(`tasks.customerStatus.${kind}.change`)}
       </Button>
 
       {open && (
@@ -105,7 +125,7 @@ export function ChangeLeadStatusDialog({
           className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
           role="presentation"
           onClick={() => {
-            if (!mutation.isPending) setOpen(false)
+            if (!isPending) setOpen(false)
           }}
         >
           <div
@@ -117,38 +137,38 @@ export function ChangeLeadStatusDialog({
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id={titleId} className="text-base font-semibold">
-              {t('tasks.changeLeadStatusTitle')}
+              {t(`tasks.customerStatus.${kind}.title`)}
             </h2>
             <p id={descriptionId} className="mt-1 text-sm text-muted-foreground">
-              {t('tasks.changeLeadStatusMessage', { student: studentName })}
+              {t('tasks.customerStatus.message', { student: studentName })}
             </p>
 
             <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 text-sm">
-              <span className="text-slate-500">{t('tasks.leadStatusCurrent')}</span>
-              <Badge variant={leadStatusBadgeVariant(currentStatus)}>
+              <span className="text-slate-500">{t('tasks.customerStatus.current')}</span>
+              <Badge variant={badgeVariant}>
                 {currentValue ? label(currentValue) : currentStatus || '—'}
               </Badge>
             </div>
 
             <label className="mt-4 block space-y-1.5 text-xs font-medium text-slate-500">
-              <span>{t('tasks.leadStatusNew')}</span>
+              <span>{t('tasks.customerStatus.new')}</span>
               <Select
                 value={status}
-                onValueChange={(value) => setStatus(value as LeadStatusValue)}
-                options={options}
-                disabled={mutation.isPending}
+                onValueChange={setStatus}
+                options={values.map((value) => ({ value, label: label(value) }))}
+                disabled={isPending}
               />
             </label>
 
             {showPlacementHint && (
               <p className="mt-3 flex items-start gap-2 rounded-xl bg-teal-50 px-3 py-2 text-xs leading-6 text-teal-800">
                 <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                {t('tasks.leadStatusPlacementHint')}
+                {t('tasks.customerStatus.placementHint')}
               </p>
             )}
 
             {unchanged && (
-              <p className="mt-2 text-xs text-slate-400">{t('tasks.leadStatusSame')}</p>
+              <p className="mt-2 text-xs text-slate-400">{t('tasks.customerStatus.same')}</p>
             )}
 
             {errorMessage && (
@@ -167,7 +187,7 @@ export function ChangeLeadStatusDialog({
                 variant="outline"
                 size="sm"
                 onClick={() => setOpen(false)}
-                disabled={mutation.isPending}
+                disabled={isPending}
               >
                 {t('actions.cancel')}
               </Button>
@@ -175,9 +195,9 @@ export function ChangeLeadStatusDialog({
                 type="button"
                 size="sm"
                 onClick={save}
-                disabled={!status || unchanged || mutation.isPending}
+                disabled={!status || unchanged || isPending}
               >
-                {mutation.isPending ? t('tasks.saving') : t('tasks.saveLeadStatus')}
+                {isPending ? t('tasks.saving') : t('tasks.customerStatus.save')}
               </Button>
             </div>
           </div>

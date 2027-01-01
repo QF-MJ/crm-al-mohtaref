@@ -27,6 +27,7 @@ public class CampaignLead
     {
         Campaign = null!;
         Status = LeadStatus.New;
+        ContactStatus = ContactStatus.None;
         Student = null!;
     }
 

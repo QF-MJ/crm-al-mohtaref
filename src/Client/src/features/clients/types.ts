@@ -1,4 +1,9 @@
 import type { PageInfo } from '@/types/common'
+import type {
+  ContactStatusValue,
+  LeadStatusValue,
+  PaymentStatusValue,
+} from '@/lib/customerStatuses'
 
 /** عنصر StudentDto: معرّف Guid واسم الطالب */
 export interface ContactStudent {
@@ -24,8 +29,12 @@ export interface ContactFilters {
   campaignId?: string
   /** Guid */
   trackId?: string
-  /** enum LeadStatus */
-  leadStatus?: number
+  /** enum LeadStatus (بالاسم الإنجليزي) */
+  leadStatus?: LeadStatusValue
+  /** enum ContactStatus */
+  contactStatus?: ContactStatusValue
+  /** enum PaymentStatus */
+  paymentStatus?: PaymentStatusValue
   /** Guids — الباك يطابق كل الوسوم المحددة (AND) */
   tagIds?: string[]
   studentName?: string
@@ -36,6 +45,19 @@ export interface ContactFilters {
 /** جسم POST /api/contacts/{contactId}/notes */
 export interface CreateNoteInput {
   text: string
+  source: NoteSource
+}
+
+/** Body of POST /api/enrollment/{enrollmentId}/payments */
+export interface CreatePaymentInput {
+  amountPaid: number
+  receiptUrl?: string
+}
+
+/** جسم PUT /api/students/{studentId} */
+export interface UpdateStudentInput {
+  fullName: string
+  tagIds?: string[]
 }
 
 /**
@@ -60,10 +82,69 @@ export type UnifiedProfileSection =
   | 'ContactNotes'
   | 'ContactTags'
   | 'ContactStudents'
+  | 'ContactSalesOverview'
+  | 'ContactCustomerServiceOverview'
+  | 'ContactCustomerService'
+  | 'ContactTasks'
   | 'StudentTags'
   | 'StudentCampaignLeads'
   | 'StudentEnrollments'
   | 'StudentPayments'
+
+/** NoteSource في الباك: User = ملاحظة الموظف، Contact = كلام العميل نفسه */
+export type NoteSource = 'User' | 'Contact'
+
+/** ContactSalesOverviewDto */
+export interface ContactSalesOverview {
+  studentsCount: number
+  enrolledStudentsCount: number
+  enrolledStudentsPercentage: number
+  campaignLeadsCount: number
+  enrollmentsCount: number
+  paymentsCount: number
+  totalPaidAmount: number
+  tasksCount: number
+  completedTasksCount: number
+  pendingTasksCount: number
+  inProgressTasksCount: number
+  overdueTasksCount: number
+  completedTasksPercentage: number
+  overdueTasksPercentage: number
+}
+
+/** ContactCustomerServiceOverviewDto */
+export interface ContactCustomerServiceOverview {
+  issuesCount: number
+  openIssuesCount: number
+  inProgressIssuesCount: number
+  resolvedIssuesCount: number
+  closedIssuesCount: number
+  resolvedIssuesPercentage: number
+  openIssuesPercentage: number
+  customerServiceManagerEscalationsCount: number
+  administrationEscalationsCount: number
+  escalatedIssuesPercentage: number
+}
+
+/** ContactOverviewDto */
+export interface ContactOverview {
+  sales?: ContactSalesOverview
+  customerService?: ContactCustomerServiceOverview
+}
+
+/** ContactTaskItemDto: النوع والحالة بالاسم العربي كما يرسلها الباك */
+export interface ContactTaskItem {
+  id: string
+  title: string
+  type: string
+  status: string
+}
+
+/** ContactCustomerServiceDto: مشكلة مرتبطة بجهة الاتصال */
+export interface ContactIssueItem {
+  id: string
+  title: string
+}
 
 
 /** وسم عام (TagLookupDto) يُستخدم لجهة التواصل والطالب */
@@ -84,6 +165,7 @@ export interface ContactMainInfo {
 export interface ContactNote {
   id: string
   text: string
+  source?: NoteSource
   createdByUserName?: string
 }
 
@@ -125,6 +207,9 @@ export interface ContactSection {
   notes?: ContactNote[]
   tags?: ProfileTag[]
   students?: ContactStudent[]
+  overview?: ContactOverview
+  tasks?: ContactTaskItem[]
+  customerService?: ContactIssueItem[]
 }
 
 /** StudentSectionDto */
@@ -135,51 +220,8 @@ export interface StudentSection {
   enrollments?: StudentEnrollment[]
 }
 
-/** GET /api/contacts/by-student/{studentId} — الملف الموحد لجهة التواصل والطالب */
+/** GET /api/contacts/profile — الملف الموحد لجهة التواصل والطالب */
 export interface UnifiedProfile {
   contact?: ContactSection
   student?: StudentSection
 }
-
-/* ------------------------------------------------------------------
-   View model لتصميم الملف الموحد القديم (سجل أقسام لكل طالب).
-   يُبنى في الواجهة من UnifiedProfile، ويعيد نفس الشكل الذي كانت
-   تستهلكه صفحة CustomerProfilePage قبل تغيير عقد الباك.
-------------------------------------------------------------------- */
-
-/** أقسام العرض المبنية من بيانات الباك الفعلية */
-export type ProfileSectionKey = 'campaigns' | 'notes' | 'tags' | 'enrollments'
-
-/** محمّل = توجد بيانات، فارغ = قسم متاح بلا سجلات، غير متاح = تعذّر جلب القسم */
-export type ProfileSectionState = 'loaded' | 'empty' | 'unavailable'
-
-export interface ProfileSectionRow {
-  date?: string
-  title: string
-  description?: string
-  meta?: string
-}
-
-export interface ContactProfileSection {
-  key: ProfileSectionKey
-  state: ProfileSectionState
-  rows: ProfileSectionRow[]
-}
-
-export interface ContactProfileStudent {
-  id: string
-  name: string
-  grade?: string
-  sections: ContactProfileSection[]
-}
-
-export interface ContactProfile {
-  /** معرّف جهة التواصل (وليس الطالب) — تُستخدم لإضافة الملاحظات */
-  id: string
-  name: string
-  phoneNumber?: string
-  createdByUserName?: string
-  tags: ProfileTag[]
-  students: ContactProfileStudent[]
-}
-

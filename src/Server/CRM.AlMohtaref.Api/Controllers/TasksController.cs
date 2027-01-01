@@ -59,4 +59,11 @@ public sealed class TasksController(ISender sender) : ControllerBase
         await sender.Send(new DeleteTaskCommand(id), ct);
         return NoContent();
     }
+
+    [HttpPost("distribute")]
+    public async Task<ActionResult<DistributeContactsResult>> Distribute([FromBody] DistributeContactsRequest request, CancellationToken ct)
+    {
+        var result = await sender.Send(request.ToCommand(), ct);
+        return Ok(result);
+    }
 }

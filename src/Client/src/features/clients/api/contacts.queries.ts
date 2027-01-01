@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createNote, getContacts, updateContact } from './contacts.api'
+import { createNote, createPayment, getContacts, updateContact, updateNote, updateStudent } from './contacts.api'
 import type {
   ContactFilters,
   ContactsPage,
   CreateNoteInput,
+  CreatePaymentInput,
   ProfileTag,
   UnifiedProfile,
   UpdateContactInput,
+  UpdateStudentInput,
 } from '../types'
 
 const contactsKey = ['contacts'] as const
@@ -14,6 +16,36 @@ const contactsKey = ['contacts'] as const
 export interface CreateNoteVariables {
   contactId: string
   input: CreateNoteInput
+}
+
+/** الملاحظات وبيانات الطالب تظهر في الملف الموحد: نعيد جلب أقسامه المفتوحة فقط */
+const profileKey = [...contactsKey, 'profile'] as const
+
+export function useUpdateNote() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ noteId, input }: { noteId: string; input: CreateNoteInput }) =>
+      updateNote(noteId, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKey }),
+  })
+}
+
+export function useCreatePayment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ enrollmentId, input }: { enrollmentId: string; input: CreatePaymentInput }) =>
+      createPayment(enrollmentId, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKey }),
+  })
+}
+
+export function useUpdateStudent() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ studentId, input }: { studentId: string; input: UpdateStudentInput }) =>
+      updateStudent(studentId, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: contactsKey }),
+  })
 }
 
 export function useContacts(filters: ContactFilters, enabled = true) {

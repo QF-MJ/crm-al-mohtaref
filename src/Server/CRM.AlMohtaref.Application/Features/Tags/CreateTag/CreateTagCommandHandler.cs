@@ -6,10 +6,10 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Tags.AddTag;
 
-public class AddTagCommandHandler(ITagRepository tagRepository, IUnitOfWork unitOfWork)
-    : IRequestHandler<AddTagCommand, Guid>
+public class CreateTagCommandHandler(ITagRepository tagRepository, IUnitOfWork unitOfWork)
+    : IRequestHandler<CreateTagCommand, Guid>
 {
-    public async Task<Guid> Handle(AddTagCommand request, CancellationToken ct)
+    public async Task<Guid> Handle(CreateTagCommand request, CancellationToken ct)
     {
         if(await tagRepository.ExistsAsync(request.Name, ct))
         {

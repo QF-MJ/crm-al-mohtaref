@@ -17,6 +17,12 @@ export const clientsRoutes: AppRoute[] = [
     handle: { capability: 'contacts.profile' },
   },
   {
+    // الملف الموحد بمعرّف جهة الاتصال (GET /api/contacts/profile?ContactId=...)
+    path: 'clients/contacts/:contactId',
+    element: <CustomerProfilePage />,
+    handle: { capability: 'contacts.profile' },
+  },
+  {
     // تعديل بيانات جهة التواصل انطلاقاً من الطالب المفتوح
     path: 'clients/students/:studentId/edit',
     element: <CustomerEditPage />,

@@ -34,7 +34,7 @@ export function CustomerEditPage() {
     (location.state as EditLocationState | null)?.fromLabel ?? t('contacts.edit.backToList')
   const profileNavState = backTarget ? { from: backTarget, fromLabel: backLabel } : undefined
 
-  const profileQuery = useContactProfile(studentId, profileSections)
+  const profileQuery = useContactProfile(studentId ? { studentId } : undefined, profileSections)
   const lookupsQuery = useContactLookups()
   const updateMutation = useUpdateContact()
   const [errorMessage, setErrorMessage] = useState('')

@@ -1,17 +1,12 @@
-﻿
-using CRM.AlMohtaref.Api.Contracts.Features.Enrollments;
-using CRM.AlMohtaref.Application.Features.Contacts.Dtos;
-using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ContactDetail;
-using CRM.AlMohtaref.Application.Features.Contacts.Dtos.ImportContacts;
-using CRM.AlMohtaref.Application.Features.Contacts.ImportContacts;
+﻿using CRM.AlMohtaref.Api.Contracts.Features.Enrollments;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
 namespace CRM.AlMohtaref.Api.Controllers
 {
     [Route("api/enrollment")]
     [ApiController]
-    public class EnrollmentController(ISender sender) : ControllerBase
+    public class EnrollmentsController(ISender sender) : ControllerBase
     {
         [HttpPost]
         public async Task<ActionResult<Guid>> CreateEnrollment([FromBody] CreateEnrollmentRequest request, CancellationToken ct)

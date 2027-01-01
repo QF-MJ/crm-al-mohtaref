@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<ICourseRepository, CourseRepository>();
+        services.AddScoped<IStudentRepository, StudentRepository>();
 
         return services;
     }
@@ -85,6 +86,7 @@ public static class DependencyInjection
         // Once notifications are ready, this job will be enabled and linked to fetch data and notify the Sales Manager for lead distribution.
         //services.AddHostedService<AutoImportContactsJob>();
         services.AddScoped<IContactsImportService, ContactsImportService>();
+        services.AddScoped<ITaskDistributionService, TaskDistributionService>();
         services.Configure<GoogleSheetsSettings>(
         configuration.GetSection(GoogleSheetsSettings.SectionName));
 

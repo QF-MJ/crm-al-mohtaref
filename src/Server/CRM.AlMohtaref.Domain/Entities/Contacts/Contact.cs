@@ -1,5 +1,7 @@
 ﻿using CRM.AlMohtaref.Domain.Common;
 using CRM.AlMohtaref.Domain.Entities.Students;
+using CRM.AlMohtaref.Domain.Enums;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace CRM.AlMohtaref.Domain.Entities.Contacts;
 
@@ -79,4 +81,5 @@ public class Contact : Person
             ContactTags.Add(new ContactTag(Guid.NewGuid(), Id, tagId));
         }
     }
+
 }
