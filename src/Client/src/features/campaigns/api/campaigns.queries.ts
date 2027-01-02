@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import {
   createCampaign,
   getCampaign,
@@ -20,6 +26,13 @@ export const campaignKeys = {
   list: (filters: CampaignFilters) => ['campaigns', 'list', filters] as const,
   detail: (campaignId: string) => ['campaigns', 'detail', campaignId] as const,
 }
+
+// The campaign pickers read from the lookups, which have their own cache
+const refreshCampaigns = (queryClient: QueryClient) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
+    queryClient.invalidateQueries({ queryKey: ['lookups', 'campaigns'] }),
+  ])
 
 export function useCampaigns(filters: CampaignFilters, enabled = true) {
   return useQuery({
@@ -45,7 +58,7 @@ export function useUpdateCampaignStatus() {
     mutationFn: ({ campaignId, status }: { campaignId: string; status: CampaignStatus }) =>
       updateCampaignStatus(campaignId, status),
     // الحالة تظهر في القائمة وفي التفاصيل، فنحدّث كل استعلامات الحملات
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
+    onSuccess: () => refreshCampaigns(queryClient),
   })
 }
 
@@ -53,7 +66,7 @@ export function useUpdateCampaign(campaignId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: UpdateCampaignRequest) => updateCampaign(campaignId, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
+    onSuccess: () => refreshCampaigns(queryClient),
   })
 }
 
@@ -62,7 +75,7 @@ export function useUpdateCampaignSpreadsheet(campaignId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (url: string) => updateCampaignSpreadsheet(campaignId, url),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
+    onSuccess: () => refreshCampaigns(queryClient),
   })
 }
 
@@ -79,6 +92,6 @@ export function useCreateCampaign() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: CreateCampaignRequest) => createCampaign(body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
+    onSuccess: () => refreshCampaigns(queryClient),
   })
 }
