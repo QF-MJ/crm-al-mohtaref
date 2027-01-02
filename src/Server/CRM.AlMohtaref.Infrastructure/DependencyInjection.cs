@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ILookupRepository, LookupRepository>();
         services.AddScoped<IContactRepository, ContactRepository>();
+        services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<ICampaignRepository, CampaignRepository>();
         services.AddScoped<IQuestionSheetRepository, QuestionSheetRepository>();
         services.AddScoped<IQuestionConfigurationRepository, QuestionConfigurationRepository>();
@@ -66,6 +67,7 @@ public static class DependencyInjection
         services.AddScoped<ICampaignLeadRepository, CampaignLeadRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<IStudentRepository, StudentRepository>();
+        services.AddScoped<IDashboardRepository, DashboardRepository>();
 
         return services;
     }
