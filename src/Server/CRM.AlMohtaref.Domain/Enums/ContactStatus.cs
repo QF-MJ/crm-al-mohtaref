@@ -1,10 +1,17 @@
-﻿namespace CRM.AlMohtaref.Domain.Enums;
+﻿using System.ComponentModel;
+
+namespace CRM.AlMohtaref.Domain.Enums;
 
 public enum ContactStatus
 {
-    None = 1,          
-    NoAnswer = 2,      
-    Contacted = 3,   
-    CallLater = 4,     
-    Contacting = 5  
+    [Description("لا يوجد")]
+    None = 1,
+    [Description("لم يرد")]
+    NoAnswer = 2,
+    [Description("تم التواصل")]
+    Contacted = 3,
+    [Description("اتصال لاحقاً")]
+    CallLater = 4,
+    [Description("قيد التواصل")]
+    Contacting = 5
 }

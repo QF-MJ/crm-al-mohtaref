@@ -1,12 +1,27 @@
-﻿namespace CRM.AlMohtaref.Domain.Enums;
+﻿using System.ComponentModel;
+
+namespace CRM.AlMohtaref.Domain.Enums;
 
 public enum IssueType
 {
-    Course = 1,       
-    Group = 2,        
-    Instructor = 3,   
-    Session = 4,      
+    [Description("دورة")]
+    Course = 1,
+
+    [Description("مجموعة")]
+    Group = 2,
+
+    [Description("مدرب")]
+    Instructor = 3,
+
+    [Description("جلسة")]
+    Session = 4,
+
+    [Description("اشتراك")]
     Subscription = 5,
-    Payment = 6,      
-    Student = 7       
+
+    [Description("دفعة مالية")]
+    Payment = 6,
+
+    [Description("طالب")]
+    Student = 7
 }

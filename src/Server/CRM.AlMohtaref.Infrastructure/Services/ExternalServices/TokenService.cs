@@ -38,7 +38,7 @@ namespace CRM.AlMohtaref.Infrastructure.Services.ExternalServices
 
             foreach (var p in user.UserPermissions)
             {
-                claims.Add(new Claim("permission", $"{p.Department.Name}:{p.Role.ToRoleString()}"));   
+                claims.Add(new Claim("permission", $"{p.Department.Name}:{p.Role.ToArabicName()}"));   
             }
 
             var tokenDescriptor = new SecurityTokenDescriptor

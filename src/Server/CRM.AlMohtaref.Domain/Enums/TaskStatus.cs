@@ -1,10 +1,21 @@
-﻿namespace CRM.AlMohtaref.Domain.Enums;
+﻿using System.ComponentModel;
+
+namespace CRM.AlMohtaref.Domain.Enums;
 
 public enum TaskStatus
 {
-    Pending = 1,      
-    InProgress = 2,   
-    Completed = 3,   
-    Cancelled = 4,    
-    OnHold = 5       
+    [Description("قيد الانتظار")]
+    Pending = 1,
+
+    [Description("قيد التنفيذ")]
+    InProgress = 2,
+
+    [Description("مكتملة")]
+    Completed = 3,
+
+    [Description("ملغاة")]
+    Cancelled = 4,
+
+    [Description("معلقة")]
+    OnHold = 5
 }

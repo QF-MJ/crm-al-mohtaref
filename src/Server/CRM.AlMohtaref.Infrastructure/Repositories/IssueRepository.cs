@@ -62,11 +62,11 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
             rawIssue.Title,
             rawIssue.Description,
             rawIssue.ResolutionNote,
-            rawIssue.IssueStatus.ToIssueStatusString(),
+            rawIssue.IssueStatus.ToArabicName(),
             rawIssue.IssueStatus,
-            rawIssue.IssueType.ToIssueTypeString(),
+            rawIssue.IssueType.ToArabicName(),
             rawIssue.IssueType,
-            rawIssue.EscalationLevel.ToIssueEscalationLevelString(),
+            rawIssue.EscalationLevel.ToArabicName(),
             rawIssue.EscalationLevel,
             rawIssue.TaskId,
             rawIssue.TaskTitle,
@@ -121,7 +121,7 @@ public class IssueRepository(AppDbContext db) : IIssueRepository
         }
 
         var issues = rawIssues
-            .Select(i => new IssueDto(i.Id, i.Title, i.IssueStatus.ToIssueStatusString(),i.IssueStatus, i.EndTime, i.FullName))
+            .Select(i => new IssueDto(i.Id, i.Title, i.IssueStatus.ToArabicName(),i.IssueStatus, i.EndTime, i.FullName))
             .ToList();
 
         return new IssuesPageDto(page, issues);

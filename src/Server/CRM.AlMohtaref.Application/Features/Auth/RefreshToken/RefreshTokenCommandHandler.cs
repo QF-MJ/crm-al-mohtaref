@@ -66,7 +66,7 @@ namespace CRM.AlMohtaref.Application.Features.Auth.RefreshToken
                 .Select(p => new PermissionDto
                 {
                     Id = p.Id,
-                    RoleName = p.Role.ToRoleString(),
+                    RoleName = p.Role.ToArabicName(),
                     DepartmentName = p.Department.Name
                 })
                 .ToList();

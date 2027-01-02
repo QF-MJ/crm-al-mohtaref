@@ -1,12 +1,27 @@
-﻿namespace CRM.AlMohtaref.Domain.Enums;
+﻿using System.ComponentModel;
+
+namespace CRM.AlMohtaref.Domain.Enums;
 
 public enum TaskType
 {
-    Normal = 1,      
-    Issue = 2,       
-    Campaign = 3,     
-    Contact = 4,      
-    Payment = 5,     
-    Placement = 7,    
-    SubTask = 8       
+    [Description("مهمة عادية")]
+    Normal = 1,
+
+    [Description("مشكلة")]
+    Issue = 2,
+
+    [Description("حملة")]
+    Campaign = 3,
+
+    [Description("تواصل")]
+    Contact = 4,
+
+    [Description("دفع")]
+    Payment = 5,
+
+    [Description("تسكين")]
+    Placement = 6,
+
+    [Description("مهمة فرعية")]
+    SubTask = 8
 }

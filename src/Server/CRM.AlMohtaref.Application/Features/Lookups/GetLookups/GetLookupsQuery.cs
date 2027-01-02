@@ -3,4 +3,4 @@ using MediatR;
 
 namespace CRM.AlMohtaref.Application.Features.Lookups.GetLookups;
 
-public sealed record GetLookupsQuery(List<LookupType>? Include) : IRequest<LookupsDto>;
+public sealed record GetLookupsQuery() : IRequest<LookupsDto>;

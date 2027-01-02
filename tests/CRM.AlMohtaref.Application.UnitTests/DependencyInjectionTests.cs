@@ -41,7 +41,6 @@ public class DependencyInjectionTests : IDisposable
     [InlineData(typeof(GetContactsQuery))]
     [InlineData(typeof(GetUsersQuery))]
     [InlineData(typeof(GetUserQuery))]
-    [InlineData(typeof(GetLookupsQuery))]
     [InlineData(typeof(CreateUserCommand))]
     [InlineData(typeof(UpdateUserCommand))]
     [InlineData(typeof(LoginCommand))]
@@ -55,37 +54,6 @@ public class DependencyInjectionTests : IDisposable
 
         Assert.NotNull(_provider.GetService(validatorType));
     }
-
-    [Fact]
-    public async Task Pipeline_RejectsInvalidRequest_WithValidationException()
-    {
-        var mediator = _provider.GetRequiredService<IMediator>();
-
-        await Assert.ThrowsAsync<FluentValidation.ValidationException>(
-            () => mediator.Send(new GetLookupsQuery(new List<LookupType>())));
-    }
-
-    [Fact]
-    public async Task Pipeline_RejectsUndefinedEnum_WithValidationException()
-    {
-        var mediator = _provider.GetRequiredService<IMediator>();
-
-        await Assert.ThrowsAsync<FluentValidation.ValidationException>(
-            () => mediator.Send(new GetLookupsQuery(new List<LookupType> { (LookupType)99 })));
-    }
-
-    [Fact]
-    public async Task Pipeline_ExecutesHandler_ForValidRequest()
-    {
-        _lookup.Setup(l => l.GetTagsAsync(It.IsAny<CancellationToken>()))
-               .ReturnsAsync(new[] { new LookupItemDto(Guid.NewGuid(), "VIP") });
-        var mediator = _provider.GetRequiredService<IMediator>();
-
-        var result = await mediator.Send(new GetLookupsQuery(new List<LookupType> { LookupType.Tags }));
-
-        Assert.Single(result.Tags!);
-    }
-
 
     [Fact]
     public async Task Pipeline_UnauthenticatedCallToSecuredRequest_ThrowsUnauthorizedException()

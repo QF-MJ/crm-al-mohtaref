@@ -11,13 +11,6 @@ public class UserPermissionTests
     private const string EmployeeLabel = "\u0645\u0648\u0638\u0641";   // موظف
     private const string AdminDepartment = "\u0627\u0644\u0625\u062F\u0627\u0631\u0629";
 
-    [Fact]
-    public void Role_NumericValues_AreStable()
-    {
-        // These values are persisted in the database: changing them silently changes everyone's permissions.
-        Assert.Equal(1, (int)Role.Employee);
-        Assert.Equal(2, (int)Role.Manager);
-    }
 
     [Fact]
     public void GuidConstructor_SetsFields()

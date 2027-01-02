@@ -72,7 +72,7 @@ public sealed class UserRepository(AppDbContext db)
                     {
                         Id = up.Id,
                         DepartmentName = up.Department.Name,
-                        RoleName = up.Role.ToRoleString()
+                        RoleName = up.Role.ToArabicName()
                     })
                     .ToList()
             })

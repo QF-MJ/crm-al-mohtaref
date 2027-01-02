@@ -35,9 +35,9 @@ public class GetIssueQueryHandlerTests
 
     private IssueDetailsDto Dto(Guid? createdBy = null, Guid? assignedTo = null) =>
         new(_issueId, "عنوان", "وصف", null,
-            IssueStatus.Open.ToIssueStatusString(), IssueStatus.Open,
-            IssueType.Course.ToIssueTypeString(), IssueType.Course,
-            IssueEscalationLevel.None.ToIssueEscalationLevelString(),
+            IssueStatus.Open.ToArabicName(), IssueStatus.Open,
+            IssueType.Course.ToArabicName(), IssueType.Course,
+            IssueEscalationLevel.None.ToArabicName(),
             IssueEscalationLevel.None,
             null, null,
             createdBy ?? _creatorId, "المنشئ",
@@ -102,9 +102,9 @@ public class GetIssueQueryHandlerTests
     {
         var dto = GivenIssue(new IssueDetailsDto(
             _issueId, "عنوان", null, null,
-            IssueStatus.Open.ToIssueStatusString(), IssueStatus.Open,
-            IssueType.Course.ToIssueTypeString(), IssueType.Course,
-            IssueEscalationLevel.None.ToIssueEscalationLevelString(),
+            IssueStatus.Open.ToArabicName(), IssueStatus.Open,
+            IssueType.Course.ToArabicName(), IssueType.Course,
+            IssueEscalationLevel.None.ToArabicName(),
             IssueEscalationLevel.None,
             null, null,
             _callerId, "المنشئ", null, null));

@@ -15,7 +15,7 @@ public sealed class GetUsersQueryHandler(ILookupRepository lookupRepository, ICu
         if (!await IsOwnerAsync(request))
             throw new ForbiddenException("لا يمكنك عرض المستخدمين التابعين لمدير آخر");
 
-        return await lookupRepository.GetUsersByManagerIdAsync(request.ManagerId, cancellationToken);
+        return await lookupRepository.GetUsersByManagerIdAsync(request.ManagerId, request.DepartmentId, cancellationToken);
     }
 
     public Task<bool> IsOwnerAsync(GetUsersQuery request, CancellationToken ct = default)

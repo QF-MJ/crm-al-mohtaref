@@ -446,8 +446,8 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                         .Select(t => new ContactTaskItemDto(
                             t.Id,
                             t.Title,
-                            t.TaskType.ToTaskTypeString(),
-                            t.TaskStatus.ToTaskStatusString()))
+                            t.TaskType.ToArabicName(),
+                            t.TaskStatus.ToArabicName()))
                         .ToList();
                 }
             }
@@ -458,7 +458,7 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                     .Select(cl => new StudentCampaignLeadDto(
                         cl.Id,
                         cl.CampaignTitle,
-                        cl.Status.ToLeadStatusString()))
+                        cl.Status.ToArabicName()))
                     .ToList();
             }
 

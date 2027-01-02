@@ -11,4 +11,5 @@ namespace CRM.AlMohtaref.Application.Features.Lookups.GetUsers;
 [AuthorizePermissions(Role = Role.Manager, Department = "التسويق")]
 [AuthorizePermissions(Role = Role.Manager, Department = "التوجيه الأكاديمي")]
 [AuthorizePermissions(Role = Role.Manager, Department = "خدمة العملاء")]
-public sealed record GetUsersQuery(Guid ManagerId) : IRequest<IEnumerable<LookupItemDto>>;
+public sealed record GetUsersQuery(Guid ManagerId, Guid? DepartmentId = null) : IRequest<IEnumerable<LookupItemDto>>;
+

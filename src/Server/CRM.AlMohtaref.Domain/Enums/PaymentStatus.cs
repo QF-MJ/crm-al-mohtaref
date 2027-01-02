@@ -1,9 +1,18 @@
-﻿namespace CRM.AlMohtaref.Domain.Enums;
+﻿using System.ComponentModel;
+
+namespace CRM.AlMohtaref.Domain.Enums;
 
 public enum PaymentStatus
 {
-    Unpaid = 1,                  
-    PartiallyPaid = 2,           
-    PendingRemainingPayment = 3, 
-    Paid = 4                    
+    [Description("غير مدفوع")]
+    Unpaid = 1,
+
+    [Description("مدفوع جزئياً")]
+    PartiallyPaid = 2,
+
+    [Description("بانتظار استكمال الدفع")]
+    PendingRemainingPayment = 3,
+
+    [Description("مدفوع بالكامل")]
+    Paid = 4
 }

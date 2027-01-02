@@ -9,5 +9,10 @@ public sealed class GetUsersQueryValidator : AbstractValidator<GetUsersQuery>
         RuleFor(x => x.ManagerId)
             .NotEmpty()
             .WithMessage("معرّف المدير مطلوب.");
+
+        RuleFor(x => x.DepartmentId)
+            .NotEmpty()
+            .When(x => x.DepartmentId.HasValue)
+            .WithMessage("معرف القسم غير صالح");
     }
 }

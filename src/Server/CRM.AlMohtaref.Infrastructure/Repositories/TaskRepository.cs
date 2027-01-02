@@ -171,14 +171,14 @@ public class TaskRepository(AppDbContext db)
                     r.StudentId,
                     r.StudentName!,
                     r.LeadStatus.HasValue && r.LeadStatus.HasValue
-                        ? new LeadDto(r.LeadId!.Value, r.LeadStatus.Value.ToLeadStatusString(), r.ContactStatus.Value.ToContactStatusString())
+                        ? new LeadDto(r.LeadId!.Value, r.LeadStatus.Value.ToArabicName(), r.ContactStatus.Value.ToArabicName())
                         : null!
                 )).ToList()))
             .ToList();
 
         List<TaskSubTaskDto>? subTasks = type is TaskType.SubTask or TaskType.Normal
             ? null
-            : h.Subs.Select(s => new TaskSubTaskDto(s.Id, s.TaskStatus.ToTaskStatusString(), ToContacts(s.Links))).ToList();
+            : h.Subs.Select(s => new TaskSubTaskDto(s.Id, s.TaskStatus.ToArabicName(), ToContacts(s.Links))).ToList();
 
         List<TaskContactDto>? contacts = type == TaskType.SubTask
             ? ToContacts(h.Own)
@@ -186,12 +186,12 @@ public class TaskRepository(AppDbContext db)
 
         return new TaskDetailsDto(
             id, h.Title,
-            h.Description, type.ToTaskTypeString(),
-            h.TaskStatus.ToTaskStatusString(),
+            h.Description, type.ToArabicName(),
+            h.TaskStatus.ToArabicName(),
             h.StartTime, h.EndTime,
             new TaskUserDto(h.CreatedById, h.CreatedByName!),
             new TaskUserDto(h.AssignedToUserId, h.AssignedToName!),
-            h.ParentTaskId == null ? null : new ParentTaskDto(h.ParentTaskId.Value, h.ParentTitle!, h.ParentType!.Value.ToTaskTypeString()),
+            h.ParentTaskId == null ? null : new ParentTaskDto(h.ParentTaskId.Value, h.ParentTitle!, h.ParentType!.Value.ToArabicName()),
             subTasks,
             contacts
         );
@@ -236,7 +236,7 @@ public class TaskRepository(AppDbContext db)
                     ParentId = t.ParentTaskId!.Value,
                     ParentTitle = t.ParentTask!.Title,
                     ParentAssigneeName = t.ParentTask!.AssignedToUser != null ? t.ParentTask.AssignedToUser.FullName : null,
-                    ParentStatus = t.ParentTask!.TaskStatus.ToTaskStatusString(),
+                    ParentStatus = t.ParentTask!.TaskStatus.ToArabicName(),
                     SubTaskId = t.Id,
                     Status = t.TaskStatus,
                     Contacts = t.StudentTasks
@@ -266,7 +266,7 @@ public class TaskRepository(AppDbContext db)
                         g.Key.ParentStatus,
                         g.Select(x => new GroupSubTaskDto(
                             x.SubTaskId,
-                            x.Status.ToTaskStatusString(),
+                            x.Status.ToArabicName(),
                             x.Contacts
                         )).ToList()
                     )
@@ -306,8 +306,8 @@ public class TaskRepository(AppDbContext db)
             .Select(t => new TaskDto(
                 t.Id,
                 t.Title,
-                t.TaskType.ToTaskTypeString(),
-                t.TaskStatus.ToTaskStatusString(),
+                t.TaskType.ToArabicName(),
+                t.TaskStatus.ToArabicName(),
                 t.EndTime,
                 t.AssignedToUserFullName
             ))

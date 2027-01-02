@@ -1,7 +1,12 @@
-﻿namespace CRM.AlMohtaref.Domain.Enums;
+﻿using System.ComponentModel;
+
+namespace CRM.AlMohtaref.Domain.Enums;
 
 public enum NoteSource
 {
-    User = 1, 
-    Contact = 2  
+    [Description("ملاحظة موظف")]
+    User = 1,
+
+    [Description("على لسان العميل")]
+    Contact = 2
 }

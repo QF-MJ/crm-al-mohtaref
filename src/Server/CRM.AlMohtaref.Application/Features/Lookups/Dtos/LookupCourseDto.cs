@@ -1,5 +1,3 @@
-﻿using CRM.AlMohtaref.Domain.Enums;
+﻿namespace CRM.AlMohtaref.Application.Features.Lookups.Dtos;
 
-namespace CRM.AlMohtaref.Application.Features.Lookups.Dtos;
-
-public sealed record LookupCourseDto(Guid courseId, String courseName , DateTime startTime);
+public sealed record LookupCourseDto(Guid CourseId, string CourseName , DateTime StartTime);
