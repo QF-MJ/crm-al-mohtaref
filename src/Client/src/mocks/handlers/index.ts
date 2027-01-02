@@ -6,6 +6,7 @@ import { tasksHandlers } from './tasks.handlers'
 import { sheetsHandlers } from './sheets.handlers'
 import { enrollmentsHandlers } from './enrollments.handlers'
 import { issuesHandlers } from './issues.handlers'
+import { dashboardHandlers } from './dashboard.handlers'
 
 // mockAuthGate first to simulate [Authorize] in the backend.
 export const handlers = [
@@ -19,4 +20,5 @@ export const handlers = [
   ...importHandlers,
   ...tasksHandlers,
   ...issuesHandlers,
+  ...dashboardHandlers,
 ]
