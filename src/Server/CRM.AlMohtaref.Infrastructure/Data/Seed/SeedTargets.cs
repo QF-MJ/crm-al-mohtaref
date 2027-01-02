@@ -1,5 +1,4 @@
-﻿
-namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
+﻿namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
 // What DataSeeder should seed.
 // Combine flags, for example:
@@ -8,14 +7,14 @@ namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 // Or set the environment variable:
 // SEED_ENTITIES="Field,QuestionConfiguration,Question"
 //
-// Nothing set = All.
+// Nothing set = Essential (constant lists + admin): safe for deployment.
 [Flags]
 public enum SeedTargets
 {
     None = 0,
 
-    // AutoSeeder: every entity that has no dedicated seeder.
-    // Examples: Tag, User, departments, students, leads, etc.
+    // FAKE data (AutoSeeder): every entity that has no dedicated seeder.
+    // Examples: users, students, leads, etc.
     General = 1 << 0,
 
     // Question-related entities
@@ -39,6 +38,14 @@ public enum SeedTargets
     StudentTask = 1 << 14,
     Issue = 1 << 15,
 
+    Department = 1 << 16,
+    Tag = 1 << 17,
+    Track = 1 << 18,
+    Admin = 1 << 19,
+
+    // Deployment: constant lists + the admin user only.
+    Essential = Department | Tag | Track | Platform | Field | QuestionConfiguration | Admin,
+
     // Campaign data seeded intentionally, in dependency order.
     CampaignData = Platform | Campaign | PlatformCampaign | Sheet,
 
@@ -57,5 +64,5 @@ public enum SeedTargets
     TaskData = Task | StudentTask | Issue,
 
     // Everything.
-    All = General | CampaignData | QuestionData | TaskData
+    All = Essential | General | CampaignData | QuestionData | TaskData
 }

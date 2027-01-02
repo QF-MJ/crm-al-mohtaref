@@ -2,6 +2,7 @@
 using CRM.AlMohtaref.Domain.Entities.Students;
 using CRM.AlMohtaref.Domain.Entities.Users;
 using CRM.AlMohtaref.Infrastructure.Data.Seed.Campaigns.Rules;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed.Campaigns.Seeders;
@@ -61,13 +62,13 @@ internal sealed class CampaignSeeder
                     "Seed: Campaign needs Track \"" + rule.TrackName + "\". Run the general seeder first.");
 
             var adminId = await _db.Set<User>().AsNoTracking()
-                .Where(u => u.AccountName == SeedRules.AdminAccount)
+                .Where(u => u.AccountName == AdminSeedRules.Account)
                 .Select(u => (Guid?)u.Id)
                 .FirstOrDefaultAsync(_ct);
 
             if (adminId == null)
                 throw new InvalidOperationException(
-                    "Seed: Campaign needs the admin user \"" + SeedRules.AdminAccount + "\". Run the general seeder first.");
+                    "Seed: Campaign needs the admin user \"" + AdminSeedRules.Account + "\". Run the general seeder first.");
 
             var campaign = new Campaign(rule.Id, rule.Title, trackId, adminId.Value, rule.Status, rule.Description);
 

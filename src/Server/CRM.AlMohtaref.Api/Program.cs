@@ -141,17 +141,19 @@ var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    var isDev = app.Environment.IsDevelopment();
+
+    if (isDev)
+        await services.GetRequiredService<AppDbContext>().Database.EnsureDeletedAsync();
+
+    await DataSeeder.SeedAsync(services, isDev ? SeedTargets.All : SeedTargets.Essential);
+}
+
 if (app.Environment.IsDevelopment())
 {
-    using var scope = app.Services.CreateScope();
-    var services = scope.ServiceProvider;
-
-    var dbContext = services.GetRequiredService<AppDbContext>();
-    await dbContext.Database.EnsureDeletedAsync();
-    await dbContext.Database.MigrateAsync();
-
-    await DataSeeder.SeedAsync(services);
-
     app.UseSwagger();
     app.UseSwaggerUI();
 }

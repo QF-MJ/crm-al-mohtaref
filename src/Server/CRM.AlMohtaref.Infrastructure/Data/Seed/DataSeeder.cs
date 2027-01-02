@@ -1,16 +1,19 @@
 ﻿using CRM.AlMohtaref.Application.Interfaces.Services;
 using CRM.AlMohtaref.Infrastructure.Data.Seed.Campaigns.Seeders;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Departments;
 using CRM.AlMohtaref.Infrastructure.Data.Seed.Forms.Seeders;
 using CRM.AlMohtaref.Infrastructure.Data.Seed.Issues;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Tags;
 using CRM.AlMohtaref.Infrastructure.Data.Seed.Tasks.Seeders;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Tracks;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
 
-// Fake data for development. AutoSeeder reads the EF model on every run (Hand-tuned values: SeedRules.cs).
-// The eight question entities and Platform / Campaign / PlatformCampaign / Sheet (the campaign with a Google spreadsheet)
-// have their own folder with <Entity>Seeder + <Entity>SeedRules. The eight question entities and Sheet are not generated.
+// By default only the constant lists and the admin user are seeded (SeedTargets.Essential).
+// Fake data for development is opt-in: SEED_ENTITIES=All
 //
 // Every seeder is additive and safe to re-run: it inserts only what is missing and never deletes or updates rows.
 // Choose what to seed with SeedTargets (parameter) or the SEED_ENTITIES environment variable.
@@ -38,11 +41,24 @@ public static class DataSeeder
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
             // order = foreign keys: parents first
-            if (targets.HasFlag(SeedTargets.General))
-                await new AutoSeeder(db, ct).RunAsync();                       // Tag, Campaign, ... (Campaign before QuestionSheet)
+            if (targets.HasFlag(SeedTargets.Department))
+                await new DepartmentSeeder(db, ct).RunAsync();
+
+            if (targets.HasFlag(SeedTargets.Tag))
+                await new TagSeeder(db, ct).RunAsync();
+
+            if (targets.HasFlag(SeedTargets.Track))
+                await new TrackSeeder(db, ct).RunAsync();
 
             if (targets.HasFlag(SeedTargets.Platform))
                 await new PlatformSeeder(db, ct).RunAsync();
+
+            if (targets.HasFlag(SeedTargets.General))
+                await new AutoSeeder(db, ct).RunAsync();                       // FAKE data
+
+            // after AutoSeeder: it fills User only when the table is empty (and creates the admin itself)
+            if (targets.HasFlag(SeedTargets.Admin))
+                await new AdminSeeder(db, ct).RunAsync();                      // needs Department
 
             if (targets.HasFlag(SeedTargets.Campaign))
                 await new CampaignSeeder(db, ct).RunAsync();                   // needs Track + admin User
@@ -94,7 +110,7 @@ public static class DataSeeder
     {
         var raw = Environment.GetEnvironmentVariable(TargetsVariable);
         if (string.IsNullOrWhiteSpace(raw))
-            return SeedTargets.All;
+            return SeedTargets.Essential;
 
         if (!Enum.TryParse<SeedTargets>(raw, ignoreCase: true, out var targets))
             throw new ArgumentException(

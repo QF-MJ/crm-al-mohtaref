@@ -1,26 +1,21 @@
-﻿namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
+﻿using CRM.AlMohtaref.Infrastructure.Data.Seed.Campaigns.Rules;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Departments;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Tags;
+using CRM.AlMohtaref.Infrastructure.Data.Seed.Tracks;
 
-// The ONLY file you edit by hand for fake data. Everything else is read from the EF model.
+namespace CRM.AlMohtaref.Infrastructure.Data.Seed;
+
+// Rules of the FAKE data only (AutoSeeder).
 // Keys are the entity CLR class names (Department, Role, Track, Tag ...).
 internal static class SeedRules
 {
     // password of every fake user, hashed with your own PasswordHasher
     public const string PlainPassword = "12345678";
 
-    public const string AdminAccount = "admin";
-    public const string AdminFullName = "مدير النظام";
-
-    // the department of the admin (must match the "Department" lookup below)
-    public const string AdminDepartmentName = "الإدارة";
-
     // filler text for descriptions / notes (kept here so AutoSeeder.cs holds no Arabic text)
     public const string SampleText = "بيانات تجريبية";
 
     public const int DefaultRows = 20;
-
-    // the administration department (must match the Department lookup below). The department names used by the
-    // task rules are in Tasks/TaskSeedRules.cs.
-    public const string AdminDepartment = "الإدارة";
 
     // rows per entity (default = DefaultRows). The generator may raise a number when
     // a one-to-one relation needs more parents (e.g. Person must cover User + Contact + Student).
@@ -54,29 +49,13 @@ internal static class SeedRules
         ("UserPermission", "RoleId", "مدير", "DepartmentId", "الإدارة")
     };
 
-    // lookup tables with fixed meaningful values: one row per item, written to the "Name" property.
+    // the constant lists live with their entities; AutoSeeder reads them in this order
     public static readonly Dictionary<string, string[]> Lookups = new()
     {
-        ["Department"] = new[] { "المبيعات", "التسويق", "خدمة العملاء", "التوجيه الأكاديمي", "الإدارة" },
-
-        ["Role"] = new[] { "موظف", "مدير" },
-
-        ["Track"] = new[] { "البرمجة للأطفال", "اللغة الإنجليزية للأطفال" },
-
-        ["CampaginStatus"] = new[] { "مسودة", "نشطة", "متوقفة مؤقتاً", "منتهية", "ملغاة" },
-
-        ["Tag"] = new[]
-        {
-            "مهتم بكورس البرمجة", "مهتم بكورس اللغة الإنجليزية",
-            "العمر 6-9 سنوات", "العمر 10-14 سنة",
-            "يتوفر جهاز للطفل", "لا يتوفر جهاز للطفل",
-            "لديه خبرة سابقة بالبرمجة", "مبتدئ في البرمجة",
-            "الهدف: تنمية التفكير المنطقي", "الهدف: استغلال الوقت", "الهدف: التخصص مستقبلاً",
-            "الهدف: التقوية في المدرسة", "الهدف: تطوير المحادثة", "الهدف: التأسيس من الصفر",
-            "يرغب بالبدء فوراً", "عميل ساخن", "يوافق على الدراسة أونلاين",
-            "مستوى الإنجليزية: مبتدئ", "مستوى الإنجليزية: متوسط", "مستوى الإنجليزية: محادثة",
-            "النمط: جلسات فردية", "النمط: مجموعات تفاعلية", "النمط: دمج خاص"
-        }
+        ["Department"] = DepartmentSeedRules.Names,
+        ["Track"] = TrackSeedRules.Names,
+        ["Tag"] = TagSeedRules.Names,
+        ["Platform"] = PlatformSeedRules.Platforms
     };
 
     public static readonly Dictionary<string, string[]> Titles = new()
