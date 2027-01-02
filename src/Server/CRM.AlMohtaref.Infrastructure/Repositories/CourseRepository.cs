@@ -1,4 +1,5 @@
 ﻿
+using CRM.AlMohtaref.Application.Common.Dtos;
 using CRM.AlMohtaref.Application.Features.Courses.Dtos;
 using CRM.AlMohtaref.Application.Features.Courses.GetCoursesPage;
 using CRM.AlMohtaref.Application.Interfaces.Repositories;
@@ -48,6 +49,9 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
         public async Task<CoursePageDto> GetCoursesPageAsync(GetCoursesPageQuery request,
       CancellationToken cancellationToken)
         {
+
+            PageDto page = new PageDto(request.PageNumber, false);
+
             var courseItems = await db.Courses
                 .AsNoTracking()
                 .Where(c =>( request.Name == null || c.Name.Contains(request.Name)) &&
@@ -69,9 +73,16 @@ namespace CRM.AlMohtaref.Infrastructure.Repositories
                 ))
                 .ToListAsync(cancellationToken);
 
+            if (courseItems.Count > PaginationSettings.PageSize)
+            {
+                page.HasNextPage = true;
+                courseItems.RemoveAt(courseItems.Count - 1);
+            }
+
             return new CoursePageDto
             {
-                courseItems = courseItems
+                courseItems = courseItems,
+                Page = page
             };
         }
 

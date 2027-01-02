@@ -1,4 +1,5 @@
-﻿using CRM.AlMohtaref.Api.Contracts.Features.Contacts;
+﻿
+using CRM.AlMohtaref.Api.Contracts.Features.Contacts;
 using CRM.AlMohtaref.Api.Contracts.Features.Courses;
 using CRM.AlMohtaref.Api.Contracts.Features.Enrollments;
 using CRM.AlMohtaref.Application.Features.Courses.Dtos;
@@ -36,9 +37,9 @@ namespace CRM.AlMohtaref.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<CoursePageDto>> GetCoursesPage(CancellationToken ct)
+        public async Task<ActionResult<CoursePageDto>> GetCoursesPage([FromQuery] GetCoursesRequest request, CancellationToken ct)
         {
-            return Ok(await sender.Send(new GetCoursesPageQuery(), ct));
+            return Ok(await sender.Send(request.ToQuery(), ct));
         }
     }
 }
