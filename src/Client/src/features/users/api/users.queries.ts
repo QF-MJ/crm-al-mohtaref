@@ -31,20 +31,15 @@ export function useUser(id: UserId | undefined) {
   })
 }
 
-// الأقسام من /lookups، والأدوار تعداد ثابت (Manager/Employee) وليس لها جدول lookup في الباك الحالي.
-const ROLE_OPTIONS = [
-  { id: 'Employee', name: 'موظف' },
-  { id: 'Manager', name: 'مدير' },
-]
-
+// Requests send the role enum name, permissions come back with its Arabic name
 export function useUserLookups(enabled = true) {
-  const query = useLookups(['Departments'], enabled)
+  const query = useLookups(enabled)
   const data = useMemo(
     () =>
       query.data
         ? {
-            departments: query.data.departments ?? [],
-            roles: ROLE_OPTIONS,
+            departments: query.data.departments,
+            roles: query.data.roles.map((role) => ({ id: role.name, name: role.arabicName })),
           }
         : undefined,
     [query.data],

@@ -14,7 +14,7 @@ import { paths } from '@/app/router/paths'
 import { describeApiError, toApiError } from '@/api/errors'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
-import { useLookups, useManagedUsers } from '@/features/lookups'
+import { LookupSelect, useLookupOptions, useManagedUsers } from '@/features/lookups'
 import { useCampaignTask, useCreateTask } from '../api/tasks.queries'
 import { TASK_STATUSES } from '../taskEnums'
 import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from '../schemas/task.schema'
@@ -149,7 +149,11 @@ function ManualTaskCreate() {
   const needsParent = isCustomerTaskType(type)
 
   const managedUsersQuery = useManagedUsers(sessionUser?.id, access.isManager)
-  const lookupsQuery = useLookups(['Campaigns'], type === 'Campaign')
+  const campaignId = useWatch({ control, name: 'campaignId' })
+  const campaignOptions = useLookupOptions('campaigns', {
+    selectedIds: campaignId ? [campaignId] : [],
+    enabled: type === 'Campaign',
+  })
   // المهمة الأم = مهمة الحملة المختارة في صفحة العملاء (طلب واحد، بلا قائمة اختيار)
   const campaignTaskQuery = useCampaignTask(campaign?.id, needsParent)
   const campaignTask = campaignTaskQuery.data
@@ -164,14 +168,6 @@ function ManualTaskCreate() {
     for (const user of managedUsersQuery.data ?? []) add(String(user.id), user.name)
     return [...options.values()]
   }, [sessionUser, managedUsersQuery.data])
-
-  const toOptions = (
-    items: { id: string | number; name: string }[] | null | undefined,
-    placeholder: string,
-  ) => [
-    { value: '', label: placeholder, disabled: true },
-    ...(items ?? []).map((item) => ({ value: String(item.id), label: item.name })),
-  ]
 
   const message = (key?: string, max?: number) =>
     key ? t(key, max ? { max } : undefined) : undefined
@@ -323,13 +319,13 @@ function ManualTaskCreate() {
                 name="campaignId"
                 control={control}
                 render={({ field }) => (
-                  <Select
+                  <LookupSelect
                     id="campaignId"
                     ref={field.ref}
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={lookupsQuery.isLoading}
-                    options={toOptions(lookupsQuery.data?.campaigns, t('tasks.chooseCampaign'))}
+                    options={campaignOptions}
+                    placeholder={t('tasks.chooseCampaign')}
                   />
                 )}
               />

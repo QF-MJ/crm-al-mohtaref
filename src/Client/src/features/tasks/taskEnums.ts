@@ -2,7 +2,7 @@ import type { BadgeVariant } from '@/components/ui/badge'
 import type { TaskStatusValue, TaskTypeValue } from './types'
 
 // القوائم الثابتة مطابقة لـ TaskStatus / TaskType في الباك،
-// والأسماء العربية مطابقة حرفياً لـ EnumExtensions.ToTaskStatusString / ToTaskTypeString.
+// والأسماء العربية مطابقة حرفياً لـ Description على كل قيمة في التعداد.
 // الباك يرسل الاسم العربي في الردود، ويستقبل اسم التعداد الإنجليزي في الطلبات.
 
 interface EnumEntry<TValue extends string> {

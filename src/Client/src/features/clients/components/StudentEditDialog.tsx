@@ -5,7 +5,7 @@ import { AlertCircle } from 'lucide-react'
 import { describeApiError } from '@/api/errors'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useContactLookups } from '@/features/lookups'
+import { LoadMoreButton, useLookupOptions } from '@/features/lookups'
 import { useContactProfile } from '../api/contacts.profile.queries'
 import { useUpdateStudent } from '../api/contacts.queries'
 
@@ -30,13 +30,19 @@ export function StudentEditDialog({ studentId, currentName, onClose }: StudentEd
   const [editedTagIds, setTagIds] = useState<string[] | null>(null)
   const [error, setError] = useState('')
   const tagsQuery = useContactProfile({ studentId }, ['StudentTags'])
-  const lookupsQuery = useContactLookups()
   const mutation = useUpdateStudent()
 
   const currentTags = tagsQuery.data?.student?.tags
   const tagIds = editedTagIds ?? currentTags?.map((tag) => tag.id) ?? null
 
-  const allTags = lookupsQuery.data?.tags ?? []
+  const tagOptions = useLookupOptions('tags', {
+    selectedIds: tagIds ?? [],
+    known: currentTags,
+  })
+  const searching = tagOptions.query.trim() !== ''
+  const allTags = searching
+    ? tagOptions.items
+    : [...tagOptions.selected, ...tagOptions.items.filter((tag) => !tagIds?.includes(tag.id))]
   const tagsError = tagsQuery.isError ? describeApiError(tagsQuery.error, t) : ''
 
   const save = () => {
@@ -95,27 +101,59 @@ export function StudentEditDialog({ studentId, currentName, onClose }: StudentEd
             </p>
           ) : tagIds === null ? (
             <p className="text-xs text-muted-foreground">{t('contacts.studentEdit.loadingTags')}</p>
-          ) : allTags.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{t('contacts.profile.emptySection')}</p>
           ) : (
-            <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-              {allTags.map((tag) => {
-                const id = String(tag.id)
-                return (
-                  <label
-                    key={id}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs"
+            <div className="space-y-2">
+              {(searching || tagOptions.hasMore || allTags.length > 8) && (
+                <Input
+                  type="search"
+                  value={tagOptions.query}
+                  onChange={(event) => tagOptions.onQueryChange(event.target.value)}
+                  placeholder={t('contacts.edit.searchTags')}
+                  aria-label={t('contacts.edit.searchTags')}
+                  className="h-8 text-xs"
+                />
+              )}
+              {tagOptions.isError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {t('shell.optionsFailed')}{' '}
+                  <button
+                    type="button"
+                    onClick={tagOptions.retry}
+                    className="font-medium underline"
                   >
-                    <input
-                      type="checkbox"
-                      checked={tagIds.includes(id)}
-                      onChange={() => toggle(id)}
-                      className="accent-teal-700"
-                    />
-                    {tag.name}
-                  </label>
-                )
-              })}
+                    {t('actions.retry')}
+                  </button>
+                </p>
+              )}
+              {allTags.length === 0 && !tagOptions.isError && (
+                <p className="text-xs text-muted-foreground">
+                  {tagOptions.isLoading || tagOptions.isSearching
+                    ? t('shell.loadingOptions')
+                    : searching
+                      ? t('contacts.edit.noTagsMatch')
+                      : t('contacts.profile.emptySection')}
+                </p>
+              )}
+              <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                {allTags.map((tag) => {
+                  const id = String(tag.id)
+                  return (
+                    <label
+                      key={id}
+                      className="flex cursor-pointer items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={tagIds.includes(id)}
+                        onChange={() => toggle(id)}
+                        className="accent-teal-700"
+                      />
+                      {tag.name}
+                    </label>
+                  )
+                })}
+                <LoadMoreButton options={tagOptions} />
+              </div>
             </div>
           )}
         </fieldset>

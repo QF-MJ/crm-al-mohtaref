@@ -1,7 +1,7 @@
 // حالات العميل في الحملة (CampaignLead) كما في تعدادات الباك:
 // LeadStatus و ContactStatus و PaymentStatus (Domain/Enums).
 // الطلبات ترسل اسم التعداد الإنجليزي (JsonStringEnumConverter وربط الاستعلام يقبلانه)،
-// والردود ترسل الاسم العربي من EnumExtensions، لذلك نحفظ الاسم العربي للمطابقة.
+// والردود ترسل الاسم العربي (Description على التعداد)، لذلك نحفظ الاسم العربي للمطابقة.
 // النصوص المعروضة للمستخدم في ملفات الترجمة: customerStatus.lead / contact / payment.
 
 interface StatusEntry<TValue extends string> {
@@ -23,9 +23,8 @@ export type LeadStatusValue =
   | 'NextCourse'
   | 'WhatsAppDetails'
 
-/** ToLeadStatusString في الباك (لا يوجد اسم عربي لـ New، فيُرسل "New" كما هو) */
 export const LEAD_STATUSES: readonly StatusEntry<LeadStatusValue>[] = [
-  { value: 'New', backendName: 'New' },
+  { value: 'New', backendName: 'جديد' },
   { value: 'Interested', backendName: 'مهتم' },
   { value: 'ThinkingTime', backendName: 'طلب وقت للتفكير' },
   { value: 'Negotiating', backendName: 'قيد التفاوض' },
@@ -40,7 +39,6 @@ export const LEAD_STATUSES: readonly StatusEntry<LeadStatusValue>[] = [
 
 export type ContactStatusValue = 'None' | 'NoAnswer' | 'Contacted' | 'CallLater' | 'Contacting'
 
-/** ToContactStatusString في الباك */
 export const CONTACT_STATUSES: readonly StatusEntry<ContactStatusValue>[] = [
   { value: 'None', backendName: 'لا يوجد' },
   { value: 'NoAnswer', backendName: 'لم يرد' },

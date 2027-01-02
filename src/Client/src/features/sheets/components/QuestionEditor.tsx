@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { describeApiError, toApiError } from '@/api/errors'
-import type { LookupField, LookupItem } from '@/features/lookups'
+import type { LookupField } from '@/features/lookups'
 import { useUpdateQuestion } from '../api/sheets.queries'
 import {
   BOOLEAN_MAX_OPTIONS,
@@ -38,18 +38,17 @@ export function QuestionEditor({
   sheetId,
   question,
   fields,
-  tags,
   onClose,
 }: {
   sheetId: string
   question: SheetQuestion
   fields: LookupField[]
-  tags: LookupItem[]
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const [errorMessage, setErrorMessage] = useState('')
   const mutation = useUpdateQuestion(sheetId)
+  const knownTags = question.options?.flatMap((option) => option.tags)
   const {
     control,
     register,
@@ -259,7 +258,7 @@ export function QuestionEditor({
                   render={({ field }) => (
                     <TagPicker
                       id={`${formId}-option-${index}-tags`}
-                      tags={tags}
+                      known={knownTags}
                       value={field.value}
                       onChange={field.onChange}
                       invalid={Boolean(optionErrors?.tagIds)}

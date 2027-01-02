@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { describeApiError, toApiError } from '@/api/errors'
-import type { LookupItem } from '@/features/lookups'
+import { LoadMoreButton, useLookupOptions, type LookupItem } from '@/features/lookups'
 import { cn } from '@/lib/utils'
 import { useCreateTag } from '../api/sheets.queries'
 import { TAG_NAME_MAX } from '../lib/questionRules'
@@ -13,41 +13,38 @@ const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleL
 
 /**
  * اختيار وسوم خيار واحد (وسم واحد على الأقل حسب QuestionOptionCommandValidator).
- * البحث يصفّي القائمة، وإن لم يوجد وسم بنفس الاسم يمكن إنشاؤه مباشرة (POST /api/tags)
+ * البحث يتم في الباك (GET /api/lookups/tags)، وإن لم يوجد وسم بنفس الاسم يمكن إنشاؤه مباشرة (POST /api/tags)
  * ثم يُختار تلقائياً.
  */
 export function TagPicker({
   id,
-  tags,
+  known = [],
   value,
   onChange,
   invalid = false,
 }: {
   id: string
-  tags: LookupItem[]
+  /** Tags already on the question, so their names show right away */
+  known?: LookupItem[]
   value: string[]
   onChange: (tagIds: string[]) => void
   invalid?: boolean
 }) {
   const { t } = useTranslation()
-  const [query, setQuery] = useState('')
+  const [created, setCreated] = useState<LookupItem[]>([])
+  const options = useLookupOptions('tags', { selectedIds: value, known: [...known, ...created] })
+  const { query, onQueryChange: setQuery } = options
   const [createError, setCreateError] = useState('')
   const createTag = useCreateTag()
 
-  const selected = useMemo(() => new Set(value), [value])
+  const selected = new Set(value)
   const normalizedQuery = normalize(query)
   // الوسوم المختارة تظهر أولاً حتى لا تختفي عند البحث
-  const visible = useMemo(
-    () =>
-      tags
-        .filter(
-          (tag) => selected.has(String(tag.id)) || normalize(tag.name).includes(normalizedQuery),
-        )
-        .sort((a, b) => Number(selected.has(String(b.id))) - Number(selected.has(String(a.id)))),
-    [tags, selected, normalizedQuery],
-  )
-  const exactMatch = tags.some((tag) => normalize(tag.name) === normalizedQuery)
-  const canCreate = normalizedQuery.length > 0 && !exactMatch
+  const visible = [...options.selected, ...options.items.filter((tag) => !selected.has(tag.id))]
+  const exactMatch = visible.some((tag) => normalize(tag.name) === normalizedQuery)
+  // Wait for the search result before offering to create a tag
+  const canCreate =
+    normalizedQuery.length > 0 && !options.isSearching && !options.isError && !exactMatch
   const newTagName = query.trim().replace(/\s+/g, ' ')
 
   const toggle = (tagId: string) =>
@@ -58,6 +55,7 @@ export function TagPicker({
     setCreateError('')
     createTag.mutate(newTagName, {
       onSuccess: (tagId) => {
+        setCreated((current) => [...current, { id: tagId, name: newTagName }])
         onChange([...value, tagId])
         setQuery('')
       },
@@ -135,9 +133,21 @@ export function TagPicker({
         aria-label={t('sheets.tags')}
         className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto pe-1"
       >
+        {options.isError && (
+          <p role="alert" className="w-full py-1 text-xs text-destructive">
+            {t('shell.optionsFailed')}{' '}
+            <button type="button" onClick={options.retry} className="font-medium underline">
+              {t('actions.retry')}
+            </button>
+          </p>
+        )}
         {visible.length === 0 ? (
           <p className="py-1 text-xs text-slate-500">
-            {canCreate ? t('sheets.noTagsMatchCreate') : t('sheets.noTagsMatch')}
+            {options.isLoading || options.isSearching
+              ? t('shell.loadingOptions')
+              : canCreate
+                ? t('sheets.noTagsMatchCreate')
+                : t('sheets.noTagsMatch')}
           </p>
         ) : (
           visible.map((tag) => {
@@ -163,6 +173,7 @@ export function TagPicker({
             )
           })
         )}
+        <LoadMoreButton options={options} className="h-7 rounded-full" />
       </div>
     </div>
   )

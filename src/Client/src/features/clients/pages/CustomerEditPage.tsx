@@ -8,7 +8,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
-import { useContactLookups } from '@/features/lookups'
+import type { LookupItem } from '@/features/lookups'
 import { toUpdateContactInput, type ContactEditFormValues } from '../schemas/contact.schema'
 import { useContactProfile } from '../api/contacts.profile.queries'
 import { canSafelyEditContactTags, profileSectionsFor } from '../lib/profileSections'
@@ -35,7 +35,6 @@ export function CustomerEditPage() {
   const profileNavState = backTarget ? { from: backTarget, fromLabel: backLabel } : undefined
 
   const profileQuery = useContactProfile(studentId ? { studentId } : undefined, profileSections)
-  const lookupsQuery = useContactLookups()
   const updateMutation = useUpdateContact()
   const [errorMessage, setErrorMessage] = useState('')
   const [phoneServerError, setPhoneServerError] = useState('')
@@ -175,20 +174,11 @@ export function CustomerEditPage() {
     )
   }
 
-  const submit = (values: ContactEditFormValues) => {
+  const submit = (values: ContactEditFormValues, tags: LookupItem[]) => {
     setErrorMessage('')
     setPhoneServerError('')
     const input = toUpdateContactInput(values)
     // نمرّر أسماء الوسوم المختارة مع الطلب حتى يُحدّث الكاش محلياً بلا إعادة جلب.
-    // وسوم العميل الحالية مصدر احتياطي للأسماء إن تعذّر تحميل قائمة الوسوم.
-    const tagNames = new Map<string, string>([
-      ...(contact?.tags ?? []).map((tag) => [tag.id, tag.name] as const),
-      ...(lookupsQuery.data?.tags ?? []).map((tag) => [String(tag.id), tag.name] as const),
-    ])
-    const tags = input.tagIds.flatMap((tagId) => {
-      const name = tagNames.get(tagId)
-      return name ? [{ id: tagId, name }] : []
-    })
     updateMutation.mutate(
       { contactId, input, tags },
       {
@@ -219,9 +209,7 @@ export function CustomerEditPage() {
       {header}
       <ContactEditForm
         defaultValues={defaultValues}
-        tags={lookupsQuery.data?.tags ?? []}
-        tagsLoading={lookupsQuery.isLoading}
-        tagsUnavailable={lookupsQuery.isError}
+        currentTags={contact.tags}
         students={contact?.students ?? []}
         createdByUserName={contact?.mainInfo?.createdByUserName}
         isPending={updateMutation.isPending}

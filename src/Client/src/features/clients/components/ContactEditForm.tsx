@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Controller, useForm, useWatch, type FieldError } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { LookupItem } from '@/features/lookups'
+import { LoadMoreButton, useLookupOptions, type LookupItem } from '@/features/lookups'
 import {
   CONTACT_NAME_MAX_LENGTH,
   CONTACT_PHONE_MAX_LENGTH,
@@ -18,24 +18,21 @@ import type { ContactStudent } from '../types'
 
 interface ContactEditFormProps {
   defaultValues: ContactEditFormValues
-  tags: LookupItem[]
-  tagsLoading?: boolean
-  tagsUnavailable?: boolean
+  /** Tags the contact has now */
+  currentTags: LookupItem[]
   students: ContactStudent[]
   createdByUserName?: string
   isPending: boolean
   errorMessage?: string
   /** رسالة من الخادم تخص رقم الهاتف (409: الرقم مستخدم لجهة تواصل أخرى) */
   phoneServerError?: string
-  onSubmit: (values: ContactEditFormValues) => void
+  onSubmit: (values: ContactEditFormValues, tags: LookupItem[]) => void
   onCancel: () => void
 }
 
 export function ContactEditForm({
   defaultValues,
-  tags,
-  tagsLoading = false,
-  tagsUnavailable = false,
+  currentTags,
   students,
   createdByUserName,
   isPending,
@@ -45,7 +42,6 @@ export function ContactEditForm({
   onCancel,
 }: ContactEditFormProps) {
   const { t } = useTranslation()
-  const [tagQuery, setTagQuery] = useState('')
 
   const {
     register,
@@ -80,17 +76,14 @@ export function ContactEditForm({
   const selectedTagIds = useWatch({ control, name: 'tagIds' }) ?? []
   const initial = fullName?.trim().charAt(0) || '—'
 
-  const visibleTags = useMemo(() => {
-    const query = tagQuery.trim().toLocaleLowerCase('ar')
-    if (!query) return tags
-    return tags.filter((tag) => tag.name.toLocaleLowerCase('ar').includes(query))
-  }, [tagQuery, tags])
-
-  const selectedTags = tags.filter((tag) => selectedTagIds.includes(tag.id))
+  const tagOptions = useLookupOptions('tags', { selectedIds: selectedTagIds, known: currentTags })
+  const visibleTags = tagOptions.items
+  const selectedTags = tagOptions.selected
+  const searchingTags = tagOptions.query.trim() !== ''
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit((values) => onSubmit(values, selectedTags))}
       noValidate
       className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start"
     >
@@ -226,7 +219,7 @@ export function ContactEditForm({
                     </div>
                   )}
 
-                  {tags.length > 8 && (
+                  {(searchingTags || tagOptions.hasMore || visibleTags.length > 8) && (
                     <div className="relative">
                       <label className="sr-only" htmlFor="contact-tag-search">
                         {t('contacts.edit.searchTags')}
@@ -237,15 +230,18 @@ export function ContactEditForm({
                       />
                       <Input
                         id="contact-tag-search"
-                        value={tagQuery}
-                        onChange={(event) => setTagQuery(event.target.value)}
+                        value={tagOptions.query}
+                        onChange={(event) => tagOptions.onQueryChange(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') event.preventDefault()
+                        }}
                         placeholder={t('contacts.edit.searchTags')}
                         className="h-9 ps-9 text-sm"
                       />
                     </div>
                   )}
 
-                  {tagsLoading ? (
+                  {tagOptions.isLoading ? (
                     <div className="flex flex-wrap gap-2" aria-hidden="true">
                       {Array.from({ length: 4 }, (_unused, index) => (
                         <span
@@ -254,12 +250,12 @@ export function ContactEditForm({
                         />
                       ))}
                     </div>
-                  ) : tagsUnavailable ? (
+                  ) : tagOptions.isError ? (
                     <p className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-800">
                       <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                       {t('contacts.edit.tagsUnavailable')}
                     </p>
-                  ) : tags.length === 0 ? (
+                  ) : visibleTags.length === 0 && !searchingTags ? (
                     <p className="flex items-start gap-2 rounded-md bg-slate-50 px-3 py-2 text-xs leading-6 text-slate-600">
                       <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                       {t('contacts.edit.tagsEmpty')}
@@ -291,6 +287,7 @@ export function ContactEditForm({
                           </button>
                         )
                       })}
+                      <LoadMoreButton options={tagOptions} className="rounded-full" />
                     </div>
                   )}
                 </div>

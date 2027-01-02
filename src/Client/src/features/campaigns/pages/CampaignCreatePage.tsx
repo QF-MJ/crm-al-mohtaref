@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/ErrorState'
 import { paths } from '@/app/router/paths'
 import { describeApiError } from '@/api/errors'
-import { useCampaignLookups } from '@/features/lookups'
+import { useLookups } from '@/features/lookups'
 import { useCreateCampaign } from '../api/campaigns.queries'
 import { CampaignForm, CampaignFormSkeleton } from '../components/CampaignForm'
 import { emptyCampaignFormValues, type CampaignFormValues } from '../schemas/campaign.schema'
@@ -16,7 +16,7 @@ import { emptyCampaignFormValues, type CampaignFormValues } from '../schemas/cam
 export function CampaignCreatePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const lookupsQuery = useCampaignLookups()
+  const lookupsQuery = useLookups()
   const createMutation = useCreateCampaign()
   const [errorMessage, setErrorMessage] = useState('')
 

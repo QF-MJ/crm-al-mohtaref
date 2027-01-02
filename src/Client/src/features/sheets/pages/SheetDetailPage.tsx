@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { paths } from '@/app/router/paths'
-import { useQuestionLookups } from '@/features/lookups'
+import { useLookups } from '@/features/lookups'
 import { useCampaign } from '@/features/campaigns'
 import { useSheet } from '../api/sheets.queries'
 import { QuestionEditor } from '../components/QuestionEditor'
@@ -24,7 +24,7 @@ export function SheetDetailPage() {
   const sheetQuery = useSheet(sheetId)
   // العنوان فقط للتنقل؛ فشله لا يمنع عرض الشيت
   const campaignQuery = useCampaign(campaignId)
-  const lookupsQuery = useQuestionLookups()
+  const lookupsQuery = useLookups()
   const [editingId, setEditingId] = useState<string | null>(null)
 
   const campaignTitle = campaignQuery.data?.title || t('campaigns.untitled')
@@ -111,7 +111,7 @@ export function SheetDetailPage() {
                   question={question}
                   number={index + 1}
                   editing={editingId === question.id}
-                  // الإعداد يحتاج قوائم الوسوم والحقول
+                  // Editing needs the field list
                   canEdit={Boolean(lookupsQuery.data)}
                   onEdit={() => setEditingId(question.id)}
                 />
@@ -119,8 +119,7 @@ export function SheetDetailPage() {
                   <QuestionEditor
                     sheetId={sheet.id}
                     question={question}
-                    fields={lookupsQuery.data.fields ?? []}
-                    tags={lookupsQuery.data.tags ?? []}
+                    fields={lookupsQuery.data.fields}
                     onClose={() => setEditingId(null)}
                   />
                 )}

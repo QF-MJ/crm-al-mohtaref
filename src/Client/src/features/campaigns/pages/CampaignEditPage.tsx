@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { ErrorState } from '@/components/common/ErrorState'
 import { paths } from '@/app/router/paths'
 import { describeApiError } from '@/api/errors'
-import { useCampaignLookups, type LookupItem } from '@/features/lookups'
+import { useLookups, type LookupItem } from '@/features/lookups'
 import { useCampaign, useUpdateCampaign } from '../api/campaigns.queries'
 import { CampaignForm, CampaignFormSkeleton } from '../components/CampaignForm'
 import { CampaignStatusBadge } from '../components/CampaignStatusBadge'
@@ -35,7 +35,7 @@ export function CampaignEditPage() {
   const navigate = useNavigate()
   const { campaignId = '' } = useParams<{ campaignId: string }>()
   const campaignQuery = useCampaign(campaignId)
-  const lookupsQuery = useCampaignLookups()
+  const lookupsQuery = useLookups()
   const updateMutation = useUpdateCampaign(campaignId)
   const [errorMessage, setErrorMessage] = useState('')
 

@@ -10,12 +10,11 @@ import {
   usePrefetchSiblingProfiles,
   type UnifiedProfileSection,
 } from '@/features/clients'
-import { useLookups, type LookupType } from '@/features/lookups'
+import { useCampaignsByTitle } from '@/features/lookups'
 import { useAccess } from '@/permissions/useAccess'
 import { EnrollmentForm } from '../components/EnrollmentForm'
 import { EnrollmentSuccess, type EnrollmentResult } from '../components/EnrollmentSuccess'
 
-const CAMPAIGN_LOOKUP: LookupType[] = ['Campaigns']
 const SECTIONS: UnifiedProfileSection[] = [
   ...BASE_SECTIONS,
   'StudentCampaignLeads',
@@ -28,17 +27,18 @@ export function SubscribeStudentPage() {
   const { studentId = '' } = useParams<{ studentId: string }>()
   const access = useAccess()
   const profileQuery = useContactProfile({ studentId }, SECTIONS)
-  const campaignsQuery = useLookups(CAMPAIGN_LOOKUP)
+  // The profile returns campaign titles without ids
+  const leads = profileQuery.data?.student?.campaignLeads
+  const titles = [...new Set((leads ?? []).map((lead) => lead.campaignTitle.trim()))].filter(
+    Boolean,
+  )
+  const ownCampaigns = useCampaignsByTitle(titles)
   const [result, setResult] = useState<EnrollmentResult>()
 
   usePrefetchSiblingProfiles(studentId, profileQuery.data, SECTIONS)
 
   const profileUrl = `${paths.studentProfile(studentId)}?tab=enrollments`
-  const failed = profileQuery.isError
-    ? profileQuery
-    : campaignsQuery.isError
-      ? campaignsQuery
-      : null
+  const failed = profileQuery.isError ? profileQuery : ownCampaigns.error ? ownCampaigns : null
 
   return (
     <section className="space-y-5">
@@ -76,14 +76,14 @@ export function SubscribeStudentPage() {
             isRetrying={failed.isFetching}
           />
         </div>
-      ) : !profileQuery.data || !campaignsQuery.data ? (
+      ) : !profileQuery.data || ownCampaigns.isPending ? (
         <FormSkeleton />
       ) : (
         <EnrollmentForm
           key={studentId}
           studentId={studentId}
           profile={profileQuery.data}
-          campaigns={campaignsQuery.data.campaigns ?? []}
+          ownCampaigns={ownCampaigns.data}
           onStudentChange={(id) => navigate(paths.studentSubscribe(id), { replace: true })}
           onSuccess={setResult}
           onCancel={() => navigate(profileUrl)}

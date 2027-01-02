@@ -1,14 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/common/PageHeader'
-import type { SelectOption } from '@/components/ui/select'
 import { paths } from '@/app/router/paths'
 import { describeApiError } from '@/api/errors'
 import { useAccess } from '@/permissions/useAccess'
 import { useCampaign } from '@/features/campaigns'
-import { useImportLookups } from '@/features/lookups'
+import { useLookupOptions } from '@/features/lookups'
 import { useImportContacts } from '../api/import.queries'
 import type { ImportResult } from '../types'
 import { CampaignStep } from '../components/CampaignStep'
@@ -26,7 +25,6 @@ export function ImportCustomersPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const access = useAccess()
-  const lookupsQuery = useImportLookups()
   const importMutation = useImportContacts()
 
   const [searchParams, setSearchParams] = useSearchParams()
@@ -44,14 +42,10 @@ export function ImportCustomersPage() {
   // ربط الملف والأسئلة من صلاحيات التسويق (UpdateSpreadsheet/SyncSheets/UpdateQuestion)
   const canManage = access.can('campaigns.manage')
 
-  const campaigns = lookupsQuery.data?.campaigns
-  const campaignOptions = useMemo<SelectOption[]>(
-    () => [
-      { value: '', label: t('contacts.import.campaign.allOption') },
-      ...(campaigns ?? []).map((item) => ({ value: String(item.id), label: item.name })),
-    ],
-    [campaigns, t],
-  )
+  const campaignOptions = useLookupOptions('campaigns', {
+    selectedIds: campaignId ? [campaignId] : [],
+    known: campaign ? [{ id: campaign.id, name: campaign.title }] : [],
+  })
 
   const changeCampaign = (value: string) => {
     setCampaignId(value)
@@ -157,7 +151,7 @@ export function ImportCustomersPage() {
         )}
       </div>
 
-      {lookupsQuery.isError && (
+      {campaignOptions.isError && (
         <p role="alert" className="text-sm text-slate-500">
           {t('contacts.import.campaign.lookupsError')}
         </p>

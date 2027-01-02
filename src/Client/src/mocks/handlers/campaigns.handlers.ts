@@ -134,7 +134,6 @@ export const findMockCampaign = (campaignId: unknown) =>
 export const getActiveImportCampaigns = () =>
   campaigns.filter((campaign) => campaign.status === 'InProgress')
 
-// GET /lookups?include=Campaigns يعيد كل الحملات.
 export const campaignLookupItems = () =>
   campaigns.map((campaign) => ({ id: campaign.id, name: campaign.title }))
 

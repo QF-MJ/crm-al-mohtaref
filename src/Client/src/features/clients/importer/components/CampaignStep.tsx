@@ -4,9 +4,9 @@ import { toast } from 'sonner'
 import { CheckCircle2, Download, ExternalLink, Layers, Link2, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, type SelectOption } from '@/components/ui/select'
 import { describeApiError } from '@/api/errors'
 import { CampaignStatusBadge, type CampaignDetails } from '@/features/campaigns'
+import { LookupSelect, type LookupOptions } from '@/features/lookups'
 import { useLinkSpreadsheet, useSyncSheets } from '../api/import.queries'
 import { isGoogleSheetUrl, spreadsheetUrl } from '../constants'
 import { BadgeLine, Notice, StepFooter } from './StepParts'
@@ -14,7 +14,7 @@ import { BadgeLine, Notice, StepFooter } from './StepParts'
 interface CampaignStepProps {
   campaignId: string
   onCampaignChange: (value: string) => void
-  campaignOptions: SelectOption[]
+  campaignOptions: LookupOptions
   campaign?: CampaignDetails
   isCampaignLoading: boolean
   campaignError: string
@@ -54,11 +54,13 @@ export function CampaignStep({
         <span id={campaignLabelId} className="block text-xs font-medium text-slate-500">
           {t('contacts.import.campaign.label')}
         </span>
-        <Select
+        <LookupSelect
           aria-labelledby={campaignLabelId}
           className="mt-1.5"
           value={campaignId}
           options={campaignOptions}
+          pinned={[{ id: '', name: t('contacts.import.campaign.allOption') }]}
+          placeholder={campaign?.title ?? t('contacts.import.campaign.label')}
           onValueChange={onCampaignChange}
         />
       </div>

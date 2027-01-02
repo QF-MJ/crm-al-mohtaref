@@ -24,7 +24,7 @@ export function updateQuestion(sheetId: string, questionId: string, body: Update
     .then(() => undefined)
 }
 
-// POST /api/tags { name } → 201 + معرّف الوسم (AddTagCommand). 409 إذا كان الاسم موجوداً.
+// POST /api/tags { name } → 201 + معرّف الوسم (CreateTagCommand). 409 إذا كان الاسم موجوداً.
 export function createTag(name: string) {
   return api.post<string>('/tags', { name }).then((response) => String(response.data))
 }

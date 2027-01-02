@@ -6,7 +6,7 @@ import type { SheetDetails, SheetQuestion, UpdateQuestionRequest } from '@/featu
 // - GET /sheets/{id} يعيد الأسئلة مع إعدادها (النوع، الهدف، الحقل، الخيارات ووسومها)
 // - PUT /sheets/{sheetId}/questions/{questionId} بنفس قواعد UpdateQuestionCommandValidator،
 //   و 404 إذا لم يوجد إعداد مطابق (حقل لا يتبع الهدف)، و 409 لتغيير إعداد سؤال مشترك مع شيتات أخرى
-// - POST /tags ينشئ وسماً، و 409 برسالة فارغة إذا كان الاسم موجوداً (مثل AddTagCommandHandler)
+// - POST /tags ينشئ وسماً، و 409 برسالة فارغة إذا كان الاسم موجوداً (مثل CreateTagCommandHandler)
 // - كل الطلبات لمدير التسويق أو مدير الإدارة فقط
 
 const guid = (suffix: number) => `00000000-0000-0000-0000-${String(suffix).padStart(12, '0')}`
@@ -20,6 +20,11 @@ export const tags = [
   { id: guid(506), name: 'لا يتوفر جهاز' },
   { id: guid(507), name: 'يرغب بالبدء فوراً' },
   { id: guid(508), name: 'عميل ساخن' },
+  // Enough tags to fill more than one page
+  ...Array.from({ length: 18 }, (_, index) => ({
+    id: guid(520 + index),
+    name: `وسم تجريبي ${String(index + 1).padStart(2, '0')}`,
+  })),
 ]
 
 // Same as FieldSeedRules in the backend; the lookup sends each field with its target.

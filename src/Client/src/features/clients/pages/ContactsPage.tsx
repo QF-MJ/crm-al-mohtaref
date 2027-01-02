@@ -28,7 +28,6 @@ import { ListCard, ListToolbar, SelectionBar, ToolbarSearch } from '@/components
 import {
   ClearFiltersButton,
   FilterPill,
-  MultiOptionList,
   OptionList,
   TextFilterForm,
   type FilterOption,
@@ -37,7 +36,7 @@ import { paths } from '@/app/router/paths'
 import { usePersistedSearchParams, toSearchParams } from '@/hooks/usePersistedSearchParams'
 import { useAccess } from '@/permissions/useAccess'
 import { useAuthStore } from '@/stores/auth.store'
-import { useContactLookups } from '@/features/lookups'
+import { LookupOptionList, useLookupOptions, useLookups } from '@/features/lookups'
 import {
   AUTO_DISTRIBUTE_MODE,
   canCreateCustomerTasks,
@@ -109,10 +108,13 @@ export function ContactsPage() {
   // نحفظ العميل كاملاً (مع طلابه) لأن إنشاء المهمة يحتاج معرّفات الطلاب، والتحديد يبقى عبر الصفحات
   const [selected, setSelected] = useState<Map<string, Contact>>(new Map())
 
-  const lookupsQuery = useContactLookups(canFilter)
+  const lookupsQuery = useLookups(canFilter)
+  const campaignOptions = useLookupOptions('campaigns', {
+    selectedIds: filters.campaignId ? [filters.campaignId] : [],
+    enabled: canFilter,
+  })
+  const tagOptions = useLookupOptions('tags', { selectedIds: filters.tagIds, enabled: canFilter })
   const contactsQuery = useContacts(filters)
-
-  const tags = lookupsQuery.data?.tags ?? []
 
   const pageItems = contactsQuery.data?.items ?? []
   const pageIds = pageItems.map((contact) => contact.id)
@@ -142,9 +144,7 @@ export function ContactsPage() {
   const clearSelection = () => setSelected(new Map())
 
   // حالة العميل مرتبطة بالحملة، فإنشاء مهمة للمحددين يتطلب حملة مطبقة في الفلتر
-  const appliedCampaign = filters.campaignId
-    ? lookupsQuery.data?.campaigns?.find((campaign) => String(campaign.id) === filters.campaignId)
-    : undefined
+  const appliedCampaign = filters.campaignId ? campaignOptions.selected[0] : undefined
 
   // مهام التواصل والدفع: مدير الإدارة أو مدير المبيعات فقط (EnsureCanManageTaskType)
   const canCreateTasks = canCreateCustomerTasks(access)
@@ -187,7 +187,7 @@ export function ContactsPage() {
         contactStatus: filters.contactStatus,
         paymentStatus: filters.paymentStatus,
         tagIds: filters.tagIds,
-        tagNames: filters.tagIds?.map((id) => labelOf(tagOptions, id)),
+        tagNames: filters.tagIds?.map((id) => tagOptions.nameOf(id) ?? id),
       },
     }
     navigate({ pathname: paths.taskNew, search: `?mode=${AUTO_DISTRIBUTE_MODE}` }, { state })
@@ -202,11 +202,6 @@ export function ContactsPage() {
     label: track.name,
   }))
 
-  const campaignOptions: FilterOption[] = (lookupsQuery.data?.campaigns ?? []).map((campaign) => ({
-    value: String(campaign.id),
-    label: campaign.name,
-  }))
-  const tagOptions: FilterOption[] = tags.map((tag) => ({ value: String(tag.id), label: tag.name }))
 
   // الحالات تعدادات ثابتة في الباك (لا تُجلب من الـ API)
   const leadStatusOptions: FilterOption[] = LEAD_STATUSES.map(({ value }) => ({
@@ -225,6 +220,14 @@ export function ContactsPage() {
   const patchFilters = (patch: Partial<ContactFilters>) => {
     setSelected(new Map())
     setFilters((current) => ({ ...current, ...patch, pageNumber: 1 }))
+  }
+
+  const toggleTag = (tagId: string) => {
+    const current = filters.tagIds ?? []
+    const next = current.includes(tagId)
+      ? current.filter((id) => id !== tagId)
+      : [...current, tagId]
+    patchFilters({ tagIds: next.length > 0 ? next : undefined })
   }
 
   const clearFilters = () => {
@@ -246,7 +249,7 @@ export function ContactsPage() {
   const labelOf = (options: FilterOption[], value: string | undefined) =>
     options.find((option) => option.value === value)?.label ?? value ?? ''
   const tagsLabel = (filters.tagIds ?? [])
-    .map((id) => tagOptions.find((tag) => tag.value === id)?.label ?? id)
+    .map((id) => tagOptions.nameOf(id) ?? '…')
     .join('، ')
 
   const pageNumber = filters.pageNumber
@@ -322,16 +325,18 @@ export function ContactsPage() {
                 icon={Megaphone}
                 label={t('contacts.campaign')}
                 value={
-                  filters.campaignId ? labelOf(campaignOptions, filters.campaignId) : undefined
+                  filters.campaignId
+                    ? (campaignOptions.nameOf(filters.campaignId) ?? '…')
+                    : undefined
                 }
                 onClear={() => patchFilters({ campaignId: undefined })}
               >
                 {(close) => (
-                  <OptionList
+                  <LookupOptionList
                     options={campaignOptions}
-                    value={filters.campaignId ?? ''}
-                    onSelect={(campaignId) => {
-                      patchFilters({ campaignId })
+                    values={filters.campaignId ? [filters.campaignId] : []}
+                    onSelect={(campaign) => {
+                      patchFilters({ campaignId: campaign.id })
                       close()
                     }}
                   />
@@ -402,24 +407,22 @@ export function ContactsPage() {
           </FilterPill>
           {canFilter && (
             <>
-              {tagOptions.length > 0 && (
-                <FilterPill
-                  icon={Tag}
-                  label={t('contacts.tags')}
-                  value={tagsLabel || undefined}
-                  onClear={() => patchFilters({ tagIds: undefined })}
-                >
-                  {() => (
-                    <MultiOptionList
-                      options={tagOptions}
-                      values={filters.tagIds ?? []}
-                      onChange={(tagIds) =>
-                        patchFilters({ tagIds: tagIds.length > 0 ? tagIds : undefined })
-                      }
-                    />
-                  )}
-                </FilterPill>
-              )}
+              <FilterPill
+                icon={Tag}
+                label={t('contacts.tags')}
+                value={tagsLabel || undefined}
+                onClear={() => patchFilters({ tagIds: undefined })}
+              >
+                {() => (
+                  <LookupOptionList
+                    multiple
+                    options={tagOptions}
+                    values={filters.tagIds ?? []}
+                    onSelect={(tag) => toggleTag(tag.id)}
+                    onClear={() => patchFilters({ tagIds: undefined })}
+                  />
+                )}
+              </FilterPill>
               <FilterPill
                 icon={Route}
                 label={t('contacts.track')}
@@ -477,7 +480,7 @@ export function ContactsPage() {
           {hasFilters && <ClearFiltersButton onClick={clearFilters} />}
         </ListToolbar>
 
-        {lookupsQuery.isError && (
+        {(lookupsQuery.isError || campaignOptions.isError || tagOptions.isError) && (
           <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
             {t('contacts.lookupsError')}
           </p>

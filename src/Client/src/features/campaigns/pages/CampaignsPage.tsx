@@ -18,7 +18,7 @@ import {
 } from '@/components/common/FilterPill'
 import { paths } from '@/app/router/paths'
 import { useAccess } from '@/permissions/useAccess'
-import { useCampaignLookups } from '@/features/lookups'
+import { useLookups } from '@/features/lookups'
 import { useCampaigns } from '../api/campaigns.queries'
 import { CampaignStatusBadge } from '../components/CampaignStatusBadge'
 import { CampaignStatusSelect } from '../components/CampaignStatusSelect'
@@ -38,7 +38,7 @@ export function CampaignsPage() {
 
   const [filters, setFilters] = useState<CampaignFilters>({ pageNumber: 1 })
 
-  const lookupsQuery = useCampaignLookups()
+  const lookupsQuery = useLookups()
   const campaignsQuery = useCampaigns(filters)
 
   const statusOptions: SelectOption[] = [

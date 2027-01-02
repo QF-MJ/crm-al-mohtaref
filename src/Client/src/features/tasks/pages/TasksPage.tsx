@@ -100,8 +100,7 @@ export function TasksPage() {
 
   // الموظف يرى مهامه فقط، فلا نطلب قائمة الموظفين ولا الأقسام أصلاً
   const managedUsersQuery = useManagedUsers(userId, access.isManager)
-  // الافتراضي في useLookups = الأقسام فقط
-  const lookupsQuery = useLookups(undefined, access.isManager)
+  const lookupsQuery = useLookups(access.isManager)
   const departmentOptions = useMemo(
     () => departmentsFor(access, lookupsQuery.data?.departments),
     [access, lookupsQuery.data?.departments],
@@ -124,6 +123,16 @@ export function TasksPage() {
       : ''
   const appliedDepartmentId = access.isManager ? resolveDepartment(applied.departmentId) : ''
   const appliedAssignee = access.isManager ? resolveAssignee(applied.assignee) : 'mine'
+
+  // The assignee menu lists only the employees of the picked department
+  const departmentUsersQuery = useManagedUsers(
+    userId,
+    access.isManager && Boolean(appliedDepartmentId),
+    appliedDepartmentId,
+  )
+  const assignableUsers = appliedDepartmentId
+    ? (departmentUsersQuery.data ?? managedUsersQuery.data)
+    : managedUsersQuery.data
 
   const filters = useMemo<TaskFilters>(
     () => ({
@@ -151,7 +160,7 @@ export function TasksPage() {
   const tasksQuery = useTasks(filters, Boolean(userId) && !waitingForLookups)
 
   const assigneeOptions: SelectOption[] = useMemo(() => {
-    const others = (managedUsersQuery.data ?? []).filter(
+    const others = (assignableUsers ?? []).filter(
       (user) => user.id.toLowerCase() !== userId.toLowerCase(),
     )
     return [
@@ -159,7 +168,7 @@ export function TasksPage() {
       { value: 'mine', label: t('tasks.myTasks') },
       ...others.map((user) => ({ value: String(user.id), label: user.name })),
     ]
-  }, [managedUsersQuery.data, userId, t])
+  }, [assignableUsers, userId, t])
 
   const departmentFilterOptions: SelectOption[] = [
     ...(access.isAdmin ? [{ value: '', label: t('tasks.allDepartments') }] : []),

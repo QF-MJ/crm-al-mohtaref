@@ -8,6 +8,7 @@ import {
   type LeadStatusValue,
 } from '@/lib/customerStatuses'
 import { mockAccounts, mockSessionAccount, type MockAccount } from './auth.handlers'
+import { departments } from './users.handlers'
 
 // محاكاة مطابقة لسلوك الباك (task/main + task/view-search):
 // - GET /tasks: كل الفلاتر اختيارية؛ الصلاحية: منشئ = أنا، أو منفذ = أنا/موظف في قسمي، أو مدير الإدارة (الكل).
@@ -763,6 +764,11 @@ export const tasksHandlers = [
         (!sameId(account.userId, me.userId) &&
           account.permissions.some((p) => managed.has(p.departmentName))),
     )
-    return HttpResponse.json(users.map((user) => ({ id: user.userId, name: user.fullName })))
+    const departmentId = new URL(request.url).searchParams.get('departmentId')
+    const department = departments.find((item) => item.id === departmentId)?.name
+    const visible = department
+      ? users.filter((user) => user.permissions.some((p) => p.departmentName === department))
+      : users
+    return HttpResponse.json(visible.map((user) => ({ id: user.userId, name: user.fullName })))
   }),
 ]

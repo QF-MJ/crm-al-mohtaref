@@ -1,35 +1,50 @@
-
 /** Lookup IDs are GUIDs returned by the backend. */
 export type LookupId = string
 
 export interface LookupItem {
-    id: LookupId
-    name: string
+  id: LookupId
+  name: string
 }
 
 /** LookupFieldDto: target is null for fields with no target. */
 export interface LookupField extends LookupItem {
-    target?: 'Student' | 'Contact' | 'None' | null
+  target?: 'Student' | 'Contact' | 'None' | null
 }
 
-// GET /api/lookups returns only the requested groups.
+/** EnumItemDto: requests send `name`, `arabicName` is the label. */
+export interface EnumItem {
+  id: number
+  name: string
+  arabicName: string
+}
+
+/** GET /api/lookups. Tags and campaigns have their own paged endpoints. */
 export interface LookupsResponse {
-    departments?: LookupItem[] | null
-    tracks?: LookupItem[] | null
-    tags?: LookupItem[] | null
-    campaigns?: LookupItem[] | null
-    platforms?: LookupItem[] | null
-    issues?: LookupItem[] | null
+  departments: LookupItem[]
+  tracks: LookupItem[]
+  platforms: LookupItem[]
+  /** Fields used to configure sheet text questions. */
+  fields: LookupField[]
 
-    /** Fields used to configure sheet text questions. */
-    fields?: LookupField[] | null
+  campaignStatuses: EnumItem[]
+  contactStatuses: EnumItem[]
+  issueEscalationLevels: EnumItem[]
+  issueStatuses: EnumItem[]
+  issueTypes: EnumItem[]
+  leadStatuses: EnumItem[]
+  noteSources: EnumItem[]
+  paymentStatuses: EnumItem[]
+  questionTargets: EnumItem[]
+  questionTypes: EnumItem[]
+  roles: EnumItem[]
+  taskStatuses: EnumItem[]
+  taskTypes: EnumItem[]
 }
 
-export type LookupType =
-    | 'Departments'
-    | 'Tracks'
-    | 'Tags'
-    | 'Campaigns'
-    | 'Platforms'
-    | 'Issues'
-    | 'Fields'
+/** Lookups that are searched on the server and loaded page by page. */
+export type PagedLookup = 'tags' | 'campaigns'
+
+export interface LookupPage {
+  items: LookupItem[]
+  page: { pageNumber: number; hasNextPage: boolean }
+}

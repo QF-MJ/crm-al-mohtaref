@@ -11,6 +11,7 @@ import type {
 import type { LookupsResponse } from '@/features/lookups'
 import { campaignLookupItems, platforms } from './campaigns.handlers'
 import { mockSessionAccount, registerMockPasswordChange } from './auth.handlers'
+import { lookupEnums } from './lookupEnums'
 import { fields, tags } from './sheets.handlers'
 import type {
   ResetUserPasswordInput,
@@ -27,7 +28,7 @@ import type {
 const guid = (suffix: number) => `00000000-0000-0000-0000-${String(suffix).padStart(12, '0')}`
 const PAGE_SIZE = 20
 
-const departments = [
+export const departments = [
   { id: guid(101), name: 'المبيعات' },
   { id: guid(102), name: 'التسويق' },
   { id: guid(103), name: 'خدمة العملاء' },
@@ -36,8 +37,8 @@ const departments = [
 ]
 
 const roles = [
-  { id: guid(201), name: 'موظف' },
-  { id: guid(202), name: 'مدير' },
+  { id: 'Employee', name: 'موظف' },
+  { id: 'Manager', name: 'مدير' },
 ]
 
 // الباك يرسل قيمة تعداد الدور (Employee | Manager)، والموك يخزّن الاسم العربي.
@@ -194,20 +195,32 @@ function paginate<T>(items: T[], pageNumber: number) {
   }
 }
 
-export const usersHandlers = [
-  http.get(`${env.apiUrl}/lookups`, ({ request }) => {
-    const include = new URL(request.url).searchParams.getAll('include')
-    const includes = (value: string) => include.length === 0 || include.includes(value)
+// GET /lookups/tags and /lookups/campaigns: contains search, ordered by name
+function lookupPage(request: Request, searchParam: string, items: { id: string; name: string }[]) {
+  const params = new URL(request.url).searchParams
+  const search = params.get(searchParam)?.trim().toLocaleLowerCase() ?? ''
+  const matches = items
+    .filter((item) => item.name.toLocaleLowerCase().includes(search))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ar'))
+  const { slice, page } = paginate(matches, Math.max(1, Number(params.get('pageNumber')) || 1))
+  return { items: slice, page }
+}
 
-    const body: LookupsResponse = {
-      departments: includes('Departments') ? departments : undefined,
-      tracks: includes('Tracks') ? tracks : undefined,
-      tags: includes('Tags') ? tags : undefined,
-      campaigns: includes('Campaigns') ? campaignLookupItems() : undefined,
-      platforms: includes('Platforms') ? platforms : undefined,
-      fields: includes('Fields') ? fields : undefined,
-    }
+export const usersHandlers = [
+  http.get(`${env.apiUrl}/lookups`, () => {
+    const body: LookupsResponse = { departments, tracks, platforms, fields, ...lookupEnums }
     return HttpResponse.json(body)
+  }),
+
+  http.get(`${env.apiUrl}/lookups/tags`, async ({ request }) => {
+    await delay(200)
+    return HttpResponse.json(lookupPage(request, 'name', tags))
+  }),
+
+  http.get(`${env.apiUrl}/lookups/campaigns`, async ({ request }) => {
+    await delay(200)
+    const { items, page } = lookupPage(request, 'title', campaignLookupItems())
+    return HttpResponse.json({ items: items.map(({ id, name }) => ({ id, title: name })), page })
   }),
 
   http.get(`${env.apiUrl}/users`, async ({ request }) => {
@@ -451,7 +464,7 @@ function buildUnifiedProfile(
             {
               id: guid(9200 + studentIndex),
               campaignTitle: campaignLookupItems()[1].name,
-              leadStatus: 'New',
+              leadStatus: 'جديد',
             },
           ]
         : undefined,

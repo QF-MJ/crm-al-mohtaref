@@ -5,9 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { describeApiError } from '@/api/errors'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select } from '@/components/ui/select'
 import type { UnifiedProfile } from '@/features/clients'
-import type { LookupItem } from '@/features/lookups'
+import { LookupSelect, useLookupOptions, type LookupItem } from '@/features/lookups'
 import { leadStatusFromName } from '@/lib/customerStatuses'
 import { useCreateEnrollment } from '../api/enrollments.queries'
 import { enrollmentSchema, type EnrollmentFormValues } from '../schemas/enrollment.schema'
@@ -20,7 +19,8 @@ import { StudentPicker } from './StudentPicker'
 interface EnrollmentFormProps {
   studentId: string
   profile: UnifiedProfile
-  campaigns: LookupItem[]
+  /** Campaigns the student is already a lead in */
+  ownCampaigns: LookupItem[]
   onStudentChange: (studentId: string) => void
   onSuccess: (result: EnrollmentResult) => void
   onCancel: () => void
@@ -29,7 +29,7 @@ interface EnrollmentFormProps {
 export function EnrollmentForm({
   studentId,
   profile,
-  campaigns,
+  ownCampaigns,
   onStudentChange,
   onSuccess,
   onCancel,
@@ -43,16 +43,16 @@ export function EnrollmentForm({
     ? profile.contact.students
     : [{ id: studentId, name: studentName }]
 
-  // The profile returns campaign titles without ids, so match them by title
   const leadStatusByTitle = useMemo(
     () =>
       new Map(
-        (profile.student?.campaignLeads ?? []).map((lead) => [lead.campaignTitle, lead.leadStatus]),
+        (profile.student?.campaignLeads ?? []).map((lead) => [
+          lead.campaignTitle.trim(),
+          lead.leadStatus,
+        ]),
       ),
     [profile.student?.campaignLeads],
   )
-  const ownCampaigns = campaigns.filter((item) => leadStatusByTitle.has(item.name.trim()))
-  const otherCampaigns = campaigns.filter((item) => !leadStatusByTitle.has(item.name.trim()))
   const enrolledCourseIds = useMemo(
     () => new Set((profile.student?.enrollments ?? []).map((item) => item.courseId)),
     [profile.student?.enrollments],
@@ -74,8 +74,12 @@ export function EnrollmentForm({
     name: ['campaignId', 'courseId', 'payment'],
   })
 
-  const selectedCampaign = campaigns.find((item) => item.id === campaignId)
-  const leadStatusName = selectedCampaign && leadStatusByTitle.get(selectedCampaign.name.trim())
+  const campaignOptions = useLookupOptions('campaigns', {
+    selectedIds: campaignId ? [campaignId] : [],
+    known: ownCampaigns,
+  })
+  const campaignName = campaignOptions.nameOf(campaignId)
+  const leadStatusName = campaignName && leadStatusByTitle.get(campaignName.trim())
   const leadStatusValue = leadStatusFromName(leadStatusName)
   const leadStatus = leadStatusValue ? t(`customerStatus.lead.${leadStatusValue}`) : leadStatusName
   const parsedPayment = enrollmentSchema.shape.payment.safeParse(payment)
@@ -131,21 +135,19 @@ export function EnrollmentForm({
           <Label htmlFor="enrollment-campaign" className="block font-semibold">
             {t('enrollments.campaign')}
           </Label>
-          <Select
+          <LookupSelect
             id="enrollment-campaign"
             className="sm:max-w-md"
             value={campaignId}
             onValueChange={changeCampaign}
             disabled={mutation.isPending}
             aria-invalid={Boolean(errors.campaignId)}
-            options={[
-              { value: '', label: t('enrollments.pickCampaign'), disabled: true },
-              ...ownCampaigns.map((item) => ({
-                value: item.id,
-                label: t('enrollments.ownCampaign', { name: item.name }),
-              })),
-              ...otherCampaigns.map((item) => ({ value: item.id, label: item.name })),
-            ]}
+            options={campaignOptions}
+            pinned={ownCampaigns.map((item) => ({
+              id: item.id,
+              name: t('enrollments.ownCampaign', { name: item.name }),
+            }))}
+            placeholder={t('enrollments.pickCampaign')}
           />
           {errors.campaignId?.message ? (
             <p role="alert" className="text-sm text-destructive">
