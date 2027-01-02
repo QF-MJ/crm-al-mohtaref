@@ -26,5 +26,4 @@ public sealed class GetDashboardQueryValidator : AbstractValidator<GetDashboardQ
             .NotEmpty()
             .WithMessage("معرف المستخدم مطلوب");
     }
-    }
 }
